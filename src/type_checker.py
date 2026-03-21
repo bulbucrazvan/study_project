@@ -201,7 +201,7 @@ def type_check_expr(ctx: TCtx, e: Expr) -> Type:
                     return TInt()
                 case t:
                     raise TypeError(f"Tuple length used on non-tuple type {t}.")
-        case ECall(f, es):
+        case ECall(f, es, _):
             fty = type_check_expr(ctx, f)
             match fty:
                 case TCallable(arg_tys, res_ty):
@@ -210,6 +210,12 @@ def type_check_expr(ctx: TCtx, e: Expr) -> Type:
                     for (e, ty) in zip(es, arg_tys):
                         check_expr(ctx, e, ty)
                     return res_ty
+                case TCont(in_ty):
+                    if len(es) != 1:
+                        raise TypeError(f"Calling continuation with wrong number of arguments {e}.")
+                    check_expr(ctx, es[0], in_ty)
+                    e.is_cont_invocation = True
+                    return in_ty
                 case t:
                     raise TypeError(f"Calling non-function type {t}.")
         case ELambda():
@@ -232,12 +238,23 @@ def type_check_expr(ctx: TCtx, e: Expr) -> Type:
                             raise TypeError(f"Dataclass {name} was not (yet) defined.")
                 case _:
                     raise TypeError(f"Field access not allwed on non-dataclass {ety}.")
+        case ECallCC(f):
+            fty = type_check_expr(ctx, f)
+            match fty:
+                case TCallable([TCont(in_ty)], res_ty):
+                    check_type_equal(in_ty, res_ty, e)
+                    return res_ty
+                case t:
+                    raise TypeError(f"Calling non-function type {t}.")
+
+
 
 # check expression against given type
 def check_expr(ctx: TCtx, e: Expr, ty: Type) -> None:
     match e:
         case ELambda(xs, body):
             match ty:
+                # case TCallable(ilist(TCont(in_ty)), ret_ty):
                 case TCallable(arg_tys, ret_ty):
                     if len(xs) != len(arg_tys):
                         raise TypeError(f"Wrong number of arguments: {pretty_expr(e)} - {pretty_type(ty)}.")
@@ -281,3 +298,5 @@ def type_well_formed(ctx: TCtx, t: Type) -> None:
         case TClass(name):
             if Id(f"{name}@type") not in ctx:
                 raise TypeError(f"Dataclass {name} was not (yet) defined.")
+        case TCont(in_ty):
+            type_well_formed(ctx, in_ty)

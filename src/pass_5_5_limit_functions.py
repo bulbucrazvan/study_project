@@ -93,6 +93,14 @@ def limit_expr(e: src.Expr) -> tgt.Expr:
             return tgt.EFunRef(name)
         case src.EBegin(ss, e):
             return tgt.EBegin(limit_stmts(ss), limit_expr(e))
+        case src.ECallCC(e_func):
+            return tgt.ECallCC(limit_expr(e_func))
+        case src.ECaptureCont():
+            return tgt.ECaptureCont()
+        case src.EInvokeCont(e_cont, e_arg):
+            e_cont_out = limit_expr(e_cont)
+            e_arg_out = limit_expr(e_arg)
+            return tgt.EInvokeCont(e_cont_out, e_arg_out)
 
 def limit_exprs(es: IList[src.Expr]) -> IList[tgt.Expr]:
     return IList([limit_expr(e) for e in es])

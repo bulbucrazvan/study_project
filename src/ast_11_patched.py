@@ -23,7 +23,8 @@ from ast_12_riscv import (
     Jump as Jump,
     BranchName as BranchName,
     Branch as Branch,
-    Return as Return, 
+    Return as Return,
+    JumpIndirect as JumpIndirect
 )
 
 

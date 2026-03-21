@@ -122,6 +122,12 @@ def monadic_expr(e: src.Expr) -> tuple[IList[tgt.Stmt], tgt.Expr]:
             return p_e_func + p_args, tgt.ECall(e_func_out, e_args_out)
         case src.EFunRef(name):
             return ilist(), tgt.EFunRef(name)
+        case src.ECaptureCont():
+            return ilist(), tgt.ECaptureCont()
+        case src.EInvokeCont(e_cont, e_arg):
+            p_e_cont, e_cont_out = monadic_atom(e_cont)
+            p_e_arg, e_arg_out = monadic_atom(e_arg)
+            return p_e_cont + p_e_arg, tgt.EInvokeCont(e_cont_out, e_arg_out)
 
 def monadic_condition(e: src.Expr) -> tuple[IList[tgt.Stmt], tgt.EOp2Comp]:
     match e:

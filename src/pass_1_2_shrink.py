@@ -24,6 +24,15 @@ def shrink(p: src.Program) -> tgt.Program:
                 stmts += ilist(s)
     main = tgt.DFun(Id("main"), ilist(), shrink_stmts(stmts))
     out += ilist(main)
+
+    ### TEST ###
+    callcc = tgt.DFun(Id("___callcc___"), ilist(Id("func")), ilist(
+        tgt.SAssign(Id("cont"), tgt.ECaptureCont()),
+        tgt.SReturn(tgt.ECall(tgt.EVar(Id("func")), ilist(tgt.EVar(Id("cont")))))
+    ))
+    out += ilist(callcc)
+    ### END TEST ###
+
     return out
 
 def shrink_decl(d: src.Decl) -> tgt.Decl:
@@ -101,12 +110,17 @@ def shrink_expr(e: src.Expr) -> tgt.Expr:
             return tgt.ETupleAccess(shrink_expr(e), i)
         case src.ETupleLen(e):
             return tgt.ETupleLen(shrink_expr(e))
-        case src.ECall(e_fun, e_args):
+        case src.ECall(e_fun, e_args, is_cont_invocation):
             e_fun_out = shrink_expr(e_fun)
             e_args_out = IList([shrink_expr(arg) for arg in e_args])
-            return tgt.ECall(e_fun_out, e_args_out)
+            if is_cont_invocation:
+                return tgt.EInvokeCont(e_fun_out, e_args_out[0])
+            return tgt.ECall(e_fun_out, e_args_out, is_cont_invocation)
         case src.ELambda(params, body):
             return tgt.ELambda(params, shrink_expr(body))
         case src.EField(e, _, idx):
             assert idx is not None, "`idx` is set during type checking."
             return tgt.ETupleAccess(shrink_expr(e), idx)
+        case src.ECallCC(e_fun):
+            e_fun_out = shrink_expr(e_fun)
+            return tgt.ECallCC(e_fun_out)

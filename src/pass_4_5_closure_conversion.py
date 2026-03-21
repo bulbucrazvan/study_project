@@ -108,6 +108,16 @@ def closure_conv_expr(decls_out: list[tgt.Decl], e: src.Expr) -> tgt.Expr:
             decls_out.append(tgt.DFun(fun_name, new_params, fun_body))
 
             return tgt.ETuple(closure_args)
+        # case src.ECallCC(e_func):
+        #     e_func_out = closure_conv_expr(decls_out, e_func)
+            # return tgt.ECallCC(e_func_out)
+        case src.ECaptureCont():
+            return tgt.ECaptureCont()
+        case src.EInvokeCont(e_cont, e_arg):
+            e_cont_out = closure_conv_expr(decls_out, e_cont)
+            e_arg_out = closure_conv_expr(decls_out, e_arg)
+            return tgt.EInvokeCont(e_cont_out, e_arg_out)
+
 
 def closure_conv_exprs(decls_out: list[tgt.Decl], es: IList[src.Expr]) -> IList[tgt.Expr]:
     return IList([closure_conv_expr(decls_out, e) for e in es])

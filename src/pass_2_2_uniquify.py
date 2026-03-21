@@ -91,6 +91,14 @@ def uniquify_expr(renaming: dict[Id, Id], e: src.Expr) -> tgt.Expr:
                 renaming[p] = p_new
                 new_params += ilist(p_new)
             return tgt.ELambda(new_params, uniquify_expr(renaming, body))
+        case src.ECallCC(e_func):
+            return tgt.ECallCC(uniquify_expr(renaming, e_func))
+        case src.ECaptureCont():
+            return tgt.ECaptureCont()
+        case src.EInvokeCont(cont, arg):
+            cont_out = uniquify_expr(renaming, cont)
+            arg_out = uniquify_expr(renaming, arg)
+            return tgt.EInvokeCont(cont_out, arg_out)
 
 def uniquify_exprs(renaming: dict[Id, Id], es: IList[src.Expr]) -> IList[tgt.Expr]:
     return IList([uniquify_expr(renaming, e) for e in es])

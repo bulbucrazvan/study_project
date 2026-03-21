@@ -103,6 +103,8 @@ def read_set(i: src.Instr) -> set[Node]:
             return read_set_src_arg(rs1) | read_set_src_arg(rs2) | read_set_src_arg(rs3)
         case src.Jump(rs):
             return read_set_src_arg(rs)
+        case src.JumpRegister(r):
+            return read_set_src_arg(r)
 
 # the write set of an instruction
 def write_set(i: src.Instr) -> set[Node]:
@@ -118,6 +120,8 @@ def write_set(i: src.Instr) -> set[Node]:
             return write_set_src_arg(rs1) | write_set_src_arg(rs2) | write_set_src_arg(rs3)
         case src.Jump(rs):
             return write_set_src_arg(rs)
+        case src.JumpRegister(r):
+            return write_set_src_arg(r)
 
 def control_flow_graph(p: src.Blocks) -> DirectedGraph[Label]:
     cfg: DirectedGraph[Label] = DirectedGraph()

@@ -18,7 +18,7 @@ type Op2 = Literal["+", "-", "==", "!=", "<=", "<", ">", ">=", "and", "or", "is"
 
 type Expr = EConst | EVar | EOp1 | EOp2 | EInput | EIf \
           | ETuple | ETupleAccess | ETupleLen \
-          | ECall | ELambda | EField
+          | ECall | ELambda | EField | ECallCC
 
 @dataclass(frozen=True)
 class EConst:
@@ -62,12 +62,17 @@ class ETupleAccess:
 class ETupleLen:
     e: Expr
 
-@dataclass(frozen=True)
+@dataclass
 class ECall:
     fun: Expr
     args: IList[Expr]
+    is_cont_invocation: bool
 
 @dataclass(frozen=True)
+class ECallCC:
+    fun: Expr
+
+@dataclass
 class ELambda:
     params: IList[Id]
     body: Expr
@@ -196,15 +201,17 @@ def pretty_expr(e: Expr) -> str:
             return f"{pretty_expr(e)}[{i}]"
         case ETupleLen(e):
             return f"len({pretty_expr(e)})"
-        case ECall(func, args):
+        case ECall(func, args, is_cont_invocation):
             args_str = ", ".join(pretty_expr(e) for e in args)
-            return f"{pretty_expr(func)}({args_str})"
+            return f"{pretty_expr(func)}({args_str})[{is_cont_invocation}]"
         case ELambda(params, body):
             params_str = ", ".join(str(x) for x in params)
             body_str = pretty_expr(body)
             return f"lambda {params_str}: {body_str}"
         case EField(e, name, _):
             return f"{pretty_expr(e)}.{name}"
+        case ECallCC(e):
+            return f"callcc({pretty_expr(e)})"
 
 def pretty_anything(x: Program | Decl | Stmt | Expr) -> str:
     try:

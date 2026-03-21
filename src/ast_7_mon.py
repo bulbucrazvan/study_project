@@ -32,7 +32,7 @@ class EVar:
 
 type Expr = ExprAtom | EOp1 | EOp2Arith | EOp2Comp | EInput \
           | ETupleAccess | ETupleLen | EAllocate | EGlobal \
-          | ECall | EFunRef
+          | ECall | EFunRef | ECaptureCont | EInvokeCont
 
 @dataclass(frozen=True)
 class EOp1:
@@ -82,6 +82,15 @@ class ECall:
 @dataclass(frozen=True)
 class EFunRef:
     fun: Label
+
+@dataclass(frozen=True)
+class ECaptureCont:
+    pass
+
+@dataclass(frozen=True)
+class EInvokeCont:
+    cont: ExprAtom
+    arg: ExprAtom
 
 # Left-hand sides of Assign Statements
 
@@ -228,3 +237,7 @@ def pretty_expr(e: Expr) -> str:
             return f"{pretty_expr(func)}({args_str})"
         case EFunRef(name):
             return f"{name}"
+        case ECaptureCont():
+            return "capture_cont()"
+        case EInvokeCont(cont, arg):
+            return f"{pretty_expr(cont)}({pretty_expr(arg)})[CONT]"

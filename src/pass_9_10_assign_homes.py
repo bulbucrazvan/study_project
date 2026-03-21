@@ -47,6 +47,8 @@ def assign_homes_instr(env: dict[Id, Register | tgt.Offset], i: src.Instr) -> tg
                 assign_home_src(env, src1),
                 assign_home_src(env, src2),
             )
+        case src.JumpRegister(r):
+            return tgt.JumpRegister(r)
 
 def assign_home_dst(env: dict[Id, Register | tgt.Offset], arg: src.ArgWrite) -> tgt.ArgWrite:
     match arg:

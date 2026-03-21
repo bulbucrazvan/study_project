@@ -116,6 +116,12 @@ def alloc_expr(e: src.Expr) -> tgt.Expr:
             return tgt.EFunRef(name)
         case src.EBegin(ss, e):
             return tgt.EBegin(alloc_stmts(ss), alloc_expr(e))
+        case src.ECaptureCont():
+            return tgt.ECaptureCont()
+        case src.EInvokeCont(e_cont, e_arg):
+            e_cont_out = alloc_expr(e_cont)
+            e_arg_out = alloc_expr(e_arg)
+            return tgt.EInvokeCont(e_cont_out, e_arg_out)
 
 def alloc_exprs(es: IList[src.Expr]) -> IList[tgt.Expr]:
     return IList([alloc_expr(e) for e in es])

@@ -19,7 +19,7 @@ type Op2 = Literal["+", "-", "==", "!=", "<=", "<", ">", ">="]
 
 type Expr = EConst | EVar | EOp1 | EOp2 | EInput | EIf \
           | ETuple | ETupleAccess | ETupleLen \
-          | ECall | EFunRef | ELambda
+          | ECall | EFunRef | ELambda | ECaptureCont | EInvokeCont
 
 @dataclass(frozen=True)
 class EConst:
@@ -78,6 +78,15 @@ class ELambda:
     params: IList[Id]
     body: Expr
     fvs: IList[Id]
+
+@dataclass(frozen=True)
+class ECaptureCont:
+    pass
+
+@dataclass(frozen=True)
+class EInvokeCont:
+    cont: Expr
+    arg: Expr
 
 # Left-hand sides of Assign Statements
 
@@ -208,6 +217,8 @@ def pretty_expr(e: Expr) -> str:
         case ECall(func, args):
             args_str = ", ".join(pretty_expr(e) for e in args)
             return f"{pretty_expr(func)}({args_str})"
+        # case ECallCC(func):
+        #     return f"callcc({pretty_expr(func)})"
         case EFunRef(name):
             return f"{name}"
         case ELambda(params, body, fvs):
@@ -215,3 +226,7 @@ def pretty_expr(e: Expr) -> str:
             body_str = pretty_expr(body)
             fvs_str = ", ".join(str(x) for x in fvs)
             return f"lambda[{fvs_str}] {params_str}: {body_str}"
+        case ECaptureCont():
+            return "capture_cont()"
+        case EInvokeCont(cont, arg):
+            return f"{pretty_expr(cont)}({pretty_expr(arg)})[CONT]"

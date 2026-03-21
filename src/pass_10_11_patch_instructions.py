@@ -71,6 +71,8 @@ def patch_instruction(i: src.Instr) -> tgt.Block:
                     out += ilist(tgt.TailJump(l))
         case src.Jump(l):
             out += ilist(tgt.Jump(l))
+        case src.JumpRegister(r):
+            out += ilist(tgt.JumpIndirect(r, 0))
         case src.Branch(cc, src1, src2, l):
             match src1:
                 case src.Label(_):

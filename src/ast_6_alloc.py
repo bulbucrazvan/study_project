@@ -23,7 +23,7 @@ type Global = Literal['gc_free_ptr', 'gc_fromspace_end']
 
 type Expr = EConst | EVar | EOp1 | EOp2 | EInput | EIf \
           | ETupleAccess | ETupleLen | EBegin | EAllocate | EGlobal \
-          | ECall | EFunRef
+          | ECall | EFunRef | ECaptureCont | EInvokeCont
 
 @dataclass(frozen=True)
 class EConst:
@@ -85,6 +85,15 @@ class ECall:
 @dataclass(frozen=True)
 class EFunRef:
     fun: Label
+
+@dataclass(frozen=True)
+class ECaptureCont:
+    pass
+
+@dataclass(frozen=True)
+class EInvokeCont:
+    cont: Expr
+    arg: Expr
 
 # Left-hand sides of Assign Statements
 
@@ -229,3 +238,7 @@ def pretty_expr(e: Expr) -> str:
             return f"{pretty_expr(func)}({args_str})"
         case EFunRef(name):
             return f"{name}"
+        case ECaptureCont():
+            return "capture_cont()"
+        case EInvokeCont(cont, arg):
+            return f"{pretty_expr(cont)}({pretty_expr(arg)})[CONT]"

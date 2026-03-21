@@ -84,6 +84,16 @@ def reveal_expr(funs: set[Id], e: src.Expr) -> tgt.Expr:
             return tgt.ECall(reveal_expr(funs, e_func), reveal_exprs(funs, e_args))
         case src.ELambda(params, body):
             return tgt.ELambda(params, reveal_expr(funs, body))
+        case src.ECallCC(e_func):
+            e_func_out = reveal_expr(funs, e_func)
+            return tgt.ECall(tgt.EFunRef(Label("___callcc___")), IList([e_func_out]))
+        case src.ECaptureCont():
+            return tgt.ECaptureCont()
+        case src.EInvokeCont(cont, arg):
+            cont_out = reveal_expr(funs, cont)
+            arg_out = reveal_expr(funs, arg)
+            return tgt.EInvokeCont(cont_out, arg_out)
+
 def reveal_exprs(funs: set[Id], es: IList[src.Expr]) -> IList[tgt.Expr]:
     return IList([reveal_expr(funs, e) for e in es])
 

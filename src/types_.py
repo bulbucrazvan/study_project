@@ -4,7 +4,7 @@ from identifier import Id
 
 # Type Syntax
 
-type Type = TBool | TInt | TNone | TTuple | TCallable | TClass
+type Type = TBool | TInt | TNone | TTuple | TCallable | TClass | TCont
 
 @dataclass(frozen=True)
 class TBool:
@@ -17,6 +17,10 @@ class TInt:
 @dataclass
 class TNone:
     pass
+
+@dataclass
+class TCont:
+    in_ty: Type
 
 @dataclass
 class TTuple:
@@ -48,6 +52,8 @@ def pretty_type(t: Type) -> str:
             return "int"
         case TNone():
             return "None"
+        case TCont(in_ty):
+            return f"Cont[{pretty_type(in_ty)}]"
         case TTuple(ts):
             return f"tuple[{pretty_types(ts)}]"
         case TCallable(param_tys, ret_ty):

@@ -72,6 +72,8 @@ def map_node(node: ast.AST) -> Any:
             return SAssign(Id(x), map_type_node(ty), map_node(value))
         case ast.Call(ast.Name("input_int"), [], keywords) if len(keywords) == 0:
             return EInput()
+        case ast.Call(ast.Name("callcc"), [arg], keywords) if len(keywords) == 0:
+            return ECallCC(map_node(arg))
         case ast.Expr(ast.Call(ast.Name("print"), [arg], keywords)) if len(keywords) == 0:
             return SPrint(map_node(arg))
         case ast.Tuple(elts, _):
@@ -104,7 +106,7 @@ def map_node(node: ast.AST) -> Any:
             prms = IList([Id(a.arg) for a in args.args])
             return ELambda(prms, map_node(body))
         case ast.Call(e, args, keywords) if len(keywords) == 0:
-            return ECall(map_node(e), map_nodes(args))
+            return ECall(map_node(e), map_nodes(args), False)
         case ast.ClassDef(name, _, _, body, _):
             params = []
             for s in body:
@@ -134,6 +136,9 @@ def map_type_node(node: ast.AST) -> Type:
             return TBool()
         case ast.Name("None", _) | None:
             return TNone()
+        # I don't think the above case ever executes, None is treated as a Const in python's AST
+        case ast.Constant(None):
+            return TNone()
         case ast.Name(name, _):
             return TClass(Id(name)) 
         case ast.Subscript(ast.Name("tuple"), sl):
@@ -144,6 +149,8 @@ def map_type_node(node: ast.AST) -> Type:
                     return TTuple(ilist(map_type_node(sl)))
         case ast.Subscript(ast.Name("Callable"), ast.Tuple([ast.List(params), ret])):
             return TCallable(map_type_nodes(params), map_type_node(ret))
+        case ast.Subscript(ast.Name("Cont"), inp):
+            return TCont(map_type_node(inp))
         case _:
             raise UnsupportedFeature(node)
 
@@ -152,3 +159,14 @@ def map_type_nodes(nodes: Sequence[Any]) -> IList[Type]:
 
 def parse(src_str: str) -> Program:
     return Program(map_nodes(ast.parse(src_str).body))
+
+### TEST
+tst = """
+def g(cont: Cont[int]) -> int:
+    return 7 + cont(6)
+
+f: Callable[[Cont[int]], int] = lambda y: 2 + y(5)
+x = 5 + callcc(f)
+y = callcc(g)
+print(x)
+"""

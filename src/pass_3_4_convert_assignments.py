@@ -92,11 +92,19 @@ def conv_ass_expr(AF: set[Id], e: src.Expr) -> tgt.Expr:
             return tgt.ETupleLen(conv_ass_expr(AF, e))
         case src.ECall(e_func, e_args):
             return tgt.ECall(conv_ass_expr(AF, e_func), conv_ass_exprs(AF, e_args))
+        # case src.ECallCC(e_func):
+        #     return tgt.ECallCC(conv_ass_expr(AF, e_func))
         case src.EFunRef(name):
             return tgt.EFunRef(name)
         case src.ELambda(params, body):
             body_out = conv_ass_expr(AF, body)
             return tgt.ELambda(params, body_out, IList(list(free_vars(e))))
+        case src.ECaptureCont():
+            return tgt.ECaptureCont()
+        case src.EInvokeCont(cont, arg):
+            cont_out = conv_ass_expr(AF, cont)
+            arg_out = conv_ass_expr(AF, arg)
+            return tgt.EInvokeCont(cont_out, arg_out)
 
 def conv_ass_exprs(AF: set[Id], es: IList[src.Expr]) -> IList[tgt.Expr]:
     return IList([conv_ass_expr(AF, e) for e in es])
@@ -122,11 +130,17 @@ def free_vars(e: src.Expr) -> set[Id]:
         case src.ETupleLen(e):
             return free_vars(e)
         case src.ECall(e_func, e_args):
-            return free_vars(e_func) | free_vars_list(e_args) 
+            return free_vars(e_func) | free_vars_list(e_args)
+        case src.ECallCC(e_func):
+            return free_vars(e_func) 
         case src.EFunRef(_):
             return set()
         case src.ELambda(params, body):
             return free_vars(body) - set(params)
+        case src.ECaptureCont():
+            return set()
+        case src.EInvokeCont(cont, arg):
+            return free_vars(cont) | free_vars(arg)
 
 def free_vars_list(es: IList[src.Expr]) -> set[Id]:
     fvs = set()
@@ -156,10 +170,16 @@ def free_in_lambda(e: src.Expr) -> set[Id]:
             return free_in_lambda(e)
         case src.ECall(e_func, e_args):
             return free_in_lambda(e_func) | free_in_lambda_list(e_args) 
+        case src.ECallCC(e_func):
+            return free_in_lambda(e_func)
         case src.EFunRef(_):
             return set()
         case src.ELambda(_, _):
             return free_vars(e)
+        case src.ECaptureCont():
+            return set()
+        case src.EInvokeCont(cont, arg):
+            return free_in_lambda(cont) | free_in_lambda(arg)
 
 def free_in_lambda_list(es: IList[src.Expr]) -> set[Id]:
     fvs = set()

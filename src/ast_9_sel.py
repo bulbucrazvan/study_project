@@ -28,7 +28,7 @@ type ArgRead = ArgWrite | Label | Const
 
 # Instructions
 
-type Instr = Move | Call | Jump | Instr2 | Branch
+type Instr = Move | Call | Jump | Instr2 | Branch | JumpRegister
 
 @dataclass(frozen=True)
 class Move:
@@ -44,6 +44,10 @@ class Call:
 @dataclass(frozen=True)
 class Jump:
     target: Label
+
+@dataclass(frozen=True)
+class JumpRegister:
+    target: Register
 
 @dataclass(frozen=True)
 class Branch:
@@ -113,6 +117,8 @@ def pretty_instr(i: Instr) -> str:
             return f"\tj\t{l}"
         case Branch(cc, src1, src2, target):
             return f"\t{cc}\t{pretty_arg(src1)},{pretty_arg(src2)},{target}"
+        case JumpRegister(r):
+            return f"\tj\t{pretty_arg(r)}"
 
 def pretty_arg(a: ArgRead) -> str:
     match a:
