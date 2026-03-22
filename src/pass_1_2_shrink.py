@@ -115,7 +115,7 @@ def shrink_expr(e: src.Expr) -> tgt.Expr:
             e_args_out = IList([shrink_expr(arg) for arg in e_args])
             if is_cont_invocation:
                 return tgt.EInvokeCont(e_fun_out, e_args_out[0])
-            return tgt.ECall(e_fun_out, e_args_out, is_cont_invocation)
+            return tgt.ECall(e_fun_out, e_args_out)
         case src.ELambda(params, body):
             return tgt.ELambda(params, shrink_expr(body))
         case src.EField(e, _, idx):
