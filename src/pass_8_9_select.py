@@ -144,8 +144,11 @@ def select_stmt(end_label: Label, s: src.Stmt) -> IList[tgt.Instr]:
             # cur_ra = Id.fresh("ra")
             return ilist(
                 tgt.Move(Register("a0"), Register("fp")),
-                tgt.Move(Register("a1"), Register("ra")),
-                tgt.Move(Register("a2"), tgt.Offset(Register("sp"), 24)),
+                tgt.Move(Register("a1"), tgt.Register("ra")),
+                tgt.Move(Register("a2"), tgt.Offset(Register("fp"), -16)),
+                tgt.Move(Register("a2"), tgt.Offset(Register("a2"), -8)),
+                tgt.Move(Register("a3"), tgt.Offset(Register("fp"), -16)),
+                tgt.Move(Register("a2"), tgt.Offset(Register("a2"), -16)),
                 tgt.Call(Label("rt_capture_cont"), 3, "normal"),
                 tgt.Move(lhs_out, Register("a0"))
             )
@@ -169,8 +172,9 @@ def select_stmt(end_label: Label, s: src.Stmt) -> IList[tgt.Instr]:
                 tgt.Call(Label("rt_invoke_cont"), 2, 'normal'),
                 tgt.Move(Register("sp"), tgt.Offset(Register("a0"), 0)),
                 tgt.Move(Register("ra"), tgt.Offset(Register("a0"), 8)),
+                tgt.Move(Register("fp"), tgt.Offset(tgt.Register("a0"), 24)),
                 tgt.Move(Register("a1"), tgt.Offset(Register("a0"), 16)),
-                tgt.Move(Register("a0"), tgt.Offset(Register("a0"), 24)),
+                tgt.Move(Register("a0"), tgt.Offset(Register("a0"), 32)),
                 tgt.JumpRegister(Register("a1"))
             )
         case src.SAssign(lhs, src.ETupleLen(e)):
