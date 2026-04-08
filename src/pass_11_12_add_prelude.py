@@ -9,6 +9,15 @@ def add_prelude_and_conclusion(p: src.Program, reg_allocs: dict[Label, RegAllocO
     out: tgt.Program = ilist()
     for f in p:
         out += apc_fun(f, reg_allocs)
+    out += ilist(
+        tgt.DAlign(8),
+        tgt.Label("___invoke_cont_cleanup___"), 
+        tgt.Load(Register("sp"), tgt.Offset(Register("a0"), 0)),
+        tgt.Load(Register("ra"), tgt.Offset(Register("a0"), 8)),
+        tgt.Load(Register("fp"), tgt.Offset(Register("a0"), 16)),
+        tgt.Load(Register("a0"), tgt.Offset(Register("a0"), 24)),
+        tgt.Jump(Label("___callcc____conclusion"))
+    )
     return out
 
 def apc_fun(f: src.Function, reg_allocs: dict[Label, RegAllocOutput]) -> tgt.Program:

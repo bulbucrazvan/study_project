@@ -170,3 +170,11 @@ x = 5 + callcc(f)
 y = callcc(g)
 print(x)
 """
+
+tst2 = """
+def f(cont: Cont[int]) -> Cont[int]:
+    return cont
+
+cont: Cont[int] = callcc(f)
+cont(3)
+"""

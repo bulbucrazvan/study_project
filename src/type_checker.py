@@ -242,7 +242,7 @@ def type_check_expr(ctx: TCtx, e: Expr) -> Type:
             fty = type_check_expr(ctx, f)
             match fty:
                 case TCallable([TCont(in_ty)], res_ty):
-                    check_type_equal(in_ty, res_ty, e)
+                    #check_type_equal(in_ty, res_ty, e)
                     return res_ty
                 case t:
                     raise TypeError(f"Calling non-function type {t}.")

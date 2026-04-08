@@ -143,39 +143,48 @@ def select_stmt(end_label: Label, s: src.Stmt) -> IList[tgt.Instr]:
             # cur_sp = Id.fresh("tmp")
             # cur_ra = Id.fresh("ra")
             return ilist(
-                tgt.Move(Register("a0"), Register("fp")),
+                tgt.Move(Register("a0"), Register("sp")),
                 tgt.Move(Register("a1"), tgt.Register("ra")),
-                tgt.Move(Register("a2"), tgt.Offset(Register("fp"), -16)),
-                tgt.Move(Register("a2"), tgt.Offset(Register("a2"), -8)),
-                tgt.Move(Register("a3"), tgt.Offset(Register("fp"), -16)),
-                tgt.Move(Register("a2"), tgt.Offset(Register("a2"), -16)),
+                tgt.Move(Register("a2"), Register("fp")),
+                # tgt.Move(Register("a2"), tgt.Offset(Register("fp"), -16)),
+                # tgt.Move(Register("a2"), tgt.Offset(Register("a2"), -8)),
+                # tgt.Move(Register("a3"), tgt.Offset(Register("fp"), -16)),
+                # tgt.Move(Register("a2"), tgt.Offset(Register("a2"), -16)),
                 tgt.Call(Label("rt_capture_cont"), 3, "normal"),
                 tgt.Move(lhs_out, Register("a0"))
             )
         case src.SAssign(lhs, src.EInvokeCont(cont, arg)):
             cont_out = select_atom(cont)
             arg_out = select_atom(arg)
-            cont_tmp = Id.fresh("tmp")
-            arg_tmp = Id.fresh("tmp")
             return ilist(
                 # tgt.Move(cont_tmp, cont_out),
                 # tgt.Move(arg_tmp, arg_out),
                 tgt.Move(Register("a0"), tgt.Register("sp")),
+                # 0(count_out) -> stored sp
                 tgt.Move(Register("a1"), tgt.Offset(cont_out, 0)),
+                # Get the lower of stored sp and current sp 
                 tgt.Call(Label("rt_create_stack_trampoline"), 1, 'normal'),
-                tgt.Move(Register("a2"), cont_out),
-                tgt.Move(Register("a3"), arg_out),
-                tgt.Move(Register("fp"), Register("a0")),
-                tgt.Instr2("sub", Register("sp"), Register("fp"), tgt.Const(16, '64bit')),
-                tgt.Move(Register("a0"), Register("a2")),
-                tgt.Move(Register("a1"), Register("a3")),
+                # Questionable old code
+                # tgt.Move(Register("a2"), cont_out),
+                # tgt.Move(Register("a3"), arg_out),
+                # tgt.Move(Register("fp"), Register("a0")),
+                # tgt.Instr2("sub", Register("sp"), Register("fp"), tgt.Const(16, '64bit')),
+                # tgt.Move(Register("a0"), Register("a2")),
+                # tgt.Move(Register("a1"), Register("a3")),
+                # Assign the result to sp. Next function call creates its new stack frame from this and will overwrite everything above
+                tgt.Move(Register("sp"), Register("a0")),
+                tgt.Move(Register("a0"), cont_out),
+                tgt.Move(Register("a1"), arg_out),
                 tgt.Call(Label("rt_invoke_cont"), 2, 'normal'),
-                tgt.Move(Register("sp"), tgt.Offset(Register("a0"), 0)),
-                tgt.Move(Register("ra"), tgt.Offset(Register("a0"), 8)),
-                tgt.Move(Register("fp"), tgt.Offset(tgt.Register("a0"), 24)),
-                tgt.Move(Register("a1"), tgt.Offset(Register("a0"), 16)),
-                tgt.Move(Register("a0"), tgt.Offset(Register("a0"), 32)),
-                tgt.JumpRegister(Register("a1"))
+                # tgt.Move(Register("sp"), tgt.Offset(Register("a0"), 0)),
+                # tgt.Move(Register("ra"), tgt.Offset(Register("a0"), 8)),
+                # tgt.Move(Register("fp"), tgt.Offset(tgt.Register("a0"), 16)),
+                # tgt.Move(Register("a0"), tgt.Offset(Register("a0"), 24)),
+                # tgt.Move(Register("a1"), tgt.Offset(Register("a0"), 16)),
+                # tgt.Move(Register("a0"), tgt.Offset(Register("a0"), 32)),
+                # tgt.JumpRegister(Register("a1"))
+                # tgt.Jump(Label("___callcc____conclusion"))
+                tgt.Jump(Label("___invoke_cont_cleanup___"))
             )
         case src.SAssign(lhs, src.ETupleLen(e)):
             lhs_out = select_lhs(lhs)

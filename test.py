@@ -1,9 +1,9 @@
 
 def g(cont: Cont[int]) -> int:
-    return 7 + 5
+    return 7 + cont(5)
 
-a = 10
-f: Callable[[Cont[int]], int] = lambda y: 2 if a > 11 else 5 + y(a)
-x = 7 + callcc(f)
-# y = callcc(g)
-print(x)
+def f(cont: Cont[int]) -> Cont[int]:
+    return cont
+
+y = callcc(f)
+print(g(y))
