@@ -77,7 +77,7 @@ def type_check_stmt(ctx: TCtx, s: Stmt) -> bool:
             te = type_check_expr(ctx, e)
             check_type_equal(te, TInt(), e)
             return False
-        case SAssign(x, t, e):
+        case SAssign(LId(x), t, e):
             if t is None:
                 te = type_check_expr(ctx, e)
                 if x in ctx:
@@ -93,6 +93,16 @@ def type_check_stmt(ctx: TCtx, s: Stmt) -> bool:
                     ctx[x] = t
                 check_expr(ctx, e, t)
                 return False
+        case SAssign(LSubscript(sub, offset), _, e):
+            tsub = type_check_expr(ctx, sub)
+            match tsub:
+                case TTuple(ts):
+                    if offset >= len(ts) or offset < 0:
+                        raise TypeError("Attempted to index tuple out of range.")
+                    te = type_check_expr(ctx, e)
+                    check_type_equal(te, ts[offset], s)
+                case _:
+                    raise TypeError("Attempted to index a non-tuple type.")
         case SIf(test, body, orelse):
             ttest = type_check_expr(ctx, test)
             check_type_equal(ttest, TBool(), test)

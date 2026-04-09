@@ -67,9 +67,11 @@ def map_node(node: ast.AST) -> Any:
         case ast.While(test, body, []):
             return SWhile(map_node(test), map_nodes(body))
         case ast.Assign([ast.Name(x)], value, _):
-            return SAssign(Id(x), None, map_node(value))
+            return SAssign(LId(Id(x)), None, map_node(value))
+        case ast.Assign([ast.Subscript(e, ast.Constant(int(i)), _)], value, _):
+            return SAssign(LSubscript(map_node(e), i), None, map_node(value))
         case ast.AnnAssign(ast.Name(x), ty, value) if value is not None:
-            return SAssign(Id(x), map_type_node(ty), map_node(value))
+            return SAssign(LId(Id(x)), map_type_node(ty), map_node(value))
         case ast.Call(ast.Name("input_int"), [], keywords) if len(keywords) == 0:
             return EInput()
         case ast.Call(ast.Name("callcc"), [arg], keywords) if len(keywords) == 0:
@@ -177,4 +179,11 @@ def f(cont: Cont[int]) -> Cont[int]:
 
 cont: Cont[int] = callcc(f)
 cont(3)
+"""
+
+tst3 = """
+
+x = (1, 2)
+x[0] = 5
+print(x[0] + x[1])
 """

@@ -36,8 +36,9 @@ def reveal_stmt(funs: set[Id], s: src.Stmt) -> tgt.Stmt:
             e_out = reveal_expr(funs, e)
             return tgt.SPrint(e_out)
         case src.SAssign(x, e):
+            x_out = reveal_lhs(funs, x)
             e_out = reveal_expr(funs, e)
-            return tgt.SAssign(x, e_out)
+            return tgt.SAssign(x_out, e_out)
         case src.SIf(e, b1, b2):
             e_out = reveal_expr(funs, e)
             b1_out = reveal_stmts(funs, b1)
@@ -97,3 +98,10 @@ def reveal_expr(funs: set[Id], e: src.Expr) -> tgt.Expr:
 def reveal_exprs(funs: set[Id], es: IList[src.Expr]) -> IList[tgt.Expr]:
     return IList([reveal_expr(funs, e) for e in es])
 
+def reveal_lhs(funs: set[Id], lhs: src.Lhs) -> tgt.Lhs:
+    match lhs:
+        case src.LId(x):
+            return tgt.LId(x)
+        case src.LSubscript(e, offset):
+            e_out = reveal_expr(funs, e)
+            return tgt.LSubscript(e_out, offset)

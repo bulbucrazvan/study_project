@@ -27,7 +27,7 @@ def shrink(p: src.Program) -> tgt.Program:
 
     ### TEST ###
     callcc = tgt.DFun(Id("___callcc___"), ilist(Id("func")), ilist(
-        tgt.SAssign(Id("cont"), tgt.ECaptureCont()),
+        tgt.SAssign(tgt.LId(Id("cont")), tgt.ECaptureCont()),
         tgt.SReturn(tgt.ECall(tgt.EVar(Id("func")), ilist(tgt.EVar(Id("cont")))))
     ))
     out += ilist(callcc)
@@ -53,8 +53,9 @@ def shrink_stmt(s: src.Stmt) -> tgt.Stmt:
             e_out = shrink_expr(e)
             return tgt.SPrint(e_out)
         case src.SAssign(x, _, e):
+            x_out = shrink_lhs(x)
             e_out = shrink_expr(e)
-            return tgt.SAssign(x, e_out)
+            return tgt.SAssign(x_out, e_out)
         case src.SIf(e, b1, b2):
             e_out = shrink_expr(e)
             b1_out = shrink_stmts(b1)
@@ -72,7 +73,7 @@ def shrink_stmt(s: src.Stmt) -> tgt.Stmt:
             # thus, create constructor of the form: 
             # name = lambda f1. ... lambda fn. (f1, ..., fn)
             ids = IList([x for x, _ in fields])
-            return tgt.SAssign(name, tgt.ELambda(ids, tgt.ETuple(IList([tgt.EVar(x) for x in ids]))))
+            return tgt.SAssign(tgt.LId(name), tgt.ELambda(ids, tgt.ETuple(IList([tgt.EVar(x) for x in ids]))))
 
 def shrink_expr(e: src.Expr) -> tgt.Expr:
     match e:
@@ -124,3 +125,11 @@ def shrink_expr(e: src.Expr) -> tgt.Expr:
         case src.ECallCC(e_fun):
             e_fun_out = shrink_expr(e_fun)
             return tgt.ECallCC(e_fun_out)
+
+def shrink_lhs(lhs: src.Lhs) -> tgt.Lhs:
+    match lhs:
+        case src.LId(x):
+            return tgt.LId(x)
+        case src.LSubscript(e, offset):
+            e_out = shrink_expr(e)
+            return tgt.LSubscript(e_out, offset)

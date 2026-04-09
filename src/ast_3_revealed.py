@@ -93,6 +93,17 @@ class EInvokeCont:
 
 # Statements
 
+type Lhs = LId | LSubscript
+
+@dataclass(frozen=True)
+class LId:
+    id: Id
+
+@dataclass(frozen=True)
+class LSubscript:
+    e: Expr
+    offset: int
+
 type Stmt = SExpr | SPrint | SAssign | SIf | SWhile | SReturn
 
 @dataclass(frozen=True)
@@ -105,7 +116,7 @@ class SPrint:
 
 @dataclass(frozen=True)
 class SAssign:
-    lhs: Id
+    lhs: Lhs
     rhs: Expr
 
 @dataclass(frozen=True)

@@ -33,13 +33,14 @@ def uniquify_stmt(renaming: dict[Id, Id], s: src.Stmt) -> tgt.Stmt:
             e = uniquify_expr(renaming, e)
             return tgt.SPrint(e)
         case src.SAssign(x, e):
-            if x in renaming:
-                y = renaming[x]
-            else:
-                y = Id.fresh(x.name)
-                renaming[x] = y
+            # if x in renaming:
+            #     y = renaming[x]
+            # else:
+            #     y = Id.fresh(x.name)
+            #     renaming[x] = y
+            x_out = uniquify_lhs(renaming, x)
             e = uniquify_expr(renaming, e)
-            return tgt.SAssign(y, e)
+            return tgt.SAssign(x_out, e)
         case src.SIf(e, b1, b2):
             e = uniquify_expr(renaming, e)
             b1 = uniquify_stmts(renaming, b1)
@@ -102,3 +103,13 @@ def uniquify_expr(renaming: dict[Id, Id], e: src.Expr) -> tgt.Expr:
 
 def uniquify_exprs(renaming: dict[Id, Id], es: IList[src.Expr]) -> IList[tgt.Expr]:
     return IList([uniquify_expr(renaming, e) for e in es])
+
+def uniquify_lhs(renaming: dict[Id, Id], lhs: src.Lhs) -> tgt.Lhs:
+    match lhs:
+        case src.LId(x):
+            x_out = renaming[x] if x in renaming else Id.fresh(x.name)
+            renaming[x] = x_out
+            return tgt.LId(x_out)
+        case src.LSubscript(e, offset):
+            e_out = uniquify_expr(renaming, e)
+            return tgt.LSubscript(e_out, offset)

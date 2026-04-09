@@ -84,6 +84,16 @@ class EField:
     idx: int | None = None  # set during type checking: indicates the position of this field in the class
 
 # Statements
+type Lhs = LId | LSubscript
+
+@dataclass
+class LId:
+    id: Id
+
+@dataclass
+class LSubscript:
+    e: Expr
+    offset: int
 
 type Stmt = SExpr | SPrint | SAssign | SIf | SWhile | SReturn | SClass
 
@@ -97,7 +107,7 @@ class SPrint:
 
 @dataclass(frozen=True)
 class SAssign:
-    lhs: Id
+    lhs: Lhs
     ty: Optional[Type]
     rhs: Expr
 

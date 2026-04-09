@@ -42,10 +42,11 @@ def conv_ass_stmt(AF: set[Id], s: src.Stmt) -> tgt.Stmt:
             e_out = conv_ass_expr(AF, e)
             return tgt.SPrint(e_out)
         case src.SAssign(x, e):
-            if x in AF:
-                lhs: tgt.Lhs = tgt.LSubscript(tgt.EVar(x), 0)
-            else:
-                lhs = tgt.LId(x)
+            # if x in AF:
+            #     lhs: tgt.Lhs = tgt.LSubscript(tgt.EVar(x), 0)
+            # else:
+            #     lhs = tgt.LId(x)
+            lhs = conv_ass_lhs(AF, x)
             e_out = conv_ass_expr(AF, e)
             return tgt.SAssign(lhs, e_out)
         case src.SIf(e, b1, b2):
@@ -108,6 +109,14 @@ def conv_ass_expr(AF: set[Id], e: src.Expr) -> tgt.Expr:
 
 def conv_ass_exprs(AF: set[Id], es: IList[src.Expr]) -> IList[tgt.Expr]:
     return IList([conv_ass_expr(AF, e) for e in es])
+
+def conv_ass_lhs(AF: set[Id], lhs: src.Lhs) -> tgt.Lhs:
+    match lhs:
+        case src.LId(x):
+            return tgt.LSubscript(tgt.EVar(x), 0) if x in AF else tgt.LId(x)
+        case src.LSubscript(e, offset):
+            e_out = conv_ass_expr(AF, e)
+            return tgt.LSubscript(e_out, offset)
 
 def free_vars(e: src.Expr) -> set[Id]:
     match e:
@@ -210,7 +219,7 @@ def free_in_lambda_stmts(ss: IList[src.Stmt]) -> set[Id]:
 
 def assigned_vars_stmt(s: src.Stmt) -> set[Id]:
     match s:
-        case src.SAssign(x, _):
+        case src.SAssign(src.LId(x), _):
             return {x}
         case src.SIf(_, body_true, body_false):
             return assigned_vars_stmts(body_true) | assigned_vars_stmts(body_false)
