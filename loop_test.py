@@ -1,26 +1,40 @@
-# def id(cont: Cont[int]) -> Cont[int]:
-#     return cont
+def make_gen(k: int) -> tuple[int, int, Callable[[], int]]:
+    next: Callable[[], int] = lambda: 0
+    state: tuple[int, int, Callable[[], int]] = (0, k, next)
+    next: Callable[[], int] = lambda: step(state)
+    state[2] = next
 
-# def lv1(k: int) -> Cont[int]:
-#     print(k)
-#     return lv2(k + 1)
-
-# def lv2(k: int) -> Cont[int]:
-#     if k > 5:
-#         print(k)
-#         return lv3(k + 6)
-#     return lv1(k)
-
-# def lv3(k: int) -> Cont[int]:
-#     cont = callcc(id)
-#     return cont
-
-# k = lv1(3)
-# y = k(3)
+    return state
 
 
-# def bgn(x: tuple[int], y: int) -> int:
-#     x[0] = x[0] + 5
-#     return x[0] + y 
+def step(state: tuple[int, int, Callable[[], int]]) -> int:
+    h: Callable[[Cont[int]], int] = lambda cont: step_helper(state, cont)
+    return callcc(h)
 
+def step_helper(state: tuple[int, int, Callable[[], int]], cont: Cont[int]) -> int:
+    f: Callable[[], int] = lambda: cont(0)
+    state[2] = f
+    if (state[0] < state[1]):
+        v = state[0]
+        state[0] = state[0] + 1
+        return v
+    else:
+        v = -1
+        return v
 
+n = 10
+m = make_gen(n)
+g = m[2]
+print(g())
+g = m[2]
+print(g())
+print(g())
+print(g())
+print(g())
+print(g())
+print(g())
+print(g())
+print(g())
+print(g())
+print(g())
+print(g())

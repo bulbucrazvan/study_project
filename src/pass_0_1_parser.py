@@ -183,7 +183,42 @@ cont(3)
 
 tst3 = """
 
-x = (1, 2)
-x[0] = 5
-print(x[0] + x[1])
+def make_gen(k: int) -> Callable[[], int]:
+    next: Callable[[], int] = lambda: 0
+    state: tuple[int, int, Callable[[], int]] = (0, k, next)
+    state[2] = lambda: step(state)
+    return lambda: state[2]
+
+
+def step(state: tuple[int, int, Callable[[], int]]) -> int:
+    h: Callable[[Cont[int]], int] = lambda cont: step_helper(state, cont)
+    return callcc(h)
+
+def step_helper(state: tuple[int, int, Callable[[], int]], cont: Cont[int]) -> int:
+    state[2] = lambda: cont(0)
+    if (state[0] < state[1]):
+        v = state[0]
+        state[0] = state[0] + 1
+        return v
+    else:
+        return 0
+
+g = make_gen(5)
+y = g()
+print(y)
+"""
+
+tst4 = """
+def g(cont: Cont[int]) -> int:
+    print(7)
+    return 7 + cont(5)
+
+def f(cont: Cont[int]) -> Cont[int]:
+    print(5)
+    return cont
+
+y: Cont[int] = callcc(f)
+print(6)
+print(g(y))
+
 """

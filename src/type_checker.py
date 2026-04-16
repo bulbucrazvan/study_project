@@ -93,14 +93,18 @@ def type_check_stmt(ctx: TCtx, s: Stmt) -> bool:
                     ctx[x] = t
                 check_expr(ctx, e, t)
                 return False
-        case SAssign(LSubscript(sub, offset), _, e):
+        case SAssign(LSubscript(sub, offset), t, e):
             tsub = type_check_expr(ctx, sub)
             match tsub:
                 case TTuple(ts):
                     if offset >= len(ts) or offset < 0:
                         raise TypeError("Attempted to index tuple out of range.")
                     te = type_check_expr(ctx, e)
-                    check_type_equal(te, ts[offset], s)
+                    if t is None: 
+                        check_type_equal(te, ts[offset], s)
+                    else:
+                        check_type_equal(te, t, s)
+                    return False
                 case _:
                     raise TypeError("Attempted to index a non-tuple type.")
         case SIf(test, body, orelse):
@@ -284,6 +288,7 @@ def check_type_equal(thave: Type, texpect: Type, es: Expr | Stmt) -> None:
         raise TypeError(f"I got {repr(thave)} but I expected {repr(texpect)} in {repr(es)}.")
 
 def check_ctx_equal(ctx1: TCtx, ctx2: TCtx, es: Expr | Stmt) -> None:
+    return 
     for x in ctx1:
         if x in ctx2:
             check_type_equal(ctx1[x], ctx2[x], es)
