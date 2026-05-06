@@ -144,13 +144,13 @@ def select_stmt(end_label: Label, s: src.Stmt) -> IList[tgt.Instr]:
             # cur_ra = Id.fresh("ra")
             return ilist(
                 tgt.Move(Register("a0"), Register("sp")),
-                tgt.Move(Register("a1"), tgt.Register("ra")),
-                tgt.Move(Register("a2"), Register("fp")),
+                tgt.Move(Register("a1"), tgt.Register("fp")),
+                # tgt.Move(Register("a2"), Register("fp")),
                 # tgt.Move(Register("a2"), tgt.Offset(Register("fp"), -16)),
                 # tgt.Move(Register("a2"), tgt.Offset(Register("a2"), -8)),
                 # tgt.Move(Register("a3"), tgt.Offset(Register("fp"), -16)),
                 # tgt.Move(Register("a2"), tgt.Offset(Register("a2"), -16)),
-                tgt.Call(Label("rt_capture_cont"), 3, "normal"),
+                tgt.Call(Label("rt_capture_cont"), 2, "normal"),
                 tgt.Move(lhs_out, Register("a0"))
             )
         case src.SAssign(lhs, src.EInvokeCont(cont, arg)):

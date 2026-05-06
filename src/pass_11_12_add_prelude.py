@@ -13,9 +13,9 @@ def add_prelude_and_conclusion(p: src.Program, reg_allocs: dict[Label, RegAllocO
         tgt.DAlign(8),
         tgt.Label("___invoke_cont_cleanup___"), 
         tgt.Load(Register("sp"), tgt.Offset(Register("a0"), 0)),
-        tgt.Load(Register("ra"), tgt.Offset(Register("a0"), 8)),
-        tgt.Load(Register("fp"), tgt.Offset(Register("a0"), 16)),
-        tgt.Load(Register("a0"), tgt.Offset(Register("a0"), 24)),
+        # tgt.Load(Register("ra"), tgt.Offset(Register("a0"), 8)),
+        tgt.Load(Register("fp"), tgt.Offset(Register("a0"), 8)),
+        tgt.Load(Register("a0"), tgt.Offset(Register("a0"), 16)),
         tgt.Jump(Label("___callcc____conclusion"))
     )
     return out
@@ -23,7 +23,7 @@ def add_prelude_and_conclusion(p: src.Program, reg_allocs: dict[Label, RegAllocO
 def apc_fun(f: src.Function, reg_allocs: dict[Label, RegAllocOutput]) -> tgt.Program:
     is_main = f.entry_label == Label("main")
     is_callcc = f.entry_label == Label("___callcc___")
-    # is_callcc = False
+    is_callcc = False
     reg_alloc = reg_allocs[f.entry_label]
 
     prelude = compute_prelude_callcc(reg_alloc) if is_callcc else compute_prelude(reg_alloc, is_main)
