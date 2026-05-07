@@ -1,5 +1,6 @@
 #include <inttypes.h> // for int64_t typedefs
 #include <stdbool.h>  // C-booleans are a typedef to int
+#include <stdint.h>
 #include <stdio.h>    // for debug printing
 #include <stdlib.h>   // For malloc
 #include <string.h>   // For memcpy
@@ -59,6 +60,7 @@ typedef struct {
   // int64_t* return_ra;
   // int64_t* return_loc;
   int64_t* return_fp;
+  uint64_t return_val;
   int64_t* stack_copy;
   uint64_t stack_size;
 } continuation;
@@ -73,9 +75,11 @@ typedef struct {
 
 continuation* rt_capture_cont(int64_t* sp, int64_t* fp);
 
-ret_continuation* rt_invoke_cont(continuation* cont, uint64_t arg);
+continuation* rt_invoke_cont(continuation* cont, uint64_t arg);
 
 int64_t* rt_create_stack_trampoline(int64_t* current_sp, int64_t* stored_sp);
+
+void rt_free_cont(continuation* cont);
 
 // –– Garbage Collector: Implementation ––––––––––––––––––––––––––––––––––––––––
 
@@ -312,7 +316,7 @@ int64_t* rt_create_stack_trampoline(int64_t* current_sp, int64_t* stored_sp) {
   return low_sp;
 }
 
-ret_continuation* rt_invoke_cont(continuation* cont, uint64_t arg) {
+continuation* rt_invoke_cont(continuation* cont, uint64_t arg) {
   // printf("RT_INVOKE_CONT BEGIN\n");
   // printf("%d\n", cont);
   // printf("Given sp: %" PRId64 "\n", cont->return_sp);
@@ -335,15 +339,22 @@ ret_continuation* rt_invoke_cont(continuation* cont, uint64_t arg) {
 
 
 
-  ret_continuation *ret_info = (ret_continuation*)malloc(sizeof(ret_continuation));
-  ret_info->return_sp = cont->return_sp;
+  // ret_continuation *ret_info = (ret_continuation*)malloc(sizeof(ret_continuation));
+  // ret_info->return_sp = cont->return_sp;
   // ret_info->return_ra = cont->return_ra;
   // ret_info->return_loc = cont->return_loc;
-  ret_info->return_fp = cont->return_fp;
-  ret_info->return_val = arg;
+  // ret_info->return_fp = cont->return_fp;
+  // ret_info->return_val = arg;
   // printf("Given arg: %" PRIu64 "\n", arg);
+  cont->return_val = arg;
   printf("RT_INVOKE_CONT END\n");
-  return ret_info;
+  return cont;
+}
+
+void rt_free_cont(continuation* cont) {
+  free(cont->stack_copy);
+  free(cont);
+  printf("FREE_CONT END\n");
 }
 // Tests ///////////////////////////////////////////////////////////////////////
 
