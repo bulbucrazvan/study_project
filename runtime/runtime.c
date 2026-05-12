@@ -57,31 +57,17 @@ void gc_collect(
 
 typedef struct {
   int64_t* return_sp;
-  // int64_t* return_ra;
-  // int64_t* return_loc;
   int64_t* return_fp;
   uint64_t return_val;
   uint64_t stack_size;
   int64_t* stack_copy;
 } continuation;
 
-typedef struct {
-  int64_t* return_sp;
-  // int64_t* return_ra;
-  // int64_t* return_loc;
-  int64_t* return_fp;
-  uint64_t return_val;
-} ret_continuation;
+int64_t* rt_capture_cont(int64_t* sp, int64_t* fp);
 
-continuation* rt_capture_cont(int64_t* sp, int64_t* fp);
-int64_t* rt_capture_cont2(int64_t* sp, int64_t* fp);
-
-continuation* rt_invoke_cont(continuation* cont, uint64_t arg);
-int64_t* rt_invoke_cont2(int64_t* cont, uint64_t arg);
+int64_t* rt_invoke_cont(int64_t* cont, uint64_t arg);
 
 int64_t* rt_create_stack_trampoline(int64_t* current_sp, int64_t* stored_sp);
-
-void rt_free_cont(continuation* cont);
 
 // –– Garbage Collector: Implementation ––––––––––––––––––––––––––––––––––––––––
 
@@ -192,6 +178,7 @@ void gc_copy_if_heap_ptr(int64_t* p) {
       // Note that we need to add a tag to new_object_ptr,
       // because it is also a heap pointer.
       *object_ptr_ptr = gc_add_ptr_tag(new_object_ptr);
+      printf_if_debug("   heap ptr: object %" PRIu64 " -> %" PRIu64 "\n", (uint64_t)object_ptr, (uint64_t)*object_ptr_ptr);
     }
   } else {
     printf_if_debug("  no heap ptr of value: %" PRIu64 "\n", *p >> 1);
@@ -238,7 +225,7 @@ void gc_collect(
   printf_if_debug("\n–––––––––– gc_collect ––––––––––\n");
 
   // Copy from-space to to-space and swap
-  gc_copy_and_swap_spaces(stack_end);
+  // gc_copy_and_swap_spaces(stack_end);
 
   // If garbage collection did not free enough memory, reallocate
   // from- and to-space.
@@ -266,67 +253,30 @@ void gc_collect(
     free(gc_tospace_begin);
     gc_tospace_begin = malloc(new_space_words * 8);
     gc_tospace_end = gc_tospace_begin + new_space_words;
-  }
+  } else gc_copy_and_swap_spaces(stack_end);
   printf_if_debug("––––––––––––––––––––––––––––––––\n");
 } 
 
 // -- Continuations: Implementation ---------------------------------------------
-continuation* rt_capture_cont(int64_t* sp,  int64_t* fp) {
-  // printf("RT_CAPTURE_CONT BEGIN\n");
-  // printf("Given sp: %" PRId64 "\n", sp);
-  // printf("Starting sp: %" PRId64 "\n", gc_stack_begin);
-  // printf("Difference: %" PRId64 "\n", gc_stack_begin - sp);
-  // printf("Given ra(ret loc): %" PRId64 "\n", ra);
-  // // printf("Given stored_ra: %" PRId64 "\n", stored_ra);
-  // printf("Given fp: %" PRId64 "\n", fp);
-  uint64_t stack_size = gc_stack_begin - sp;
-  stack_size = stack_size * 8;
 
-  continuation *cont = (continuation*)malloc(sizeof(continuation));
-  cont->return_sp = sp;
-  // cont->return_ra = ra;
-  // cont->return_loc = ra;
-  cont->return_fp = fp;
-  cont->stack_size = stack_size;
-  cont->stack_copy = (int64_t*)malloc(stack_size);
-  memcpy(cont->stack_copy, sp, stack_size);
-
-  // printf("Original stack: \n");
-  // for (int64_t* curr = gc_stack_begin - 1; curr >= sp; curr -= 1) {
-  //   printf("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
-  // }
-
-  // printf("Copied stack: \n");
-  // for (int64_t* curr = cont->stack_copy; curr < cont->stack_copy + (stack_size / 8); curr += 1) {
-  //   printf("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
-  // }
-
-  // printf("%d\n", cont);
-  printf("RT_CAPTURE_CONT END\n");
-  return cont;
-}
-
-int64_t* rt_capture_cont2(int64_t* sp, int64_t* fp) {
+int64_t* rt_capture_cont(int64_t* sp, int64_t* fp) {
   uint64_t stack_size = gc_stack_begin - sp;
   uint64_t num_elements = stack_size + sizeof(continuation);
   uint64_t req_words = num_elements + 1;
-  // printf("%lu %lu %lu %lu\n", num_elements, req_words, sizeof(continuation), stack_size);
-  // printf("%" PRId64 "\n", sp);
-  // printf("%" PRId64 "\n", fp);
+
   if (gc_free_ptr + req_words >= gc_fromspace_end) {
-    printf("COLLECT\n");
     gc_collect(sp, req_words);
   }
+
   int64_t* cur_p = gc_free_ptr;
   gc_free_ptr += req_words;
   cur_p[0] = num_elements << 1;
   cur_p[1] = (uint64_t) sp;
   cur_p[2] = (uint64_t) fp;
   cur_p[3] = 0;
-  cur_p[4] = stack_size;
-  for (uint64_t i = 0; i < stack_size; i++) {
-    cur_p[i + 5] = *(sp + i);
-  }
+  cur_p[4] = stack_size << 1;
+
+  memcpy(cur_p + 5, sp, stack_size << 3);
 
   // printf("Original stack: \n");
   // for (int64_t* curr = gc_stack_begin - 1; curr >= sp; curr -= 1) {
@@ -338,80 +288,54 @@ int64_t* rt_capture_cont2(int64_t* sp, int64_t* fp) {
   //   printf("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
   // }
 
-  printf("%" PRId64 " RT_CAPTURE_END\n", cur_p);
+  // printf("RT_CAPTURE_END %lu %lu\n", (uint64_t)cur_p, (uint64_t)cur_p[1]);
   return gc_add_ptr_tag(cur_p);
 };
 
 
-int64_t* rt_create_stack_trampoline(int64_t* current_sp, int64_t* stored_sp) {
-  // printf("CREATE_STACK_TRAMPOLINE BEGIN\n");
-  // printf("Current sp: %" PRId64 "\n", current_sp);
-  // printf("Stored sp: %" PRId64 "\n", stored_sp);
-  
+int64_t* rt_create_stack_trampoline(int64_t* current_sp, int64_t* cont) {
+  int64_t* cont_t = gc_remove_ptr_tag(cont);
+  int64_t* stored_sp = (int64_t*)cont_t[1]; 
   int64_t* low_sp = current_sp < stored_sp ? current_sp : stored_sp;
-  // printf("Low sp: %" PRId64 "\n", low_sp);
-  // printf("CREATE_STACK_TRAMPOLINE END\n");
   return low_sp;
 }
 
-continuation* rt_invoke_cont(continuation* cont, uint64_t arg) {
-  // printf("RT_INVOKE_CONT BEGIN\n");
-  // printf("%d\n", cont);
-  // printf("Given sp: %" PRId64 "\n", cont->return_sp);
-  // // printf("Given ra: %" PRId64 "\n", cont->return_loc);
-  // printf("Given stored_ra: %" PRId64 "\n", cont->return_ra);
-  // printf("Given fp: %" PRId64 "\n", cont->return_fp);
-  uint64_t stack_size = cont->stack_size;
+int64_t* rt_invoke_cont(int64_t* cont, uint64_t arg) {
+  cont = gc_remove_ptr_tag(cont);
+  // printf("INVOKE_CONT START %lu %lu\n", (uint64_t)cont, (uint64_t) cont[1]);
+  // printf("%" PRId64 "\n", cont);
+  // printf("%" PRId64 "\n", cont[1]);
+  // printf("%" PRId64 "\n", cont[2]);
+  // printf("%" PRId64 "\n", cont[3]);
+  // printf("%" PRId64 "\n", cont[4]);
+  uint64_t stack_size = cont[4] << 2;
+  // printf("%ld %ld\n", gc_stack_begin, stack_size);
 
-  memcpy(cont->return_sp, cont->stack_copy, stack_size);
+  // int64_t* to = (int64_t*)cont[1];
+  // int64_t* from = (int64_t*)(cont + 6);
+  // printf("%ld %ld %ld\n", gc_fromspace_begin, gc_fromspace_end, gc_stack_begin); 
+  // for (uint64_t i = 0; i < stack_size; i++) {
+  //   // printf("%lu : %ld\n", (uint64_t)(to + i), *(to + i));
+  //   // printf("%lu : %ld\n", (uint64_t)(from + i), *(from + i));
+  //   // printf("[%lu]%ld : %ld\n", (uint64_t)(to + i),*(to + i), *(from + i));
+  //   *(to + i) = *(from + i);
+  //   // printf("[%lu]%ld : %ld\n", (uint64_t)(to + i),*(to + i), *(from + i));
+
+  // }
+  memcpy((int64_t*)cont[1], cont + 5, stack_size);
 
   // printf("Copied stack: \n");
-  // for (int64_t* curr = cont->stack_copy; curr < cont->stack_copy + (stack_size / 8); curr += 1) {
-  //   printf("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
-  // }
-
-  // printf("Original stack: \n");
-  // for (int64_t* curr = gc_stack_begin - 1; curr >= cont->return_sp; curr -= 1) {
-  //   printf("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
-  // }
-
-
-
-  // ret_continuation *ret_info = (ret_continuation*)malloc(sizeof(ret_continuation));
-  // ret_info->return_sp = cont->return_sp;
-  // ret_info->return_ra = cont->return_ra;
-  // ret_info->return_loc = cont->return_loc;
-  // ret_info->return_fp = cont->return_fp;
-  // ret_info->return_val = arg;
-  // printf("Given arg: %" PRIu64 "\n", arg);
-  cont->return_val = arg;
-  printf("RT_INVOKE_CONT END\n");
-  return cont;
-}
-
-int64_t* rt_invoke_cont2(int64_t* cont, uint64_t arg) {
-  cont = gc_remove_ptr_tag(cont);
-  printf("%" PRId64 "\n", cont);
-  printf("%" PRId64 "\n", cont[1]);
-  printf("%" PRId64 "\n", cont[2]);
-  printf("%" PRId64 "\n", cont[3]);
-  printf("%" PRId64 "\n", cont[4]);
-  uint64_t stack_size = cont[4];
-  memcpy((int64_t*)cont[1], cont + 5, stack_size * 8);
-
-  printf("Copied stack: \n");
   // for (int64_t* curr = cont + 5; curr < cont + 5 + stack_size; curr += 1) {
   //   printf("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
   // }
 
-  printf("Original stack: \n");
+  // printf("Original stack: \n");
   // for (int64_t* curr = gc_stack_begin - 1; curr >= (int64_t*)cont[1]; curr -= 1) {
   //   printf("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
   // }
 
-  printf("%" PRId64 "\n", cont[4]);
   cont[3] = arg;
-  printf("%" PRId64 " INVOKE_CONT END\n", cont);
+  // printf("%" PRId64 " INVOKE_CONT END\n", cont);
   return cont;
 }
 

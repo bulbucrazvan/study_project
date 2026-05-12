@@ -28,7 +28,8 @@ def shrink(p: src.Program) -> tgt.Program:
     ### TEST ###
     callcc = tgt.DFun(Id("___callcc___"), ilist(Id("func")), ilist(
         tgt.SAssign(tgt.LId(Id("cont")), tgt.ECaptureCont()),
-        tgt.SReturn(tgt.ECall(tgt.EVar(Id("func")), ilist(tgt.EVar(Id("cont")))))
+        tgt.SAssign(tgt.LId(Id("res")), tgt.ECall(tgt.EVar(Id("func")), ilist(tgt.EVar(Id("cont"))))),
+        tgt.SReturn(tgt.EVar(Id("res")))
     ))
     out += ilist(callcc)
     ### END TEST ###

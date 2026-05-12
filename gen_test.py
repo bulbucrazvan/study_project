@@ -5,7 +5,7 @@ def step(state: tuple[Cont[int], Cont[int], int], caller_cont_k: Cont[int], n: i
     state[1] = caller_cont_k
     if state[2] == 1:
         g = state[0]
-        print(15)
+        # print(15)
         g(110)
     elif state[2] == 0:
         state[2] = 1
@@ -46,12 +46,15 @@ while i < 9:
     print(m())
     # print(n())
     i = i + 1
-n = make_gen(40)
-i = 0
-while i < 10:
-    print(n())
-    i = i + 1
+print(m())
+print(m())
+print(m())
+# n = make_gen(40)
+# i = 0
+# while i < 10:
+#     print(n())
+#     i = i + 1
 
-print(n() + m())
-print(m())
-print(m())
+# print(n() + m())
+# print(m())
+# print(m())
