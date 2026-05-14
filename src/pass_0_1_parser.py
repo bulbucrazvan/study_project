@@ -124,6 +124,8 @@ def map_node(node: ast.AST) -> Any:
             return SClass(Id(name), IList(params))
         case ast.Attribute(e, id):
             return EField(map_node(e), Id(id))
+        case ast.Yield(arg):
+            return EYield(map_node(arg))
         case _:
             raise UnsupportedFeature(node)
 
@@ -153,6 +155,8 @@ def map_type_node(node: ast.AST) -> Type:
             return TCallable(map_type_nodes(params), map_type_node(ret))
         case ast.Subscript(ast.Name("Cont"), inp):
             return TCont(map_type_node(inp))
+        case ast.Subscript(ast.Name("Generator"), ast.Tuple([in_ty, out_ty])):
+            return TGenerator(map_type_node(in_ty), map_type_node(out_ty))
         case _:
             raise UnsupportedFeature(node)
 
@@ -164,61 +168,14 @@ def parse(src_str: str) -> Program:
 
 ### TEST
 tst = """
-def g(cont: Cont[int]) -> int:
-    return 7 + cont(6)
+def g(a:int) -> Generator[int, int]:
+    yield 5
+    r = yield 7
+    return r
 
-f: Callable[[Cont[int]], int] = lambda y: 2 + y(5)
-x = 5 + callcc(f)
-y = callcc(g)
-print(x)
-"""
+def p() -> int:
+    return 5
 
-tst2 = """
-def f(cont: Cont[int]) -> Cont[int]:
-    return cont
-
-cont: Cont[int] = callcc(f)
-cont(3)
-"""
-
-tst3 = """
-
-def make_gen(k: int) -> Callable[[], int]:
-    next: Callable[[], int] = lambda: 0
-    state: tuple[int, int, Callable[[], int]] = (0, k, next)
-    state[2] = lambda: step(state)
-    return lambda: state[2]
-
-
-def step(state: tuple[int, int, Callable[[], int]]) -> int:
-    h: Callable[[Cont[int]], int] = lambda cont: step_helper(state, cont)
-    return callcc(h)
-
-def step_helper(state: tuple[int, int, Callable[[], int]], cont: Cont[int]) -> int:
-    state[2] = lambda: cont(0)
-    if (state[0] < state[1]):
-        v = state[0]
-        state[0] = state[0] + 1
-        return v
-    else:
-        return 0
-
-g = make_gen(5)
-y = g()
-print(y)
-"""
-
-tst4 = """
-def g(cont: Cont[int]) -> int:
-    print(7)
-    return 7 + cont(5)
-
-def f(cont: Cont[int]) -> Cont[int]:
-    print(5)
-    return cont
-
-y: Cont[int] = callcc(f)
-print(6)
-print(g(y))
-
+m = g(8)
+print(m(1))
 """

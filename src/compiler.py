@@ -15,6 +15,7 @@ import ast_10_mem
 import ast_11_patched
 import ast_12_riscv
 from pass_0_1_parser import parse, ParseError
+from pass_1_1_generators import add_generators
 from pass_1_2_shrink import shrink
 from pass_2_2_uniquify import uniquify
 from pass_2_3_reveal_functions import reveal
@@ -100,8 +101,15 @@ if verbose:
     print("Program is well-typed.")
 
 if verbose:
+    print("\n===== ADDING GENERATORS =====\n")
+ast, generators = add_generators(ast)
+if verbose:
+    print(ast_1_python.pretty(ast))
+
+
+if verbose:
     print("\n===== SHRINKING =====\n")
-ast = shrink(ast)
+ast = shrink(ast, generators)
 if verbose:
     print(ast_2_shrunk.pretty(ast))
 

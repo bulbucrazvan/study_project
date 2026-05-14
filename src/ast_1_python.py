@@ -18,7 +18,7 @@ type Op2 = Literal["+", "-", "==", "!=", "<=", "<", ">", ">=", "and", "or", "is"
 
 type Expr = EConst | EVar | EOp1 | EOp2 | EInput | EIf \
           | ETuple | ETupleAccess | ETupleLen \
-          | ECall | ELambda | EField | ECallCC
+          | ECall | ELambda | EField | ECallCC | EYield
 
 @dataclass(frozen=True)
 class EConst:
@@ -71,6 +71,10 @@ class ECall:
 @dataclass(frozen=True)
 class ECallCC:
     fun: Expr
+
+@dataclass(frozen=True)
+class EYield:
+    e: Expr
 
 @dataclass
 class ELambda:
@@ -175,9 +179,9 @@ def pretty_stmt(s: Stmt) -> str:
             return pretty_expr(e)
         case SAssign(x, t, e):
             if t is None:
-                return f"{x} = {pretty_expr(e)}"
+                return f"{pretty_lhs(x)} = {pretty_expr(e)}"
             else:
-                return f"{x}: {pretty_type(t)} = {pretty_expr(e)}"
+                return f"{pretty_lhs(x)}: {pretty_type(t)} = {pretty_expr(e)}"
         case SPrint(e):
             return "print(" + pretty_expr(e) + ")"
         case SIf(test, body, orelse):
@@ -222,6 +226,15 @@ def pretty_expr(e: Expr) -> str:
             return f"{pretty_expr(e)}.{name}"
         case ECallCC(e):
             return f"callcc({pretty_expr(e)})"
+        case EYield(e):
+            return f"yield({pretty_expr(e)})"
+
+def pretty_lhs(lhs: Lhs) -> str:
+    match lhs:
+        case LId(x):
+            return f"{x}"
+        case LSubscript(e, offset):
+            return f"{pretty_expr(e)}[{offset}]"
 
 def pretty_anything(x: Program | Decl | Stmt | Expr) -> str:
     try:

@@ -32,7 +32,7 @@ def type_check(p: Program) -> None:
                     case DFun():
                         type_check_def(ctx, s)
                     case _:
-                        type_check_stmt(ctx, s)
+                        type_check_stmt(ctx, s, None)
 
 def type_declare_def(ctx: TCtx, d: Decl) -> None:
     match d:
@@ -55,31 +55,33 @@ def type_check_def(ctx: TCtx, d: Decl) -> None:
         case DFun(funcvar, parameters, result_type, body):
             type_well_formed(ctx, result_type)
             types_well_formed(ctx, IList([t for _, t in parameters]))
+            is_generator = isinstance(result_type, TGenerator)
 
+            gen_types = (result_type.in_ty, result_type.out_ty) if is_generator else None
             local_ctx = ctx.copy()
             local_ctx.update(parameters)
-            local_ctx[Id('@ret')] = result_type
-            if not type_check_stmts(local_ctx, body):
+            local_ctx[Id('@ret')] = result_type.out_ty if is_generator else result_type
+            if not type_check_stmts(local_ctx, body, gen_types):
                 raise TypeError(f"Function {funcvar} does not return {result_type} on all paths")
 
-def type_check_stmts(ctx: TCtx, ss: IList[Stmt]) -> bool:
+def type_check_stmts(ctx: TCtx, ss: IList[Stmt], gen_types: tuple[Type, Type]) -> bool:
     for s in ss:
-        if type_check_stmt(ctx, s):
+        if type_check_stmt(ctx, s, gen_types):
             return True
     return False
 
-def type_check_stmt(ctx: TCtx, s: Stmt) -> bool:
+def type_check_stmt(ctx: TCtx, s: Stmt, gen_types: tuple[Type, Type]) -> bool:
     match s:
         case SExpr(e):
-            _ = type_check_expr(ctx, e)
+            _ = type_check_expr(ctx, e, gen_types)
             return False
         case SPrint(e):
-            te = type_check_expr(ctx, e)
+            te = type_check_expr(ctx, e, gen_types)
             check_type_equal(te, TInt(), e)
             return False
         case SAssign(LId(x), t, e):
             if t is None:
-                te = type_check_expr(ctx, e)
+                te = type_check_expr(ctx, e, gen_types)
                 if x in ctx:
                     check_type_equal(te, ctx[x], s)
                 else:
@@ -91,15 +93,15 @@ def type_check_stmt(ctx: TCtx, s: Stmt) -> bool:
                     check_type_equal(t, ctx[x], s)
                 else:
                     ctx[x] = t
-                check_expr(ctx, e, t)
+                check_expr(ctx, e, t, gen_types)
                 return False
         case SAssign(LSubscript(sub, offset), t, e):
-            tsub = type_check_expr(ctx, sub)
+            tsub = type_check_expr(ctx, sub, gen_types)
             match tsub:
                 case TTuple(ts):
                     if offset >= len(ts) or offset < 0:
                         raise TypeError("Attempted to index tuple out of range.")
-                    te = type_check_expr(ctx, e)
+                    te = type_check_expr(ctx, e, gen_types)
                     if t is None: 
                         check_type_equal(te, ts[offset], s)
                     else:
@@ -108,22 +110,22 @@ def type_check_stmt(ctx: TCtx, s: Stmt) -> bool:
                 case _:
                     raise TypeError("Attempted to index a non-tuple type.")
         case SIf(test, body, orelse):
-            ttest = type_check_expr(ctx, test)
+            ttest = type_check_expr(ctx, test, gen_types)
             check_type_equal(ttest, TBool(), test)
             ctx_orelse = ctx.copy()
-            rt_body = type_check_stmts(ctx, body)
-            rt_else = type_check_stmts(ctx_orelse, orelse)
+            rt_body = type_check_stmts(ctx, body, gen_types)
+            rt_else = type_check_stmts(ctx_orelse, orelse, gen_types)
             check_ctx_equal(ctx, ctx_orelse, s)
             return rt_body and rt_else
         case SWhile(test, body):
-            ttest = type_check_expr(ctx, test)
+            ttest = type_check_expr(ctx, test, gen_types)
             check_type_equal(ttest, TBool(), test)
-            type_check_stmts(ctx, body)
+            type_check_stmts(ctx, body, gen_types)
             return False
         case SReturn(e):
             if Id('@ret') not in ctx:
                 raise TypeError(f"Unexpected return statement {s} on top-level of the program.")
-            check_expr(ctx, e, ctx[Id('@ret')])
+            check_expr(ctx, e, ctx[Id('@ret')], gen_types)
             return True
         case SClass():
             # locally defined class are handled the same way as toplevel classes
@@ -132,7 +134,7 @@ def type_check_stmt(ctx: TCtx, s: Stmt) -> bool:
             return False
 
 # infer type of an expression        
-def type_check_expr(ctx: TCtx, e: Expr) -> Type:
+def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> Type:
     match e:
         case EConst(x):
             match x:
@@ -151,7 +153,7 @@ def type_check_expr(ctx: TCtx, e: Expr) -> Type:
             else:
                 raise TypeError(f"Undefined variable {x}.")
         case EOp1(op, e):
-            te = type_check_expr(ctx, e)
+            te = type_check_expr(ctx, e, gen_types)
             match op:
                 case "-":
                     check_type_equal(te, TInt(), e)
@@ -160,8 +162,8 @@ def type_check_expr(ctx: TCtx, e: Expr) -> Type:
                     check_type_equal(te, TBool(), e)
                     return TBool()
         case EOp2(e1, op, e2):
-            t1 = type_check_expr(ctx, e1)
-            t2 = type_check_expr(ctx, e2)
+            t1 = type_check_expr(ctx, e1, gen_types)
+            t2 = type_check_expr(ctx, e2, gen_types)
             if type(t1) is TTuple or type(t2) is TTuple:
                 match op:
                     case "is":
@@ -190,16 +192,16 @@ def type_check_expr(ctx: TCtx, e: Expr) -> Type:
         case EInput():
             return TInt()
         case EIf(test, body, orelse):
-            ttest = type_check_expr(ctx, test)
-            tbody = type_check_expr(ctx, body)
-            torelse = type_check_expr(ctx, orelse)
+            ttest = type_check_expr(ctx, test, gen_types)
+            tbody = type_check_expr(ctx, body, gen_types)
+            torelse = type_check_expr(ctx, orelse, gen_types)
             check_type_equal(ttest, TBool(), test)
             check_type_equal(tbody, torelse, e)
             return tbody
         case ETuple(es):
-            return TTuple(IList([type_check_expr(ctx, e) for e in es]))
+            return TTuple(IList([type_check_expr(ctx, e, gen_types) for e in es]))
         case ETupleAccess(e, i):
-            t = type_check_expr(ctx, e)
+            t = type_check_expr(ctx, e, gen_types)
             match t:
                 case TTuple(ts):
                     if 0 <= i < len(ts):
@@ -209,33 +211,39 @@ def type_check_expr(ctx: TCtx, e: Expr) -> Type:
                 case t:
                     raise TypeError(f"Tuple access on non-tuple type {t}.")
         case ETupleLen(e):
-            t = type_check_expr(ctx, e)
+            t = type_check_expr(ctx, e, gen_types)
             match t:
                 case TTuple(ts):
                     return TInt()
                 case t:
                     raise TypeError(f"Tuple length used on non-tuple type {t}.")
         case ECall(f, es, _):
-            fty = type_check_expr(ctx, f)
+            fty = type_check_expr(ctx, f, gen_types)
             match fty:
                 case TCallable(arg_tys, res_ty):
                     if len(es) != len(arg_tys):
                         raise TypeError(f"Calling function with wrong number of arguments {e}.")
                     for (e, ty) in zip(es, arg_tys):
-                        check_expr(ctx, e, ty)
-                    return res_ty
+                        check_expr(ctx, e, ty, gen_types)
+                    return res_ty if gen_types is None else TCallable(IList([gen_types[0]]), gen_types[1])
                 case TCont(in_ty):
                     if len(es) != 1:
                         raise TypeError(f"Calling continuation with wrong number of arguments {e}.")
-                    check_expr(ctx, es[0], in_ty)
+                    check_expr(ctx, es[0], in_ty, gen_types)
                     e.is_cont_invocation = True
                     return in_ty
+                case TGenerator(in_ty, out_ty):
+                    if len(es) != 1:
+                        raise TypeError(f"Calling generator with wrong number of arguments {e}.")
+                    check_expr(ctx, es[0], in_ty, gen_types)
+                    return out_ty
                 case t:
+                    print(e)
                     raise TypeError(f"Calling non-function type {t}.")
         case ELambda():
             raise TypeError(f"Cannot synthesize type of {pretty_expr(e)}")
         case EField(f, field):
-            ety = type_check_expr(ctx, f)
+            ety = type_check_expr(ctx, f, gen_types)
             match ety:
                 case TClass(name): 
                     ty = ctx[Id(f"{name}@type")]
@@ -253,18 +261,24 @@ def type_check_expr(ctx: TCtx, e: Expr) -> Type:
                 case _:
                     raise TypeError(f"Field access not allwed on non-dataclass {ety}.")
         case ECallCC(f):
-            fty = type_check_expr(ctx, f)
+            fty = type_check_expr(ctx, f, gen_types)
             match fty:
                 case TCallable([TCont(in_ty)], res_ty):
                     #check_type_equal(in_ty, res_ty, e)
                     return res_ty
                 case t:
                     raise TypeError(f"Calling non-function type {t}.")
+        case EYield(e):
+            if gen_types is None:
+                raise TypeError(f"Invoking yield in a non-generator function.")
+            ety = type_check_expr(ctx, e, gen_types)
+            check_type_equal(ety, gen_types[1], e)
+            return gen_types[0]
 
 
 
 # check expression against given type
-def check_expr(ctx: TCtx, e: Expr, ty: Type) -> None:
+def check_expr(ctx: TCtx, e: Expr, ty: Type, gen_types: tuple[Type, Type]) -> None:
     match e:
         case ELambda(xs, body):
             match ty:
@@ -274,11 +288,11 @@ def check_expr(ctx: TCtx, e: Expr, ty: Type) -> None:
                         raise TypeError(f"Wrong number of arguments: {pretty_expr(e)} - {pretty_type(ty)}.")
                     new_ctx = ctx.copy()
                     new_ctx.update(zip(xs, arg_tys))
-                    check_expr(new_ctx, body, ret_ty)
+                    check_expr(new_ctx, body, ret_ty, gen_types)
                 case _:
                     raise TypeError(f"Lambda cannot have type {pretty_type(ty)}.")
         case _:
-            te = type_check_expr(ctx, e)
+            te = type_check_expr(ctx, e, gen_types)
             check_type_equal(te, ty, e)
 
 # Type Equality
@@ -315,3 +329,6 @@ def type_well_formed(ctx: TCtx, t: Type) -> None:
                 raise TypeError(f"Dataclass {name} was not (yet) defined.")
         case TCont(in_ty):
             type_well_formed(ctx, in_ty)
+        case TGenerator(in_ty, out_ty):
+            type_well_formed(ctx, in_ty)
+            type_well_formed(ctx, out_ty)

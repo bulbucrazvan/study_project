@@ -4,7 +4,7 @@ from identifier import Id
 
 # Type Syntax
 
-type Type = TBool | TInt | TNone | TTuple | TCallable | TClass | TCont
+type Type = TBool | TInt | TNone | TTuple | TCallable | TClass | TCont | TGenerator
 
 @dataclass(frozen=True)
 class TBool:
@@ -21,6 +21,11 @@ class TNone:
 @dataclass
 class TCont:
     in_ty: Type
+
+@dataclass
+class TGenerator:
+    in_ty: Type
+    out_ty: Type
 
 @dataclass
 class TTuple:
@@ -60,6 +65,8 @@ def pretty_type(t: Type) -> str:
             return f"Callable[[{pretty_types(param_tys)}], {pretty_type(ret_ty)}]"
         case TClass(name, _fields):
             return f"{name}"
+        case TGenerator(in_ty, out_ty):
+            return f"Generator[{pretty_type(in_ty)}, {pretty_type(out_ty)}]"
 
 def pretty_types(ts: IList[Type]) -> str:
     return ", ".join(pretty_type(t) for t in ts)
