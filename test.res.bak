@@ -1,0 +1,790 @@
+
+–––––––––– gc_init ––––––––––
+Initial space size in words: 16
+––––––––––––––––––––––––––––––
+
+–––––––––– gc_collect ––––––––––
+from begin: 628368
+from end:   628496
+to begin:   628512
+to end:     628640
+free_ptr:   628480
+Starting heap:
+  PTR: 628368 --> 2
+  PTR: 628376 --> 2
+  PTR: 628384 --> 2
+  PTR: 628392 --> 67584
+  PTR: 628400 --> 2
+  PTR: 628408 --> 67072
+  PTR: 628416 --> 2
+  PTR: 628424 --> 628369
+  PTR: 628432 --> 2
+  PTR: 628440 --> 628401
+  PTR: 628448 --> 2
+  PTR: 628456 --> 628417
+  PTR: 628464 --> 2
+  PTR: 628472 --> 0
+Scanning stack...
+  PTR: 140706191620800
+    OBJ PTR: 628385
+    OBJ PTR: 628384
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628384 -> 628513
+  PTR: 140706191620792
+    OBJ PTR: 628369
+    OBJ PTR: 628368
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628368 -> 628529
+  PTR: 140706191620784
+    OBJ PTR: 628401
+    OBJ PTR: 628400
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628400 -> 628545
+  PTR: 140706191620776
+    no heap ptr of value: 33536 or 67072
+  PTR: 140706191620768
+    no heap ptr of value: 33792 or 67584
+  PTR: 140706191620760
+    no heap ptr of value: 35856 or 71712
+  PTR: 140706191620752
+    no heap ptr of value: 70353095810456 or 140706191620912
+  PTR: 140706191620744
+    no heap ptr of value: 0 or 0
+  PTR: 140706191620736
+    OBJ PTR: 628449
+    OBJ PTR: 628448
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628448 -> 628561
+  PTR: 140706191620728
+    OBJ PTR: 628433
+    OBJ PTR: 628432
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628432 -> 628577
+  PTR: 140706191620720
+    OBJ PTR: 628465
+    OBJ PTR: 628464
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628464 -> 628593
+  PTR: 140706191620712
+    no heap ptr of value: 0 or 0
+  PTR: 140706191620704
+    no heap ptr of value: 0 or 0
+Scanning to-space...
+  to begin: 628512
+  free_ptr: 628608
+  PTR: 628512
+    no heap ptr of value: 1 or 2
+  PTR: 628520
+    no heap ptr of value: 33792 or 67584
+  PTR: 628528
+    no heap ptr of value: 1 or 2
+  PTR: 628536
+    no heap ptr of value: 1 or 2
+  PTR: 628544
+    no heap ptr of value: 1 or 2
+  PTR: 628552
+    no heap ptr of value: 33536 or 67072
+  PTR: 628560
+    no heap ptr of value: 1 or 2
+  PTR: 628568
+    OBJ PTR: 628417
+    OBJ PTR: 628416
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628416 -> 628609
+  PTR: 628576
+    no heap ptr of value: 1 or 2
+  PTR: 628584
+    OBJ PTR: 628401
+    OBJ PTR: 628400
+    heap ptr: object already copied
+    copied to: 628584; md: 628545
+  PTR: 628592
+    no heap ptr of value: 1 or 2
+  PTR: 628600
+    no heap ptr of value: 0 or 0
+  PTR: 628608
+    no heap ptr of value: 1 or 2
+  PTR: 628616
+    OBJ PTR: 628369
+    OBJ PTR: 628368
+    heap ptr: object already copied
+    copied to: 628616; md: 628529
+Resulting heap:
+  PTR: 628512 --> 2
+  PTR: 628520 --> 67584
+  PTR: 628528 --> 2
+  PTR: 628536 --> 2
+  PTR: 628544 --> 2
+  PTR: 628552 --> 67072
+  PTR: 628560 --> 2
+  PTR: 628568 --> 628609
+  PTR: 628576 --> 2
+  PTR: 628584 --> 628545
+  PTR: 628592 --> 2
+  PTR: 628600 --> 0
+  PTR: 628608 --> 2
+  PTR: 628616 --> 628529
+Reallocating spaces:
+  requested words:      4
+  current space words:  16
+  new space words:      32
+  to_space begin:       628368
+  to_space end:         628496
+  from_space begin:     628512
+  from_space end:       628640
+  free_ptr:             628624
+from begin: 628512
+from end:   628640
+to begin:   628656
+to end:     628912
+free_ptr:   628624
+Starting heap:
+  PTR: 628512 --> 2
+  PTR: 628520 --> 67584
+  PTR: 628528 --> 2
+  PTR: 628536 --> 2
+  PTR: 628544 --> 2
+  PTR: 628552 --> 67072
+  PTR: 628560 --> 2
+  PTR: 628568 --> 628609
+  PTR: 628576 --> 2
+  PTR: 628584 --> 628545
+  PTR: 628592 --> 2
+  PTR: 628600 --> 0
+  PTR: 628608 --> 2
+  PTR: 628616 --> 628529
+Scanning stack...
+  PTR: 140706191620800
+    OBJ PTR: 628513
+    OBJ PTR: 628512
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628512 -> 628657
+  PTR: 140706191620792
+    OBJ PTR: 628529
+    OBJ PTR: 628528
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628528 -> 628673
+  PTR: 140706191620784
+    OBJ PTR: 628545
+    OBJ PTR: 628544
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628544 -> 628689
+  PTR: 140706191620776
+    no heap ptr of value: 33536 or 67072
+  PTR: 140706191620768
+    no heap ptr of value: 33792 or 67584
+  PTR: 140706191620760
+    no heap ptr of value: 35856 or 71712
+  PTR: 140706191620752
+    no heap ptr of value: 70353095810456 or 140706191620912
+  PTR: 140706191620744
+    no heap ptr of value: 0 or 0
+  PTR: 140706191620736
+    OBJ PTR: 628561
+    OBJ PTR: 628560
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628560 -> 628705
+  PTR: 140706191620728
+    OBJ PTR: 628577
+    OBJ PTR: 628576
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628576 -> 628721
+  PTR: 140706191620720
+    OBJ PTR: 628593
+    OBJ PTR: 628592
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628592 -> 628737
+  PTR: 140706191620712
+    no heap ptr of value: 0 or 0
+  PTR: 140706191620704
+    no heap ptr of value: 0 or 0
+Scanning to-space...
+  to begin: 628656
+  free_ptr: 628752
+  PTR: 628656
+    no heap ptr of value: 1 or 2
+  PTR: 628664
+    no heap ptr of value: 33792 or 67584
+  PTR: 628672
+    no heap ptr of value: 1 or 2
+  PTR: 628680
+    no heap ptr of value: 1 or 2
+  PTR: 628688
+    no heap ptr of value: 1 or 2
+  PTR: 628696
+    no heap ptr of value: 33536 or 67072
+  PTR: 628704
+    no heap ptr of value: 1 or 2
+  PTR: 628712
+    OBJ PTR: 628609
+    OBJ PTR: 628608
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628608 -> 628753
+  PTR: 628720
+    no heap ptr of value: 1 or 2
+  PTR: 628728
+    OBJ PTR: 628545
+    OBJ PTR: 628544
+    heap ptr: object already copied
+    copied to: 628728; md: 628689
+  PTR: 628736
+    no heap ptr of value: 1 or 2
+  PTR: 628744
+    no heap ptr of value: 0 or 0
+  PTR: 628752
+    no heap ptr of value: 1 or 2
+  PTR: 628760
+    OBJ PTR: 628529
+    OBJ PTR: 628528
+    heap ptr: object already copied
+    copied to: 628760; md: 628673
+Resulting heap:
+  PTR: 628656 --> 2
+  PTR: 628664 --> 67584
+  PTR: 628672 --> 2
+  PTR: 628680 --> 2
+  PTR: 628688 --> 2
+  PTR: 628696 --> 67072
+  PTR: 628704 --> 2
+  PTR: 628712 --> 628753
+  PTR: 628720 --> 2
+  PTR: 628728 --> 628689
+  PTR: 628736 --> 2
+  PTR: 628744 --> 0
+  PTR: 628752 --> 2
+  PTR: 628760 --> 628673
+––––––––––––––––––––––––––––––––
+
+–––––––––– gc_collect ––––––––––
+from begin: 628656
+from end:   628912
+to begin:   628928
+to end:     629184
+free_ptr:   628904
+Starting heap:
+  PTR: 628656 --> 2
+  PTR: 628664 --> 67584
+  PTR: 628672 --> 2
+  PTR: 628680 --> 2
+  PTR: 628688 --> 2
+  PTR: 628696 --> 67072
+  PTR: 628704 --> 2
+  PTR: 628712 --> 628753
+  PTR: 628720 --> 2
+  PTR: 628728 --> 628689
+  PTR: 628736 --> 2
+  PTR: 628744 --> 628769
+  PTR: 628752 --> 2
+  PTR: 628760 --> 628673
+  PTR: 628768 --> 6
+  PTR: 628776 --> 0
+  PTR: 628784 --> 0
+  PTR: 628792 --> 0
+  PTR: 628800 --> 8
+  PTR: 628808 --> 67328
+  PTR: 628816 --> 628721
+  PTR: 628824 --> 628705
+  PTR: 628832 --> 628737
+  PTR: 628840 --> 2
+  PTR: 628848 --> 68608
+  PTR: 628856 --> 2
+  PTR: 628864 --> 628769
+  PTR: 628872 --> 2
+  PTR: 628880 --> 628673
+  PTR: 628888 --> 2
+  PTR: 628896 --> 628753
+Scanning stack...
+  PTR: 140706191620800
+    OBJ PTR: 628657
+    OBJ PTR: 628656
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628656 -> 628929
+  PTR: 140706191620792
+    OBJ PTR: 628673
+    OBJ PTR: 628672
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628672 -> 628945
+  PTR: 140706191620784
+    OBJ PTR: 628689
+    OBJ PTR: 628688
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628688 -> 628961
+  PTR: 140706191620776
+    no heap ptr of value: 33536 or 67072
+  PTR: 140706191620768
+    no heap ptr of value: 33792 or 67584
+  PTR: 140706191620760
+    no heap ptr of value: 35862 or 71724
+  PTR: 140706191620752
+    no heap ptr of value: 70353095810456 or 140706191620912
+  PTR: 140706191620744
+    OBJ PTR: 628873
+    OBJ PTR: 628872
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628872 -> 628977
+  PTR: 140706191620736
+    OBJ PTR: 628857
+    OBJ PTR: 628856
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628856 -> 628993
+  PTR: 140706191620728
+    OBJ PTR: 628689
+    OBJ PTR: 628688
+    heap ptr: object already copied
+    copied to: 140706191620728; md: 628961
+  PTR: 140706191620720
+    OBJ PTR: 628889
+    OBJ PTR: 628888
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628888 -> 629009
+  PTR: 140706191620712
+    no heap ptr of value: 0 or 0
+  PTR: 140706191620704
+    no heap ptr of value: 0 or 0
+Scanning to-space...
+  to begin: 628928
+  free_ptr: 629024
+  PTR: 628928
+    no heap ptr of value: 1 or 2
+  PTR: 628936
+    no heap ptr of value: 33792 or 67584
+  PTR: 628944
+    no heap ptr of value: 1 or 2
+  PTR: 628952
+    no heap ptr of value: 1 or 2
+  PTR: 628960
+    no heap ptr of value: 1 or 2
+  PTR: 628968
+    no heap ptr of value: 33536 or 67072
+  PTR: 628976
+    no heap ptr of value: 1 or 2
+  PTR: 628984
+    OBJ PTR: 628673
+    OBJ PTR: 628672
+    heap ptr: object already copied
+    copied to: 628984; md: 628945
+  PTR: 628992
+    no heap ptr of value: 1 or 2
+  PTR: 629000
+    OBJ PTR: 628769
+    OBJ PTR: 628768
+    heap ptr: copying object of 4 words...
+    heap ptr: object 628768 -> 629025
+  PTR: 629008
+    no heap ptr of value: 1 or 2
+  PTR: 629016
+    OBJ PTR: 628753
+    OBJ PTR: 628752
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628752 -> 629057
+  PTR: 629024
+    no heap ptr of value: 3 or 6
+  PTR: 629032
+    no heap ptr of value: 0 or 0
+  PTR: 629040
+    no heap ptr of value: 0 or 0
+  PTR: 629048
+    no heap ptr of value: 0 or 0
+  PTR: 629056
+    no heap ptr of value: 1 or 2
+  PTR: 629064
+    OBJ PTR: 628673
+    OBJ PTR: 628672
+    heap ptr: object already copied
+    copied to: 629064; md: 628945
+Resulting heap:
+  PTR: 628928 --> 2
+  PTR: 628936 --> 67584
+  PTR: 628944 --> 2
+  PTR: 628952 --> 2
+  PTR: 628960 --> 2
+  PTR: 628968 --> 67072
+  PTR: 628976 --> 2
+  PTR: 628984 --> 628945
+  PTR: 628992 --> 2
+  PTR: 629000 --> 629025
+  PTR: 629008 --> 2
+  PTR: 629016 --> 629057
+  PTR: 629024 --> 6
+  PTR: 629032 --> 0
+  PTR: 629040 --> 0
+  PTR: 629048 --> 0
+  PTR: 629056 --> 2
+  PTR: 629064 --> 628945
+––––––––––––––––––––––––––––––––
+RT_CAPTURE START 140706191620592
+sp: 140706191620592  fp: 140706191620704
+
+–––––––––– gc_collect ––––––––––
+from begin: 628928
+from end:   629184
+to begin:   628656
+to end:     628912
+free_ptr:   629152
+Starting heap:
+  PTR: 628928 --> 2
+  PTR: 628936 --> 67584
+  PTR: 628944 --> 2
+  PTR: 628952 --> 2
+  PTR: 628960 --> 2
+  PTR: 628968 --> 67072
+  PTR: 628976 --> 2
+  PTR: 628984 --> 628945
+  PTR: 628992 --> 2
+  PTR: 629000 --> 629025
+  PTR: 629008 --> 2
+  PTR: 629016 --> 629057
+  PTR: 629024 --> 6
+  PTR: 629032 --> 0
+  PTR: 629040 --> 0
+  PTR: 629048 --> 0
+  PTR: 629056 --> 2
+  PTR: 629064 --> 628945
+  PTR: 629072 --> 2
+  PTR: 629080 --> 628961
+  PTR: 629088 --> 10
+  PTR: 629096 --> 68352
+  PTR: 629104 --> 628993
+  PTR: 629112 --> 628977
+  PTR: 629120 --> 629009
+  PTR: 629128 --> 629073
+  PTR: 629136 --> 2
+  PTR: 629144 --> 71936
+Scanning stack...
+  PTR: 140706191620800
+    OBJ PTR: 628929
+    OBJ PTR: 628928
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628928 -> 628657
+  PTR: 140706191620792
+    OBJ PTR: 628945
+    OBJ PTR: 628944
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628944 -> 628673
+  PTR: 140706191620784
+    OBJ PTR: 628961
+    OBJ PTR: 628960
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628960 -> 628689
+  PTR: 140706191620776
+    no heap ptr of value: 33536 or 67072
+  PTR: 140706191620768
+    no heap ptr of value: 33792 or 67584
+  PTR: 140706191620760
+    no heap ptr of value: 35862 or 71724
+  PTR: 140706191620752
+    no heap ptr of value: 70353095810456 or 140706191620912
+  PTR: 140706191620744
+    OBJ PTR: 629089
+    OBJ PTR: 629088
+    heap ptr: copying object of 6 words...
+    heap ptr: object 629088 -> 628705
+  PTR: 140706191620736
+    no heap ptr of value: 35968 or 71936
+  PTR: 140706191620728
+    OBJ PTR: 629073
+    OBJ PTR: 629072
+    heap ptr: copying object of 2 words...
+    heap ptr: object 629072 -> 628753
+  PTR: 140706191620720
+    OBJ PTR: 629009
+    OBJ PTR: 629008
+    heap ptr: copying object of 2 words...
+    heap ptr: object 629008 -> 628769
+  PTR: 140706191620712
+    no heap ptr of value: 34176 or 68352
+  PTR: 140706191620704
+    no heap ptr of value: 0 or 0
+  PTR: 140706191620696
+    no heap ptr of value: 34638 or 69276
+  PTR: 140706191620688
+    no heap ptr of value: 70353095810384 or 140706191620768
+  PTR: 140706191620680
+    OBJ PTR: 629089
+    OBJ PTR: 629088
+    heap ptr: object already copied
+    copied to: 140706191620680; md: 628705
+  PTR: 140706191620672
+    no heap ptr of value: 0 or 0
+  PTR: 140706191620664
+    no heap ptr of value: 0 or 0
+  PTR: 140706191620656
+    no heap ptr of value: 0 or 0
+  PTR: 140706191620648
+    no heap ptr of value: 0 or 0
+  PTR: 140706191620640
+    OBJ PTR: 628801
+    OBJ PTR: 628800
+    heap ptr: copying object of 5 words...
+    heap ptr: object 628800 -> 628785
+  PTR: 140706191620632
+    no heap ptr of value: 0 or 0
+  PTR: 140706191620624
+    no heap ptr of value: 0 or 0
+  PTR: 140706191620616
+    no heap ptr of value: 0 or 0
+  PTR: 140706191620608
+    no heap ptr of value: 0 or 0
+  PTR: 140706191620600
+    no heap ptr of value: 0 or 0
+  PTR: 140706191620592
+    no heap ptr of value: 0 or 0
+Scanning to-space...
+  to begin: 628656
+  free_ptr: 628824
+  PTR: 628656
+    no heap ptr of value: 1 or 2
+  PTR: 628664
+    no heap ptr of value: 33792 or 67584
+  PTR: 628672
+    no heap ptr of value: 1 or 2
+  PTR: 628680
+    no heap ptr of value: 1 or 2
+  PTR: 628688
+    no heap ptr of value: 1 or 2
+  PTR: 628696
+    no heap ptr of value: 33536 or 67072
+  PTR: 628704
+    no heap ptr of value: 5 or 10
+  PTR: 628712
+    no heap ptr of value: 34176 or 68352
+  PTR: 628720
+    OBJ PTR: 628993
+    OBJ PTR: 628992
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628992 -> 628825
+  PTR: 628728
+    OBJ PTR: 628977
+    OBJ PTR: 628976
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628976 -> 628841
+  PTR: 628736
+    OBJ PTR: 629009
+    OBJ PTR: 629008
+    heap ptr: object already copied
+    copied to: 628736; md: 628769
+  PTR: 628744
+    OBJ PTR: 629073
+    OBJ PTR: 629072
+    heap ptr: object already copied
+    copied to: 628744; md: 628753
+  PTR: 628752
+    no heap ptr of value: 1 or 2
+  PTR: 628760
+    OBJ PTR: 628961
+    OBJ PTR: 628960
+    heap ptr: object already copied
+    copied to: 628760; md: 628689
+  PTR: 628768
+    no heap ptr of value: 1 or 2
+  PTR: 628776
+    OBJ PTR: 629057
+    OBJ PTR: 629056
+    heap ptr: copying object of 2 words...
+    heap ptr: object 629056 -> 628857
+  PTR: 628784
+    no heap ptr of value: 4 or 8
+  PTR: 628792
+    no heap ptr of value: 33664 or 67328
+  PTR: 628800
+    OBJ PTR: 628785
+    OBJ PTR: 628784
+    heap ptr: copying object of 5 words...
+    heap ptr: object 628784 -> 628873
+  PTR: 628808
+    OBJ PTR: 628705
+    OBJ PTR: 628704
+    heap ptr: copying object of 6 words...
+    heap ptr: object 628704 -> 628913
+  PTR: 628816
+    OBJ PTR: 628737
+    OBJ PTR: 628736
+    heap ptr: object already copied
+    copied to: 628816; md: 628769
+  PTR: 628824
+    no heap ptr of value: 1 or 2
+  PTR: 628832
+    OBJ PTR: 629025
+    OBJ PTR: 629024
+    heap ptr: copying object of 4 words...
+    heap ptr: object 629024 -> 628961
+  PTR: 628840
+    no heap ptr of value: 1 or 2
+  PTR: 628848
+    OBJ PTR: 628945
+    OBJ PTR: 628944
+    heap ptr: object already copied
+    copied to: 628848; md: 628769
+  PTR: 628856
+    no heap ptr of value: 1 or 2
+  PTR: 628864
+    OBJ PTR: 628945
+    OBJ PTR: 628944
+    heap ptr: object already copied
+    copied to: 628864; md: 628769
+  PTR: 628872
+    no heap ptr of value: 4 or 8
+  PTR: 628880
+    no heap ptr of value: 33664 or 67328
+  PTR: 628888
+    OBJ PTR: 628785
+    OBJ PTR: 628784
+    heap ptr: object already copied
+    copied to: 628888; md: 628873
+  PTR: 628896
+    OBJ PTR: 628705
+    OBJ PTR: 628704
+    heap ptr: object already copied
+    copied to: 628896; md: 628913
+  PTR: 628904
+    OBJ PTR: 628737
+    OBJ PTR: 628736
+    heap ptr: object already copied
+    copied to: 628904; md: 628769
+  PTR: 628912
+    no heap ptr of value: 5 or 10
+  PTR: 628920
+    no heap ptr of value: 34176 or 68352
+  PTR: 628928
+    OBJ PTR: 628825
+    OBJ PTR: 628824
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628824 -> 628993
+  PTR: 628936
+    OBJ PTR: 628841
+    OBJ PTR: 628840
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628840 -> 629009
+  PTR: 628944
+    OBJ PTR: 628769
+    OBJ PTR: 628768
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628768 -> 629025
+  PTR: 628952
+    OBJ PTR: 628753
+    OBJ PTR: 628752
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628752 -> 629041
+  PTR: 628960
+    no heap ptr of value: 3 or 6
+  PTR: 628968
+    no heap ptr of value: 0 or 0
+  PTR: 628976
+    no heap ptr of value: 0 or 0
+  PTR: 628984
+    no heap ptr of value: 0 or 0
+  PTR: 628992
+    no heap ptr of value: 1 or 2
+  PTR: 629000
+    OBJ PTR: 628961
+    OBJ PTR: 628960
+    heap ptr: copying object of 4 words...
+    heap ptr: object 628960 -> 629057
+  PTR: 629008
+    no heap ptr of value: 1 or 2
+  PTR: 629016
+    OBJ PTR: 628769
+    OBJ PTR: 628768
+    heap ptr: object already copied
+    copied to: 629016; md: 629025
+  PTR: 629024
+    no heap ptr of value: 1 or 2
+  PTR: 629032
+    OBJ PTR: 628857
+    OBJ PTR: 628856
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628856 -> 629089
+  PTR: 629040
+    no heap ptr of value: 1 or 2
+  PTR: 629048
+    OBJ PTR: 628689
+    OBJ PTR: 628688
+    heap ptr: copying object of 2 words...
+    heap ptr: object 628688 -> 629105
+  PTR: 629056
+    no heap ptr of value: 3 or 6
+  PTR: 629064
+    no heap ptr of value: 0 or 0
+  PTR: 629072
+    no heap ptr of value: 0 or 0
+  PTR: 629080
+    no heap ptr of value: 0 or 0
+  PTR: 629088
+    no heap ptr of value: 1 or 2
+  PTR: 629096
+    OBJ PTR: 628769
+    OBJ PTR: 628768
+    heap ptr: object already copied
+    copied to: 629096; md: 629025
+  PTR: 629104
+    no heap ptr of value: 1 or 2
+  PTR: 629112
+    no heap ptr of value: 33536 or 67072
+Resulting heap:
+  PTR: 628656 --> 2
+  PTR: 628664 --> 67584
+  PTR: 628672 --> 2
+  PTR: 628680 --> 2
+  PTR: 628688 --> 629105
+  PTR: 628696 --> 67072
+  PTR: 628704 --> 628913
+  PTR: 628712 --> 68352
+  PTR: 628720 --> 628825
+  PTR: 628728 --> 628841
+  PTR: 628736 --> 628769
+  PTR: 628744 --> 628753
+  PTR: 628752 --> 629041
+  PTR: 628760 --> 628689
+  PTR: 628768 --> 629025
+  PTR: 628776 --> 628857
+  PTR: 628784 --> 628873
+  PTR: 628792 --> 67328
+  PTR: 628800 --> 628873
+  PTR: 628808 --> 628913
+  PTR: 628816 --> 628769
+  PTR: 628824 --> 628993
+  PTR: 628832 --> 628961
+  PTR: 628840 --> 629009
+  PTR: 628848 --> 628769
+  PTR: 628856 --> 629089
+  PTR: 628864 --> 628769
+  PTR: 628872 --> 8
+  PTR: 628880 --> 67328
+  PTR: 628888 --> 628873
+  PTR: 628896 --> 628913
+  PTR: 628904 --> 628769
+  PTR: 628912 --> 10
+  PTR: 628920 --> 68352
+  PTR: 628928 --> 628993
+  PTR: 628936 --> 629009
+  PTR: 628944 --> 629025
+  PTR: 628952 --> 629041
+  PTR: 628960 --> 629057
+  PTR: 628968 --> 0
+  PTR: 628976 --> 0
+  PTR: 628984 --> 0
+  PTR: 628992 --> 2
+  PTR: 629000 --> 629057
+  PTR: 629008 --> 2
+  PTR: 629016 --> 629025
+  PTR: 629024 --> 2
+  PTR: 629032 --> 629089
+  PTR: 629040 --> 2
+  PTR: 629048 --> 629105
+  PTR: 629056 --> 6
+  PTR: 629064 --> 0
+  PTR: 629072 --> 0
+  PTR: 629080 --> 0
+  PTR: 629088 --> 2
+  PTR: 629096 --> 629025
+  PTR: 629104 --> 2
+  PTR: 629112 --> 67072
+Reallocating spaces:
+  requested words:      68
+  current space words:  32
+  new space words:      128
+  to_space begin:       628928
+  to_space end:         629184
+  from_space begin:     628656
+  from_space end:       628912
+  free_ptr:             629120

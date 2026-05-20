@@ -1,17 +1,18 @@
 
-def tst(cont: Cont[int]) -> int:
-    a = 1
-    f: Callable[[Cont[int]], int] = lambda y: y(a + 2) if a > 11 else 5 + cont(23) + y(a + 100) + 100 + cont(23)
-    x = 7 + callcc(f) + 5
-    print(x)
-    cont(1)
-    print(x)
-    return x
+def t(m: tuple[int]) -> Generator[tuple[int], int]:
+    a = 5
+    b = yield a
+    m[0] = 3
+    b[0] = 5
+    print(m[0])
+    yield 10
+    return 3
 
+d = (1,)
+a = t(d)
+# print(a((1,)))
+print(a(d))
+b = a(d)
+print(b)
 
-x = 3 + callcc(tst)
-print(x)
-
-y = x + 567
-f: Callable[[int], int] = lambda l: l + y
-print(f(256))
+print(d[0])

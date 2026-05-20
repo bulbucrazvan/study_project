@@ -302,8 +302,9 @@ def check_type_equal(thave: Type, texpect: Type, es: Expr | Stmt) -> None:
         raise TypeError(f"I got {repr(thave)} but I expected {repr(texpect)} in {repr(es)}.")
 
 def check_ctx_equal(ctx1: TCtx, ctx2: TCtx, es: Expr | Stmt) -> None:
-    return 
-    for x in ctx1:
+    # return
+    ctx1_iter = ctx1.copy()
+    for x in ctx1_iter:
         if x in ctx2:
             check_type_equal(ctx1[x], ctx2[x], es)
         else:

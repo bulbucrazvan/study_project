@@ -1,7 +1,7 @@
 def id_cont(cont: Cont[int]) -> Cont[int]:
     return cont
 
-def step(state: tuple[Cont[int], Cont[int], int], caller_cont_k: Cont[int], fn: Callable[[Callable[[int], int], tuple[int, int]], int], v_in: int, params: tuple[int, int]) -> int:
+def step(state: tuple[Cont[int], Cont[int], int], caller_cont_k: Cont[int], fn: Callable[[Callable[[int], int], tuple[tuple[int, int]]], int], v_in: int, params: tuple[tuple[int, int]]) -> int:
     state[1] = caller_cont_k
     # print(state[2])
     if state[2] == 1:
@@ -27,7 +27,7 @@ def gen_step(state: tuple[Cont[int], Cont[int], int], gen_cont_k: Cont[int], v_o
     k(v_out)
     return 0
 
-def make_gen(fn: Callable[[Callable[[int], int], tuple[int, int]], int], params: tuple[int, int]) -> Callable[[int], int]:
+def make_gen(fn: Callable[[Callable[[int], int], tuple[tuple[int, int]]], int], params: tuple[tuple[int, int]]) -> Callable[[int], int]:
     gen_cont = callcc(id_cont)
     caller_cont = callcc(id_cont)
     gen_state = 0
@@ -38,26 +38,27 @@ def make_gen(fn: Callable[[Callable[[int], int], tuple[int, int]], int], params:
     gen: Callable[[int], int] = lambda v_in: make_gen_trampoline(fn, state, v_in, params)
     return gen 
 
-def make_gen_trampoline(fn: Callable[[Callable[[int], int], tuple[int, int]], int], state: tuple[Cont[int], Cont[int], int], v_in: int, params: tuple[int, int]) -> int:
+def make_gen_trampoline(fn: Callable[[Callable[[int], int], tuple[tuple[int, int]]], int], state: tuple[Cont[int], Cont[int], int], v_in: int, params: tuple[tuple[int, int]]) -> int:
     f: Callable[[Cont[int]], int] = lambda caller_cont_k: step(state, caller_cont_k, fn, v_in, params)
     v = callcc(f)
     return v
 
-def t_yield(y: Callable[[int], int], params: tuple[int, int]) -> int:
+def t_yield(y: Callable[[int], int], params: tuple[tuple[int, int]]) -> int:
     i = 0
     if (i > 2):
         y(500 + i)
     else:
         while i < 5:
-            r = y(params[0])
-            params[0] = params[0] + params[1]
+            r = y(params[0][0])
+            params[0][0] = params[0][0] + params[0][1]
             # if i == 3:
             #     return 700
             i = i + 1
         y(500)
     return 30
 
-m = make_gen(t_yield, (1, 2))
+t = (1, 2)
+m = make_gen(t_yield, (t,))
 # a = 0
 # while a < 20:
 #     print(m(-1))
@@ -72,3 +73,5 @@ print(m(-5))
 print(m(-6))
 print(m(-7))
 print(m(-8))
+print(t[0])
+print(t[1])

@@ -16,9 +16,12 @@ def p(a: int, b: bool) -> Generator[int, int]:
     return 5
 
 m = g(8, 21)
-n = p(5, False)
+n = p(5, True)
 # print(m(n(10)))
 print(m(5))
-print(m(2))
+print(m(n(9)))
 print(n(9))
-# print(m(4))
+i = 0
+while i < 10:
+    print(n(0))
+    i = i + 1

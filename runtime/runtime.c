@@ -72,7 +72,11 @@ int64_t* rt_create_stack_trampoline(int64_t* current_sp, int64_t* stored_sp);
 // –– Garbage Collector: Implementation ––––––––––––––––––––––––––––––––––––––––
 
 #ifdef DEBUG
-  #define printf_if_debug(...) printf(__VA_ARGS__)
+  #define printf_if_debug(...) \
+    do { \
+      printf(__VA_ARGS__); \
+      fflush(stdout); \
+    } while (0)
 #else
   #define printf_if_debug(...)
 #endif
@@ -131,7 +135,7 @@ int64_t* gc_add_ptr_tag(int64_t* p) {
 // Copies an object to wherever free_ptr points to and increases free_ptr.
 // Updates the pointer to the object to the new location.
 void gc_copy_if_heap_ptr(int64_t* p) {
-  /* printf_if_debug("  PTR: %" PRIu64 "\n", (uint64_t) p); */
+  printf_if_debug("  PTR: %" PRIu64 "\n", (uint64_t) p);
   // Check if p points to a heap-pointer
   if (gc_contains_heap_ptr(p)) {
     // p is actually a pointer to a tagged heap pointer, e.g. a
@@ -141,27 +145,27 @@ void gc_copy_if_heap_ptr(int64_t* p) {
     // To retrieve the actual heap pointer, we need to get the tagged
     // heap pointer and remove the tag.
     int64_t* object_ptr = gc_remove_ptr_tag(*object_ptr_ptr);
-    /* printf_if_debug("  OBJ PTR: %" PRIu64 "\n", (uint64_t) *object_ptr_ptr); */
-    /* printf_if_debug("  OBJ PTR: %" PRIu64 "\n", (uint64_t) object_ptr); */
-
+    printf_if_debug("    OBJ PTR: %" PRIu64 "\n", (uint64_t) *object_ptr_ptr); 
+    printf_if_debug("    OBJ PTR: %" PRIu64 " -> %" PRIu64 "\n", (uint64_t) object_ptr, (uint64_t)*object_ptr);
+    // bool in_from_space = object_ptr >= gc_fromspace_begin && object_ptr <= gc_fromspace_end;
+    
     // Check if the meta data has the forwarding bit set
     if (gc_is_forwarded(object_ptr)) {
-      printf_if_debug("  heap ptr: object already copied\n");
+      printf_if_debug("    heap ptr: object already copied\n");
       // In this case, the meta data is the forwarding pointer with the
       // tag bit set to 1. We do not need to set the tag bit to 0,
       // because we need to store a tagged pointer anyways (the tag now
       // just means "heap ptr" instead of "forwarded").
       *object_ptr_ptr = (int64_t*) *object_ptr;
+      printf_if_debug("    copied to: %lu; md: %lu\n", (uint64_t)object_ptr_ptr, (uint64_t)*object_ptr);
     } else {
       // In this case, the meta data contains the number of words after
       // the meta data.  We rightshift to remove the 0 tag bit, and add
       // 1 to account for the meta data itself.
       uint64_t word_len = 1 + (((uint64_t) *object_ptr) >> 1);
 
-      printf_if_debug("  heap ptr: copying object of %" PRIu64 " words...\n", word_len);
+      printf_if_debug("    heap ptr: copying object of %" PRIu64 " words...\n", word_len);
       /* printf_if_debug("    %d\n", (object_ptr < gc_fromspace_end && object_ptr >= gc_fromspace_begin)); */
-      /* printf_if_debug("    %d\n", object_ptr); */
-
       // Copy all the bytes of the object
       int64_t* new_object_ptr = gc_free_ptr;
       uint64_t num_bytes = word_len * 8;
@@ -178,10 +182,10 @@ void gc_copy_if_heap_ptr(int64_t* p) {
       // Note that we need to add a tag to new_object_ptr,
       // because it is also a heap pointer.
       *object_ptr_ptr = gc_add_ptr_tag(new_object_ptr);
-      printf_if_debug("   heap ptr: object %" PRIu64 " -> %" PRIu64 "\n", (uint64_t)object_ptr, (uint64_t)*object_ptr_ptr);
+      printf_if_debug("    heap ptr: object %" PRIu64 " -> %" PRIu64 "\n", (uint64_t)object_ptr, (uint64_t)*object_ptr_ptr);
     }
   } else {
-    printf_if_debug("  no heap ptr of value: %" PRIu64 "\n", *p >> 1);
+    printf_if_debug("    no heap ptr of value: %" PRIu64 " or %lu\n", *p >> 1, *p);
       /* printf_if_debug("    %" PRIu64 "\n", (uint64_t) (gc_stack_begin - p)); */
   }
 }
@@ -191,7 +195,14 @@ void gc_copy_and_swap_spaces(
 ) {
   printf_if_debug("from begin: %d\n", gc_fromspace_begin);
   printf_if_debug("from end:   %d\n", gc_fromspace_end);
+  printf_if_debug("to begin:   %d\n", gc_tospace_begin);
+  printf_if_debug("to end:     %d\n", gc_tospace_end);
   printf_if_debug("free_ptr:   %d\n", gc_free_ptr);
+
+  printf_if_debug("Starting heap:\n");
+  for (int64_t* p = gc_fromspace_begin; p < gc_free_ptr; ++p) {
+    printf_if_debug("  PTR: %" PRIu64 " --> %" PRIu64 "\n", (uint64_t) p, (uint64_t)*p);
+  }
 
   gc_free_ptr = gc_tospace_begin;
 
@@ -202,6 +213,8 @@ void gc_copy_and_swap_spaces(
   }
 
   printf_if_debug("Scanning to-space...\n");
+  printf_if_debug("  to begin: %d\n", gc_tospace_begin);
+  printf_if_debug("  free_ptr: %d\n", gc_free_ptr);
   // Note that gc_free_ptr in the for-loop condition might
   // increase while the for-loop is running due to the calls to
   // gc_copy_object. This is by design!
@@ -216,6 +229,11 @@ void gc_copy_and_swap_spaces(
   gc_fromspace_end = gc_tospace_end;
   gc_tospace_begin = tmp_begin;
   gc_tospace_end = tmp_end;
+
+  printf_if_debug("Resulting heap:\n");
+  for (int64_t* p = gc_fromspace_begin; p < gc_free_ptr; ++p) {
+    printf_if_debug("  PTR: %" PRIu64 " --> %" PRIu64 "\n", (uint64_t) p, (uint64_t)*p);
+  }
 }
 
 void gc_collect(
@@ -225,7 +243,7 @@ void gc_collect(
   printf_if_debug("\n–––––––––– gc_collect ––––––––––\n");
 
   // Copy from-space to to-space and swap
-  // gc_copy_and_swap_spaces(stack_end);
+  gc_copy_and_swap_spaces(stack_end);
 
   // If garbage collection did not free enough memory, reallocate
   // from- and to-space.
@@ -240,6 +258,11 @@ void gc_collect(
     printf_if_debug("  requested words:      %" PRId64 "\n", requested_words);
     printf_if_debug("  current space words:  %" PRId64 "\n", cur_space_words);
     printf_if_debug("  new space words:      %" PRId64 "\n", new_space_words);
+    printf_if_debug("  to_space begin:       %" PRId64 "\n", gc_tospace_begin);
+    printf_if_debug("  to_space end:         %" PRId64 "\n", gc_tospace_end);
+    printf_if_debug("  from_space begin:     %" PRId64 "\n", gc_fromspace_begin);
+    printf_if_debug("  from_space end:       %" PRId64 "\n", gc_fromspace_end);
+    printf_if_debug("  free_ptr:             %" PRId64 "\n", gc_free_ptr);
 
     // Reallocate to-space
     free(gc_tospace_begin);
@@ -253,18 +276,30 @@ void gc_collect(
     free(gc_tospace_begin);
     gc_tospace_begin = malloc(new_space_words * 8);
     gc_tospace_end = gc_tospace_begin + new_space_words;
-  } else gc_copy_and_swap_spaces(stack_end);
+  } //else gc_copy_and_swap_spaces(stack_end);
   printf_if_debug("––––––––––––––––––––––––––––––––\n");
 } 
 
 // -- Continuations: Implementation ---------------------------------------------
 
 int64_t* rt_capture_cont(int64_t* sp, int64_t* fp) {
+  printf_if_debug("RT_CAPTURE START %lu\n", (uint64_t)sp);
   uint64_t stack_size = gc_stack_begin - sp;
   uint64_t num_elements = stack_size + sizeof(continuation);
   uint64_t req_words = num_elements + 1;
-
+  printf_if_debug("sp: %lu  fp: %lu\n", sp, fp);
+  // printf_if_debug("%lu")
   if (gc_free_ptr + req_words >= gc_fromspace_end) {
+    // for (int64_t* p = sp; p < fp - 3; p++) {
+    //   int64_t* obj_ptr = (int64_t*)*p;
+    //   bool in_from_space = obj_ptr >= gc_fromspace_begin && obj_ptr <= gc_fromspace_end;
+    //   if ((*p & 1) && !in_from_space) {
+    //     printf_if_debug("not in from space: %lu %lu\n", (uint64_t)p, (uint64_t)*p);
+    //     obj_ptr = gc_remove_ptr_tag(obj_ptr);
+    //     *obj_ptr = 0;
+    //     *p = 0;
+    //   }
+    // }
     gc_collect(sp, req_words);
   }
 
@@ -289,6 +324,7 @@ int64_t* rt_capture_cont(int64_t* sp, int64_t* fp) {
   // }
 
   // printf("RT_CAPTURE_END %lu %lu\n", (uint64_t)cur_p, (uint64_t)cur_p[1]);
+  printf_if_debug("RT_CAPTURE END %lu %lu\n", (uint64_t)cur_p, (uint64_t)cur_p[0]);
   return gc_add_ptr_tag(cur_p);
 };
 
@@ -302,6 +338,7 @@ int64_t* rt_create_stack_trampoline(int64_t* current_sp, int64_t* cont) {
 
 int64_t* rt_invoke_cont(int64_t* cont, uint64_t arg) {
   cont = gc_remove_ptr_tag(cont);
+  printf_if_debug("RT_INVOKE START %lu %lu\n", (uint64_t)cont, arg);
   // printf("INVOKE_CONT START %lu %lu\n", (uint64_t)cont, (uint64_t) cont[1]);
   // printf("%" PRId64 "\n", cont);
   // printf("%" PRId64 "\n", cont[1]);
@@ -335,7 +372,7 @@ int64_t* rt_invoke_cont(int64_t* cont, uint64_t arg) {
   // }
 
   cont[3] = arg;
-  // printf("%" PRId64 " INVOKE_CONT END\n", cont);
+  printf_if_debug("RT_INVOKE END %lu\n", (uint64_t)cont);
   return cont;
 }
 
