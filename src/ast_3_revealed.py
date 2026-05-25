@@ -172,7 +172,7 @@ def pretty_stmt(s: Stmt) -> str:
         case SExpr(e):
             return pretty_expr(e)
         case SAssign(x, e):
-            return str(x) + " = " + pretty_expr(e)
+            return pretty_lhs(x) + " = " + pretty_expr(e)
         case SPrint(e):
             return "print(" + pretty_expr(e) + ")"
         case SIf(test, body, orelse):
@@ -220,3 +220,10 @@ def pretty_expr(e: Expr) -> str:
             return "capture_cont()"
         case EInvokeCont(cont, arg):
             return f"{pretty_expr(cont)}({pretty_expr(arg)})[CONT]"
+
+def pretty_lhs(lhs: Lhs) -> str:
+    match lhs:
+        case LId(x):
+            return f"{x}"
+        case LSubscript(e, offset):
+            return f"{pretty_expr(e)}[{offset}]"

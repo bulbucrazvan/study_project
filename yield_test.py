@@ -3,9 +3,10 @@ def id_cont(cont: Cont[int]) -> Cont[int]:
 
 def step(state: tuple[Cont[int], Cont[int], int], caller_cont_k: Cont[int], fn: Callable[[Callable[[int], int], tuple[tuple[int, int]]], int], v_in: int, params: tuple[tuple[int, int]]) -> int:
     state[1] = caller_cont_k
-    # print(state[2])
+    # print(300)
     if state[2] == 1:
         g = state[0]
+        # print(100)
         g(v_in)
     elif state[2] == 0:
         state[2] = 1
@@ -40,6 +41,8 @@ def make_gen(fn: Callable[[Callable[[int], int], tuple[tuple[int, int]]], int], 
 
 def make_gen_trampoline(fn: Callable[[Callable[[int], int], tuple[tuple[int, int]]], int], state: tuple[Cont[int], Cont[int], int], v_in: int, params: tuple[tuple[int, int]]) -> int:
     f: Callable[[Cont[int]], int] = lambda caller_cont_k: step(state, caller_cont_k, fn, v_in, params)
+    # print(200)
+    # print(params[0][1])
     v = callcc(f)
     return v
 

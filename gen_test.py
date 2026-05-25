@@ -10,8 +10,8 @@ def step(state: tuple[Cont[int], Cont[int], int], caller_cont_k: Cont[int], n: i
     elif state[2] == 0:
         state[2] = 1
         i = 0
-        while i < n:
-        # while True:
+        # while i < n:
+        while True:
             m: Callable[[Cont[int]], int] = lambda gen_cont_k: gen_step(state, gen_cont_k, i)
             callcc(m)
             i = i + 1
@@ -42,10 +42,12 @@ def make_gen(n: int) -> Callable[[], int]:
 
 m = make_gen(10)
 i = 0
-while i < 9:
-    print(m())
-    # print(n())
-    i = i + 1
+# while i < 9:
+#     print(m())
+#     # print(n())
+#     i = i + 1
+print(m())
+print(m())
 print(m())
 print(m())
 print(m())

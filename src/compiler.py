@@ -175,7 +175,7 @@ if verbose:
         print(f"{l}:")
         for key, val in reg_alloc.env.items():
             print(f"\t{key}: {val}")
-
+# exit()
 if verbose:
     print("\n===== ASSIGN HOMES =====\n")
 ast = assign_homes(blocks, reg_allocs)

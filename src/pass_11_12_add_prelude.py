@@ -24,10 +24,9 @@ def add_prelude_and_conclusion(p: src.Program, reg_allocs: dict[Label, RegAllocO
 def apc_fun(f: src.Function, reg_allocs: dict[Label, RegAllocOutput]) -> tgt.Program:
     is_main = f.entry_label == Label("main")
     is_callcc = f.entry_label == Label("___callcc___")
-    # is_callcc = False
     reg_alloc = reg_allocs[f.entry_label]
 
-    prelude = compute_prelude_callcc(reg_alloc) if is_callcc else compute_prelude(reg_alloc, is_main)
+    prelude = compute_prelude_callcc() if is_callcc else compute_prelude(reg_alloc, is_main)
     conclusion = compute_conclusion_callcc() if is_callcc else compute_conclusion(reg_alloc, is_main, False)
 
     f.body[f.entry_label] = prelude + f.body[f.entry_label]
@@ -56,7 +55,7 @@ def apc_fun(f: src.Function, reg_allocs: dict[Label, RegAllocOutput]) -> tgt.Pro
 
     return out
 
-def compute_prelude_callcc(reg_alloc) -> tgt.Program:
+def compute_prelude_callcc() -> tgt.Program:
     work_set = set(CALLEE_SAVED_REGISTERS) - {sp, fp}
     offset = align(16, len(work_set) * 8 + 24)
     prelude: tgt.Program = ilist(
@@ -75,7 +74,7 @@ def compute_prelude_callcc(reg_alloc) -> tgt.Program:
 
     _offset = 24
     for r in work_set:
-        _offset +=8
+        _offset += 8
         prelude += ilist(tgt.Store(r, tgt.Offset(fp, -_offset)))
 
     return prelude
@@ -137,7 +136,7 @@ def compute_prelude(reg_alloc: RegAllocOutput, is_main: bool) -> tgt.Program:
             # the stack pointer when main was called.
             tgt.IInstr2("addi", a0, fp, -8 * (2 + len(reg_alloc.callee_saved))),
             # Argument 2 is the initial size for from- and to-space in words
-            tgt.IInstr1("li", a1, 2),
+            tgt.IInstr1("li", a1, 32),
             # Call gc init
             tgt.Call(Label("gc_init")),
         )

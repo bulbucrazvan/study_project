@@ -189,7 +189,8 @@ def build_interference_graph(p: src.Blocks, liveness: FunLiveness) -> Undirected
             live_out = liveness[label].instr_out[i]
 
             match instr:
-                case src.Call(Label(l), _) if l not in ["print_int64", "input_int64"]:
+                # case src.Call(Label(l), _) if l not in ["print_int64", "input_int64"]:
+                case src.Call(trgt, _) if not isinstance(trgt, Label) or trgt.label not in ["print_int64", "input_int64", "rt_invoke_cont", "rt_create_stack_trampoline"]:
                     # Cause all live variables to be spilled during
                     # garbage collection by adding interference with
                     # all registers. User functions are also included

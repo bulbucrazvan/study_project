@@ -1,5 +1,6 @@
 #include <inttypes.h> // for int64_t typedefs
 #include <stdbool.h>  // C-booleans are a typedef to int
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>    // for debug printing
 #include <stdlib.h>   // For malloc
@@ -77,8 +78,23 @@ int64_t* rt_create_stack_trampoline(int64_t* current_sp, int64_t* stored_sp);
       printf(__VA_ARGS__); \
       fflush(stdout); \
     } while (0)
+  #define printf_if_debug_info(...) \
+    do { \
+      printf(__VA_ARGS__); \
+      fflush(stdout); \
+    } while (0)
 #else
-  #define printf_if_debug(...)
+    #ifdef DEBUG_INFO
+      #define printf_if_debug_info(...) \
+        do { \
+          printf(__VA_ARGS__); \
+          fflush(stdout); \
+        } while (0)
+      #define printf_if_debug(...)
+    #else
+      #define printf_if_debug(...)
+      #define printf_if_debug_info(...)
+    #endif
 #endif
 
 void* malloc_safe(uint64_t num_bytes) {
@@ -101,8 +117,8 @@ void gc_init(
   int64_t* stack_begin,   
   uint64_t heap_size      
 ) {
-  printf_if_debug("\n–––––––––– gc_init ––––––––––\n");
-  printf_if_debug("Initial space size in words: %" PRIu64 "\n", heap_size);
+  printf_if_debug_info("\n–––––––––– gc_init ––––––––––\n");
+  printf_if_debug_info("Initial space size in words: %" PRIu64 "\n", heap_size);
 
   gc_stack_begin = stack_begin;
 
@@ -113,7 +129,7 @@ void gc_init(
   gc_tospace_end = gc_tospace_begin + heap_size;
 
   gc_free_ptr = gc_fromspace_begin;
-  printf_if_debug("––––––––––––––––––––––––––––––\n");
+  printf_if_debug_info("––––––––––––––––––––––––––––––\n");
 } 
 
 bool gc_contains_heap_ptr(int64_t* p) {
@@ -147,8 +163,7 @@ void gc_copy_if_heap_ptr(int64_t* p) {
     int64_t* object_ptr = gc_remove_ptr_tag(*object_ptr_ptr);
     printf_if_debug("    OBJ PTR: %" PRIu64 "\n", (uint64_t) *object_ptr_ptr); 
     printf_if_debug("    OBJ PTR: %" PRIu64 " -> %" PRIu64 "\n", (uint64_t) object_ptr, (uint64_t)*object_ptr);
-    // bool in_from_space = object_ptr >= gc_fromspace_begin && object_ptr <= gc_fromspace_end;
-    
+   
     // Check if the meta data has the forwarding bit set
     if (gc_is_forwarded(object_ptr)) {
       printf_if_debug("    heap ptr: object already copied\n");
@@ -234,13 +249,20 @@ void gc_copy_and_swap_spaces(
   for (int64_t* p = gc_fromspace_begin; p < gc_free_ptr; ++p) {
     printf_if_debug("  PTR: %" PRIu64 " --> %" PRIu64 "\n", (uint64_t) p, (uint64_t)*p);
   }
+  // size_t tospace_size = (char*)gc_tospace_end - (char*)gc_tospace_begin;
+  // memset((void*)gc_tospace_begin, 0, tospace_size);
+  // for (volatile int64_t* p = gc_tospace_begin; p <= gc_tospace_end; p++) {
+  //   *p = 0;
+  // };
+  // printf("gc: %lu %lu\n", (uint64_t)gc_tospace_begin, (uint64_t)gc_tospace_end);
+  // printf_if_debug("Zeroed out to_space of %lu bytes\n", tospace_size);
 }
 
 void gc_collect(
   int64_t* stack_end,
   uint64_t requested_words
 ) {
-  printf_if_debug("\n–––––––––– gc_collect ––––––––––\n");
+  printf_if_debug_info("\n–––––––––– gc_collect ––––––––––\n");
 
   // Copy from-space to to-space and swap
   gc_copy_and_swap_spaces(stack_end);
@@ -254,10 +276,10 @@ void gc_collect(
     while (new_space_words < cur_space_words + requested_words) {
       new_space_words *= 2;
     }
-    printf_if_debug("Reallocating spaces:\n");
-    printf_if_debug("  requested words:      %" PRId64 "\n", requested_words);
-    printf_if_debug("  current space words:  %" PRId64 "\n", cur_space_words);
-    printf_if_debug("  new space words:      %" PRId64 "\n", new_space_words);
+    printf_if_debug_info("Reallocating spaces:\n");
+    printf_if_debug_info("  requested words:      %" PRId64 "\n", requested_words);
+    printf_if_debug_info("  current space words:  %" PRId64 "\n", cur_space_words);
+    printf_if_debug_info("  new space words:      %" PRId64 "\n", new_space_words);
     printf_if_debug("  to_space begin:       %" PRId64 "\n", gc_tospace_begin);
     printf_if_debug("  to_space end:         %" PRId64 "\n", gc_tospace_end);
     printf_if_debug("  from_space begin:     %" PRId64 "\n", gc_fromspace_begin);
@@ -276,30 +298,21 @@ void gc_collect(
     free(gc_tospace_begin);
     gc_tospace_begin = malloc(new_space_words * 8);
     gc_tospace_end = gc_tospace_begin + new_space_words;
-  } //else gc_copy_and_swap_spaces(stack_end);
-  printf_if_debug("––––––––––––––––––––––––––––––––\n");
+  }
+  printf_if_debug_info("––––––––––––––––––––––––––––––––\n");
 } 
 
 // -- Continuations: Implementation ---------------------------------------------
 
 int64_t* rt_capture_cont(int64_t* sp, int64_t* fp) {
-  printf_if_debug("RT_CAPTURE START %lu\n", (uint64_t)sp);
+  printf_if_debug_info("RT_CAPTURE START %lu\n", (uint64_t)sp);
   uint64_t stack_size = gc_stack_begin - sp;
-  uint64_t num_elements = stack_size + sizeof(continuation);
+  uint64_t num_elements = stack_size + 4;
   uint64_t req_words = num_elements + 1;
   printf_if_debug("sp: %lu  fp: %lu\n", sp, fp);
+  printf_if_debug("gc_stack_begin: %lu  stack_size: %lu\n", (uint64_t)gc_stack_begin, stack_size);
   // printf_if_debug("%lu")
   if (gc_free_ptr + req_words >= gc_fromspace_end) {
-    // for (int64_t* p = sp; p < fp - 3; p++) {
-    //   int64_t* obj_ptr = (int64_t*)*p;
-    //   bool in_from_space = obj_ptr >= gc_fromspace_begin && obj_ptr <= gc_fromspace_end;
-    //   if ((*p & 1) && !in_from_space) {
-    //     printf_if_debug("not in from space: %lu %lu\n", (uint64_t)p, (uint64_t)*p);
-    //     obj_ptr = gc_remove_ptr_tag(obj_ptr);
-    //     *obj_ptr = 0;
-    //     *p = 0;
-    //   }
-    // }
     gc_collect(sp, req_words);
   }
 
@@ -313,18 +326,18 @@ int64_t* rt_capture_cont(int64_t* sp, int64_t* fp) {
 
   memcpy(cur_p + 5, sp, stack_size << 3);
 
-  // printf("Original stack: \n");
-  // for (int64_t* curr = gc_stack_begin - 1; curr >= sp; curr -= 1) {
-  //   printf("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
-  // }
+  printf_if_debug("Original stack: \n");
+  for (int64_t* curr = gc_stack_begin - 1; curr >= sp; curr -= 1) {
+    printf_if_debug("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
+  }
 
-  // printf("Copied stack: \n");
-  // for (int64_t* curr = cur_p + 5; curr < cur_p + 5 + stack_size; curr += 1) {
-  //   printf("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
-  // }
+  printf_if_debug("Copied stack: \n");
+  for (int64_t* curr = cur_p + 5; curr < cur_p + 5 + (stack_size); curr += 1) {
+    printf_if_debug("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
+  }
 
   // printf("RT_CAPTURE_END %lu %lu\n", (uint64_t)cur_p, (uint64_t)cur_p[1]);
-  printf_if_debug("RT_CAPTURE END %lu %lu\n", (uint64_t)cur_p, (uint64_t)cur_p[0]);
+  printf_if_debug_info("RT_CAPTURE END %lu %lu\n", (uint64_t)cur_p, (uint64_t)cur_p[0]);
   return gc_add_ptr_tag(cur_p);
 };
 
@@ -333,54 +346,32 @@ int64_t* rt_create_stack_trampoline(int64_t* current_sp, int64_t* cont) {
   int64_t* cont_t = gc_remove_ptr_tag(cont);
   int64_t* stored_sp = (int64_t*)cont_t[1]; 
   int64_t* low_sp = current_sp < stored_sp ? current_sp : stored_sp;
+  printf_if_debug_info("CREATE_STACK_TRAMPOLINE: %lu : %lu\n", (uint64_t)stored_sp, (uint64_t)current_sp);
   return low_sp;
 }
 
 int64_t* rt_invoke_cont(int64_t* cont, uint64_t arg) {
   cont = gc_remove_ptr_tag(cont);
-  printf_if_debug("RT_INVOKE START %lu %lu\n", (uint64_t)cont, arg);
-  // printf("INVOKE_CONT START %lu %lu\n", (uint64_t)cont, (uint64_t) cont[1]);
-  // printf("%" PRId64 "\n", cont);
-  // printf("%" PRId64 "\n", cont[1]);
-  // printf("%" PRId64 "\n", cont[2]);
-  // printf("%" PRId64 "\n", cont[3]);
-  // printf("%" PRId64 "\n", cont[4]);
+  printf_if_debug_info("RT_INVOKE START %lu %lu\n", (uint64_t)cont, arg);
   uint64_t stack_size = cont[4] << 2;
-  // printf("%ld %ld\n", gc_stack_begin, stack_size);
 
-  // int64_t* to = (int64_t*)cont[1];
-  // int64_t* from = (int64_t*)(cont + 6);
-  // printf("%ld %ld %ld\n", gc_fromspace_begin, gc_fromspace_end, gc_stack_begin); 
-  // for (uint64_t i = 0; i < stack_size; i++) {
-  //   // printf("%lu : %ld\n", (uint64_t)(to + i), *(to + i));
-  //   // printf("%lu : %ld\n", (uint64_t)(from + i), *(from + i));
-  //   // printf("[%lu]%ld : %ld\n", (uint64_t)(to + i),*(to + i), *(from + i));
-  //   *(to + i) = *(from + i);
-  //   // printf("[%lu]%ld : %ld\n", (uint64_t)(to + i),*(to + i), *(from + i));
-
-  // }
   memcpy((int64_t*)cont[1], cont + 5, stack_size);
 
-  // printf("Copied stack: \n");
-  // for (int64_t* curr = cont + 5; curr < cont + 5 + stack_size; curr += 1) {
-  //   printf("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
-  // }
+  printf_if_debug("Copied stack: \n");
+  for (int64_t* curr = cont + 5; curr < cont + 5 + (stack_size >> 1); curr += 1) {
+    printf_if_debug("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
+  }
 
-  // printf("Original stack: \n");
-  // for (int64_t* curr = gc_stack_begin - 1; curr >= (int64_t*)cont[1]; curr -= 1) {
-  //   printf("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
-  // }
+  printf_if_debug("Original stack: \n");
+  for (int64_t* curr = gc_stack_begin - 1; curr >= (int64_t*)cont[1]; curr -= 1) {
+    printf_if_debug("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
+  }
 
   cont[3] = arg;
-  printf_if_debug("RT_INVOKE END %lu\n", (uint64_t)cont);
+  printf_if_debug_info("RT_INVOKE END %lu\n", (uint64_t)cont);
   return cont;
 }
 
-void rt_free_cont(continuation* cont) {
-  free(cont->stack_copy);
-  free(cont);
-  printf("FREE_CONT END\n");
-}
 // Tests ///////////////////////////////////////////////////////////////////////
 
 // int64_t* fake_stack_begin;
