@@ -18,7 +18,7 @@ type Op2 = Literal["+", "-", "==", "!=", "<=", "<", ">", ">="]
 
 type Expr = EConst | EVar | EOp1 | EOp2 | EInput | EIf \
           | ETuple | ETupleAccess | ETupleLen \
-          | ECall | ELambda | ECallCC | ECaptureCont | EInvokeCont
+          | ECall | ELambda | ECallCC | ECaptureCont | EInvokeCont | EBoundaryCont
 
 @dataclass(frozen=True)
 class EConst:
@@ -79,6 +79,10 @@ class ECallCC:
 
 @dataclass(frozen=True)
 class ECaptureCont:
+    pass
+
+@dataclass(frozen=True)
+class EBoundaryCont:
     pass
 
 @dataclass(frozen=True)
@@ -214,6 +218,8 @@ def pretty_expr(e: Expr) -> str:
             return "capture_cont()"
         case EInvokeCont(cont, arg):
             return f"{pretty_expr(cont)}({pretty_expr(arg)})[CONT]"
+        case EBoundaryCont():
+            return "boundary_cont()"
 
 def pretty_lhs(lhs: Lhs) -> str:
     match lhs:

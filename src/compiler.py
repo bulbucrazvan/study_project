@@ -3,6 +3,7 @@ from sys import exit
 from typing import Any, Optional
 
 import ast_1_python
+import ast_1_2_generators
 import ast_2_shrunk
 import ast_3_revealed
 import ast_4_conv_ass
@@ -104,7 +105,7 @@ if verbose:
     print("\n===== ADDING GENERATORS =====\n")
 ast, generators = add_generators(ast)
 if verbose:
-    print(ast_1_python.pretty(ast))
+    print(ast_1_2_generators.pretty(ast))
 
 
 if verbose:

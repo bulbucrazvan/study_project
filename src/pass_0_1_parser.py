@@ -76,6 +76,10 @@ def map_node(node: ast.AST) -> Any:
             return EInput()
         case ast.Call(ast.Name("callcc"), [arg], keywords) if len(keywords) == 0:
             return ECallCC(map_node(arg))
+        case ast.Call(ast.Name("reset"), [arg], keywords) if len(keywords) == 0:
+            return EReset(map_node(arg))
+        case ast.Call(ast.Name("shift"), [arg], keywords) if len(keywords) == 0:
+            return EShift(map_node(arg))
         case ast.Expr(ast.Call(ast.Name("print"), [arg], keywords)) if len(keywords) == 0:
             return SPrint(map_node(arg))
         case ast.Tuple(elts, _):
@@ -168,14 +172,11 @@ def parse(src_str: str) -> Program:
 
 ### TEST
 tst = """
-def g(a:int) -> Generator[int, int]:
-    yield 5
-    r = yield 7
-    return r
+def tst() -> int:
+    f: Callable[[Cont[int]], int] = lambda k: 10 + k(5) + k(k(5))
+    x = shift(f)
+    return x + 10
 
-def p() -> int:
-    return 5
-
-m = g(8)
-print(m(1))
+y = 10 + reset(tst)
+print(y)
 """

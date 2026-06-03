@@ -18,7 +18,7 @@ type Op2 = Literal["+", "-", "==", "!=", "<=", "<", ">", ">=", "and", "or", "is"
 
 type Expr = EConst | EVar | EOp1 | EOp2 | EInput | EIf \
           | ETuple | ETupleAccess | ETupleLen \
-          | ECall | ELambda | EField | ECallCC | EYield
+          | ECall | ELambda | EField | ECallCC | EYield | EReset | EShift
 
 @dataclass(frozen=True)
 class EConst:
@@ -74,6 +74,14 @@ class ECallCC:
 
 @dataclass(frozen=True)
 class EYield:
+    e: Expr
+
+@dataclass(frozen=True)
+class EReset:
+    e: Expr
+
+@dataclass(frozen=True)
+class EShift:
     e: Expr
 
 @dataclass
@@ -228,6 +236,10 @@ def pretty_expr(e: Expr) -> str:
             return f"callcc({pretty_expr(e)})"
         case EYield(e):
             return f"yield({pretty_expr(e)})"
+        case EReset(e):
+            return f"reset({pretty_expr(e)})"
+        case EShift(e):
+            return f"shift({pretty_expr(e)})"
 
 def pretty_lhs(lhs: Lhs) -> str:
     match lhs:

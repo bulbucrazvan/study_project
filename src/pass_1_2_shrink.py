@@ -1,4 +1,4 @@
-import ast_1_python as src
+import ast_1_2_generators as src
 import ast_2_shrunk as tgt
 from types_ import *
 from util.immutable_list import *
@@ -16,29 +16,22 @@ def shrink(p: src.Program, generators: IList[Id]) -> tgt.Program:
                 # thus, create constructor with the name of the form: 
                 # def name(f1, ..., fn):
                 #     return (f1, ..., fn)
-                ids = IList([x for x, _ in fields])
+                # ids = IList([x for x, _ in fields])
                 out += ilist(
-                    tgt.DFun(name, ids, ilist(tgt.SReturn(tgt.ETuple(IList([tgt.EVar(x) for x in ids])))))
+                    tgt.DFun(name, fields, ilist(tgt.SReturn(tgt.ETuple(IList([tgt.EVar(x) for x in fields])))))
                 )
             case s:
                 stmts += ilist(s)
     main = tgt.DFun(Id("main"), ilist(), shrink_stmts(stmts, generators))
     out += ilist(main)
 
-    callcc = tgt.DFun(Id("___callcc___"), ilist(Id("func")), ilist(
-        tgt.SAssign(tgt.LId(Id("cont")), tgt.ECaptureCont()),
-        tgt.SAssign(tgt.LId(Id("res")), tgt.ECall(tgt.EVar(Id("func")), ilist(tgt.EVar(Id("cont"))))),
-        tgt.SReturn(tgt.EVar(Id("res")))
-    ))
-    out += ilist(callcc)
-
     return out
 
 def shrink_decl(d: src.Decl, generators: IList[Id]) -> tgt.Decl:
     match d:
-        case src.DFun(name, params, _, body):
-            params_out = IList([x for (x, _) in params])
-            return tgt.DFun(name, params_out, shrink_stmts(body, generators))
+        case src.DFun(name, params, body):
+            # params_out = IList([x for (x, _) in params])
+            return tgt.DFun(name, params, shrink_stmts(body, generators))
 
 def shrink_stmts(ss: IList[src.Stmt], generators: IList[Id]) -> IList[tgt.Stmt]:
     return IList([shrink_stmt(s, generators) for s in ss])
@@ -51,7 +44,7 @@ def shrink_stmt(s: src.Stmt, generators: IList[Id]) -> tgt.Stmt:
         case src.SPrint(e):
             e_out = shrink_expr(e, generators)
             return tgt.SPrint(e_out)
-        case src.SAssign(x, _, e):
+        case src.SAssign(x, e):
             x_out = shrink_lhs(x, generators)
             e_out = shrink_expr(e, generators)
             return tgt.SAssign(x_out, e_out)
@@ -71,8 +64,8 @@ def shrink_stmt(s: src.Stmt, generators: IList[Id]) -> tgt.Stmt:
             # this case happens, when we are in a function already.
             # thus, create constructor of the form: 
             # name = lambda f1. ... lambda fn. (f1, ..., fn)
-            ids = IList([x for x, _ in fields])
-            return tgt.SAssign(tgt.LId(name), tgt.ELambda(ids, tgt.ETuple(IList([tgt.EVar(x) for x in ids]))))
+            # ids = IList([x for x, _ in fields])
+            return tgt.SAssign(tgt.LId(name), tgt.ELambda(fields, tgt.ETuple(IList([tgt.EVar(x) for x in fields]))))
 
 def shrink_expr(e: src.Expr, generators: IList[Id]) -> tgt.Expr:
     match e:
@@ -130,6 +123,10 @@ def shrink_expr(e: src.Expr, generators: IList[Id]) -> tgt.Expr:
         case src.EYield(e):
             e_out = shrink_expr(e, generators)
             return tgt.ECall(tgt.EVar(Id("_yield_")), ilist(e_out))
+        case src.EBoundaryCont():
+            return tgt.ECaptureCont()
+        case src.ECaptureCont():
+            return tgt.ECaptureCont()
 
 def shrink_lhs(lhs: src.Lhs, generators: IList[Id]) -> tgt.Lhs:
     match lhs:

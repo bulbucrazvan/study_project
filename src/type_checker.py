@@ -274,6 +274,21 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> Type:
             ety = type_check_expr(ctx, e, gen_types)
             check_type_equal(ety, gen_types[1], e)
             return gen_types[0]
+        case EReset(f):
+            fty = type_check_expr(ctx, f, gen_types)
+            match fty:
+                case TCallable([], res_ty):
+                    return res_ty
+                case t:
+                    raise TypeError(f"Invoking reset with invalid argument {t}.")
+        case EShift(e):
+            ety = type_check_expr(ctx, e, gen_types)
+            match ety:
+                case TCallable([TCont(in_ty)], ret_ty):
+                    return ret_ty
+                    pass
+                case t:
+                    raise TypeError(f"Invoking shift with invalid argument {t}")
 
 
 

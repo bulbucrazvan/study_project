@@ -1,31 +1,35 @@
 import ast_1_python as src
-import ast_1_python as tgt
+import ast_1_2_generators as tgt
 from types_ import *
 from util.immutable_list import *
 from identifier import Id
 
 def add_generators(p: src.Program) -> tuple[tgt.Program, IList[Id]]:
-    out: src.IList[tgt.Stmt | tgt.Decl] = ilist()
+    out: tgt.IList[tgt.Stmt | tgt.Decl] = ilist()
     generators: IList[Id] = ilist()
 
     for d in p.body:
         match d:
-            case src.DFun(name, _, TGenerator(in_ty, out_ty), _):
+            case src.DFun(name, _, TGenerator(_, _), _):
                 new_fn = convert_generator_fn(d)
                 generators += ilist(name)
                 out += ilist(new_fn)
+            case src.DFun(name, params, _, body):
+                new_fn = tgt.DFun(name, IList([x for x, _ in params]), convert_generator_fn_stmts(body, {}))
+                out += ilist(new_fn)
             case _:
-                out += ilist(d)
+                out += ilist(convert_generator_fn_stmt(d, {}))
 
     out += generator_functions
+    out += continuation_functions
 
     return tgt.Program(out), generators
 
 def convert_generator_fn(fn: src.DFun) -> tgt.DFun:
-    new_params = ilist((Id("_yield_"), TNone()), (Id("_params_"), TNone()))
+    new_params = ilist(Id("_yield_"), Id("_params_"))
     param_map = {v[0]: i for i,v in enumerate(fn.params)}
     new_body: IList[tgt.Stmt] = convert_generator_fn_stmts(fn.body, param_map)
-    new_fn = tgt.DFun(fn.name, new_params, TNone(), new_body)
+    new_fn = tgt.DFun(fn.name, new_params, new_body)
     return new_fn
 
 def convert_generator_fn_stmts(stmts: IList[src.Stmt], param_map: dict[Id, int]) -> IList[tgt.Stmt]:
@@ -39,10 +43,10 @@ def convert_generator_fn_stmt(s: src.Stmt, param_map: dict[Id, int]) -> tgt.Stmt
         case src.SPrint(e):
             e_out = convert_generator_fn_expr(e, param_map)
             return tgt.SPrint(e_out)
-        case src.SAssign(x, ty, e):
+        case src.SAssign(x, _, e):
             x_out = convert_generator_fn_lhs(x, param_map)
             e_out = convert_generator_fn_expr(e, param_map)
-            return tgt.SAssign(x_out, ty, e_out)
+            return tgt.SAssign(x_out, e_out)
         case src.SIf(e, b1, b2):
             e_out = convert_generator_fn_expr(e, param_map)
             b1_out = convert_generator_fn_stmts(b1, param_map)
@@ -56,7 +60,7 @@ def convert_generator_fn_stmt(s: src.Stmt, param_map: dict[Id, int]) -> tgt.Stmt
             e_out = convert_generator_fn_expr(e, param_map)
             return tgt.SReturn(e_out)
         case src.SClass(name, fields):
-            return tgt.SClass(name, fields)
+            return tgt.SClass(name, IList([x for x, _ in fields]))
 
 def convert_generator_fn_expr(e: src.Expr, param_map: dict[Id, int]) -> tgt.Expr:
     match e:
@@ -99,24 +103,31 @@ def convert_generator_fn_expr(e: src.Expr, param_map: dict[Id, int]) -> tgt.Expr
         case src.EYield(e):
             e_out = convert_generator_fn_expr(e, param_map)
             return tgt.EYield(e_out)
+        case src.EReset(e):
+            e_out = convert_generator_fn_expr(e, param_map)
+            return tgt.ECall(tgt.EVar(Id("___reset___")), ilist(e_out), False)
+            return tgt.EReset(e_out)
+        case src.EShift(e):
+            e_out = convert_generator_fn_expr(e, param_map)
+            return tgt.ECall(tgt.EVar(Id("___shift___")), ilist(), False)
+            return tgt.EYield(e_out)
 
 def convert_generator_fn_lhs(lhs: src.Lhs, param_map: dict[Id, int]) -> tgt.Lhs:
     match lhs:
-        case tgt.LId(x):
+        case src.LId(x):
             return tgt.LSubscript(tgt.EVar(Id("_params_")), param_map[x]) if x in param_map else tgt.LId(x)
-        case tgt.LSubscript(e, offset):
+        case src.LSubscript(e, offset):
             e_out = convert_generator_fn_expr(e, param_map)
             return tgt.LSubscript(e_out, offset)
 
 fn_make_gen: tgt.DFun = tgt.DFun(
     Id("___make_gen___"),
-    ilist((Id("fn"), TNone()), (Id("params"), TNone())),
-    TNone(),
+    ilist(Id("fn"), Id("params")),
     ilist(
-        tgt.SAssign(tgt.LId(Id("state")), TNone(), tgt.ETuple(ilist(
+        tgt.SAssign(tgt.LId(Id("state")), tgt.ETuple(ilist(
             tgt.EConst(0), tgt.EConst(0), tgt.EConst(0)
         ))),
-        tgt.SAssign(tgt.LId(Id("gen")), TNone(), tgt.ELambda(
+        tgt.SAssign(tgt.LId(Id("gen")), tgt.ELambda(
             ilist(Id("v_in")),
             tgt.ECall(
                 tgt.EVar(Id("___make_gen_trampoline___")),
@@ -129,10 +140,9 @@ fn_make_gen: tgt.DFun = tgt.DFun(
 
 fn_make_gen_trampoline: tgt.DFun = tgt.DFun(
     Id("___make_gen_trampoline___"),
-    ilist((Id("fn"), TNone()), (Id("state"), TNone()), (Id("v_in"), TNone()), (Id("params"), TNone())),
-    TNone(),
+    ilist(Id("fn"), Id("state"), Id("v_in"), Id("params")),
     ilist(
-        tgt.SAssign(tgt.LId(Id("f")), TNone(), tgt.ELambda(
+        tgt.SAssign(tgt.LId(Id("f")), tgt.ELambda(
             ilist(Id("caller_cont_k")),
             tgt.ECall(
                 tgt.EVar(Id("___step___")),
@@ -140,17 +150,16 @@ fn_make_gen_trampoline: tgt.DFun = tgt.DFun(
                 False
             )
         )),
-        tgt.SAssign(tgt.LId(Id("v")), TNone(), tgt.ECallCC(tgt.EVar(Id("f")))),
+        tgt.SAssign(tgt.LId(Id("v")), tgt.ECallCC(tgt.EVar(Id("f")))),
         tgt.SReturn(tgt.EVar(Id("v")))
     )
 )
 
 fn_step: tgt.DFun = tgt.DFun(
     Id("___step___"),
-    ilist((Id("state"), TNone()), (Id("caller_cont_k"), TNone()), (Id("fn"), TNone()), (Id("v_in"), TNone()), (Id("params"), TNone())),
-    TNone(),
+    ilist(Id("state"), Id("caller_cont_k"), Id("fn"), Id("v_in"), Id("params")),
     ilist(
-        tgt.SAssign(tgt.LSubscript(tgt.EVar(Id("state")), 1), TNone(), tgt.EVar(Id("caller_cont_k"))),
+        tgt.SAssign(tgt.LSubscript(tgt.EVar(Id("state")), 1), tgt.EVar(Id("caller_cont_k"))),
         tgt.SIf(
             tgt.EOp2(
                 tgt.ETupleAccess(tgt.EVar(Id("state")), 2),
@@ -170,19 +179,19 @@ fn_step: tgt.DFun = tgt.DFun(
                         "==",
                         tgt.EConst(0)),
                     ilist(
-                        tgt.SAssign(tgt.LSubscript(tgt.EVar(Id("state")), 2), TNone(), tgt.EConst(1)),
-                        tgt.SAssign(tgt.LId(Id("f")), TNone(), tgt.ELambda(
+                        tgt.SAssign(tgt.LSubscript(tgt.EVar(Id("state")), 2), tgt.EConst(1)),
+                        tgt.SAssign(tgt.LId(Id("f")), tgt.ELambda(
                             ilist(Id("v_out")),
                             tgt.ECall(
                                 tgt.EVar(Id("___gen_step_trampoline___")),
                                 ilist(tgt.EVar(Id("v_out")), tgt.EVar(Id("state"))),
                                 False
                             ))),
-                        tgt.SAssign(tgt.LId(Id("res")), TNone(), tgt.ECall(
+                        tgt.SAssign(tgt.LId(Id("res")), tgt.ECall(
                             tgt.EVar(Id("fn")),
                             ilist(tgt.EVar(Id("f")), tgt.EVar(Id("params"))),
                             False)),
-                        tgt.SAssign(tgt.LSubscript(tgt.EVar(Id("state")), 2), TNone(), tgt.EConst(2)),
+                        tgt.SAssign(tgt.LSubscript(tgt.EVar(Id("state")), 2), tgt.EConst(2)),
                         tgt.SExpr(tgt.ECall(
                             tgt.ETupleAccess(tgt.EVar(Id("state")), 1),
                             ilist(tgt.EVar(Id("res"))),
@@ -199,10 +208,9 @@ fn_step: tgt.DFun = tgt.DFun(
 
 fn_gen_step_trampoline: tgt.DFun = tgt.DFun(
     Id("___gen_step_trampoline___"),
-    ilist((Id("v_out"), TNone()), (Id("state"), TNone())),
-    TNone(),
+    ilist(Id("v_out"), Id("state")),
     ilist(
-        tgt.SAssign(tgt.LId(Id("f")), TNone(), tgt.ELambda(
+        tgt.SAssign(tgt.LId(Id("f")), tgt.ELambda(
             ilist(Id("gen_cont_k")),
             tgt.ECall(
                 tgt.EVar(Id("___gen_step___")),
@@ -210,17 +218,16 @@ fn_gen_step_trampoline: tgt.DFun = tgt.DFun(
                 False
             )
         )),
-        tgt.SAssign(tgt.LId(Id("v")), TNone(), tgt.ECallCC(tgt.EVar(Id("f")))),
+        tgt.SAssign(tgt.LId(Id("v")), tgt.ECallCC(tgt.EVar(Id("f")))),
         tgt.SReturn(tgt.EVar(Id("v")))
     )
 )
 
 fn_gen_step: tgt.DFun = tgt.DFun(
     Id("___gen_step___"),
-    ilist((Id("state"), TNone()), (Id("gen_cont_k"), TNone()), (Id("v_out"), TNone())),
-    TNone(),
+    ilist(Id("state"), Id("gen_cont_k"), Id("v_out")),
     ilist(
-        tgt.SAssign(tgt.LSubscript(tgt.EVar(Id("state")), 0), TNone(), tgt.EVar(Id("gen_cont_k"))),
+        tgt.SAssign(tgt.LSubscript(tgt.EVar(Id("state")), 0), tgt.EVar(Id("gen_cont_k"))),
         tgt.SExpr(
             tgt.ECall(
                 tgt.ETupleAccess(tgt.EVar(Id("state")), 1),
@@ -237,4 +244,40 @@ generator_functions: IList[tgt.Decl] = ilist(
     fn_step,
     fn_gen_step_trampoline,
     fn_gen_step
+)
+
+fn_callcc = tgt.DFun(
+    Id("___callcc___"), 
+    ilist(Id("func")), 
+    ilist(
+        tgt.SAssign(tgt.LId(Id("cont")), tgt.ECaptureCont()),
+        tgt.SAssign(tgt.LId(Id("res")), tgt.ECall(tgt.EVar(Id("func")), ilist(tgt.EVar(Id("cont"))), False)),
+        tgt.SReturn(tgt.EVar(Id("res")))
+    )
+)
+
+fn_reset = tgt.DFun(
+    Id("___reset___"),
+    ilist(Id("func")),
+    ilist(
+        tgt.SAssign(tgt.LId(Id("boundary")), tgt.EBoundaryCont()),
+        tgt.SAssign(tgt.LId(Id("res")), tgt.ECall(tgt.EVar(Id("func")), ilist(tgt.EVar(Id("boundary"))), False)),
+        tgt.SReturn(tgt.EVar(Id("res")))
+    )
+)
+
+fn_shift = tgt.DFun(
+    Id("___shift___"),
+    ilist(Id("func"), Id("boundary")),
+    ilist(
+        tgt.SAssign(tgt.LId(Id("cont")), tgt.ECaptureCont()),
+        tgt.SAssign(tgt.LId(Id("res")), tgt.ECall(tgt.EVar(Id("func")), ilist(tgt.EVar(Id("cont"))), False)),
+        tgt.SReturn(tgt.EVar(Id("res")))
+    )
+)
+
+continuation_functions: IList[tgt.Decl] = ilist(
+    fn_callcc,
+    fn_reset,
+    fn_shift
 )
