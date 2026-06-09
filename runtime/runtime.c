@@ -5,6 +5,7 @@
 #include <stdio.h>    // for debug printing
 #include <stdlib.h>   // For malloc
 #include <string.h>   // For memcpy
+#include <threads.h>
 
 // –– I/O Operations –––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
 
@@ -64,12 +65,32 @@ typedef struct {
   int64_t* stack_copy;
 } continuation;
 
+typedef struct {
+  uint64_t return_frame_size;
+  int64_t* shift_ra;
+  uint64_t stack_size;
+  int64_t* stack_copy;
+} delimited_continuation;
+
+struct reset_context {
+  int64_t* cur_boundary_sp;
+  int64_t* cur_boundary_fp;
+  struct reset_context *prev;
+} *rt_reset_context;
+
 int64_t* rt_capture_cont(int64_t* sp, int64_t* fp);
 
 int64_t* rt_invoke_cont(int64_t* cont, uint64_t arg);
 
 int64_t* rt_create_stack_trampoline(int64_t* current_sp, int64_t* stored_sp);
 
+int64_t* rt_capture_delimited_cont(int64_t* shift_fp, int64_t* shift_ra, uint64_t shift_caller_frame_size);
+
+int64_t* rt_invoke_delimited_cont(int64_t* cont, int64_t* cur_sp);
+
+void rt_push_reset_delimiter(int64_t* reset_fp, int64_t* reset_sp);
+
+void rt_pop_reset_delimiter();
 // –– Garbage Collector: Implementation ––––––––––––––––––––––––––––––––––––––––
 
 #ifdef DEBUG
@@ -120,6 +141,7 @@ void gc_init(
   printf_if_debug_info("\n–––––––––– gc_init ––––––––––\n");
   printf_if_debug_info("Initial space size in words: %" PRIu64 "\n", heap_size);
 
+  rt_reset_context = malloc_safe(sizeof(struct reset_context));
   gc_stack_begin = stack_begin;
 
   gc_fromspace_begin = malloc_safe(heap_size * 8);
@@ -129,6 +151,9 @@ void gc_init(
   gc_tospace_end = gc_tospace_begin + heap_size;
 
   gc_free_ptr = gc_fromspace_begin;
+  printf_if_debug_info("gc_fromspace_begin: %lu\n", (uint64_t)gc_fromspace_begin);
+  printf_if_debug_info("gc_tospace_begin: %lu\n", (uint64_t)gc_tospace_begin);
+  printf_if_debug_info("rt_reset_context: %lu\n", (uint64_t)rt_reset_context);
   printf_if_debug_info("––––––––––––––––––––––––––––––\n");
 } 
 
@@ -370,6 +395,78 @@ int64_t* rt_invoke_cont(int64_t* cont, uint64_t arg) {
   cont[3] = arg;
   printf_if_debug_info("RT_INVOKE END %lu\n", (uint64_t)cont);
   return cont;
+}
+
+int64_t* rt_capture_delimited_cont(int64_t* shift_fp, int64_t* shift_ra, uint64_t shift_caller_frame_size) {
+  int64_t *reset_delim = rt_reset_context->cur_boundary_sp;
+  uint64_t stack_size = reset_delim - shift_fp;
+  uint64_t num_elements = stack_size + ((sizeof(delimited_continuation) - 1) >> 3);
+  uint64_t req_words = num_elements + 1;
+
+  if (gc_free_ptr + req_words >= gc_fromspace_end) {
+    gc_collect(shift_fp, req_words);
+  }
+
+  int64_t *cur_p = gc_free_ptr;
+  gc_free_ptr += req_words;
+  cur_p[0] = num_elements << 1;
+  cur_p[1] = shift_caller_frame_size << 1;
+  cur_p[2] = (uint64_t)shift_ra;
+  cur_p[3] = stack_size << 1;
+
+  memcpy(cur_p + 4, shift_fp, stack_size << 3);
+
+  printf("Original stack: \n");
+  for (int64_t* curr = reset_delim - 1; curr >= shift_fp; curr -= 1) {
+    printf("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
+  }
+
+  printf("Copied stack: \n");
+  for (int64_t* curr = cur_p + 4; curr < cur_p + 4 + (stack_size); curr += 1) {
+    printf("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
+  }
+
+  printf("CAPTURE DELIM: %lu %lu %lu %lu %lu %lu\n", (uint64_t) reset_delim, (uint64_t)shift_fp, (uint64_t)shift_ra, stack_size, (uint64_t)cur_p, shift_caller_frame_size);
+  printf("cont info: %ld, %ld, %ld, %ld\n", cur_p[0], cur_p[1], cur_p[2], cur_p[3]);
+  return gc_add_ptr_tag(cur_p);
+}
+
+int64_t* rt_invoke_delimited_cont(int64_t* cont, int64_t* cur_sp) {
+  // cont = gc_remove_ptr_tag(cont);
+  uint64_t stack_size = cont[3] >> 1;
+  printf("Invoke dcont: %lu %lu %lu\n", (uint64_t)cont, (uint64_t)cur_sp, stack_size);
+
+  // memcpy(cur_sp - stack_size, cont + 4, (stack_size << 3));
+
+  printf("Stored stack:\n");
+  for (int64_t* curr = cont + 4; curr < cont + 4 + stack_size; curr += 1) {
+    printf("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
+  }
+
+  printf("cont info: %ld, %ld, %ld, %ld\n", cont[0], cont[1], cont[2], cont[3]);
+
+  // printf("Invoked stack:\n");
+  // for (int64_t* curr = cur_sp - 1; curr >= cur_sp - stack_size; curr -= 1) {
+  //   printf("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
+  // }
+
+  return cont;
+}
+
+void rt_push_reset_delimiter(int64_t* reset_fp, int64_t* reset_sp) {
+  struct reset_context *new_head = malloc(sizeof(struct reset_context));
+  new_head->prev = rt_reset_context;
+  new_head->cur_boundary_fp = reset_fp;
+  new_head->cur_boundary_sp = reset_sp;
+  rt_reset_context = new_head;
+  printf("push_delim: %lu %lu %lu\n", (uint64_t)reset_fp, (uint64_t)reset_sp, (uint64_t)rt_reset_context);
+}
+
+void rt_pop_reset_delimiter() {
+  struct reset_context *new_head = rt_reset_context->prev;
+  free(rt_reset_context);
+  rt_reset_context = new_head;
+  printf("pop_reset %lu %lu %lu\n", (uint64_t)rt_reset_context->cur_boundary_fp, (uint64_t)rt_reset_context->prev);
 }
 
 // Tests ///////////////////////////////////////////////////////////////////////

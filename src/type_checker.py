@@ -226,11 +226,11 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> Type:
                     for (e, ty) in zip(es, arg_tys):
                         check_expr(ctx, e, ty, gen_types)
                     return res_ty if gen_types is None else TCallable(IList([gen_types[0]]), gen_types[1])
-                case TCont(in_ty):
+                case TCont(in_ty) | TDelimCont(in_ty):
                     if len(es) != 1:
                         raise TypeError(f"Calling continuation with wrong number of arguments {e}.")
                     check_expr(ctx, es[0], in_ty, gen_types)
-                    e.is_cont_invocation = True
+                    e.call_type = CallType.CONTINUATION if isinstance(fty, TCont) else CallType.DELIMITED_CONTINUATION
                     return in_ty
                 case TGenerator(in_ty, out_ty):
                     if len(es) != 1:
@@ -284,9 +284,8 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> Type:
         case EShift(e):
             ety = type_check_expr(ctx, e, gen_types)
             match ety:
-                case TCallable([TCont(in_ty)], ret_ty):
+                case TCallable([TDelimCont(in_ty)], ret_ty):
                     return ret_ty
-                    pass
                 case t:
                     raise TypeError(f"Invoking shift with invalid argument {t}")
 
@@ -344,6 +343,8 @@ def type_well_formed(ctx: TCtx, t: Type) -> None:
             if Id(f"{name}@type") not in ctx:
                 raise TypeError(f"Dataclass {name} was not (yet) defined.")
         case TCont(in_ty):
+            type_well_formed(ctx, in_ty)
+        case TDelimCont(in_ty):
             type_well_formed(ctx, in_ty)
         case TGenerator(in_ty, out_ty):
             type_well_formed(ctx, in_ty)

@@ -145,6 +145,12 @@ def explicate_expr(e: src.Expr) -> tgt.Expr:
             e_cont_out = explicate_atom(e_cont)
             e_arg_out = explicate_atom(e_arg)
             return tgt.EInvokeCont(e_cont_out, e_arg_out)
+        case src.EPopDelim():
+            return tgt.EPopDelim()
+        case src.EPushDelim():
+            return tgt.EPushDelim()
+        case src.EFrameSize():
+            return tgt.EFrameSize()
 
 def explicate_atoms(es: IList[src.ExprAtom],) -> IList[tgt.ExprAtom]:
     return IList([explicate_atom(e) for e in es])

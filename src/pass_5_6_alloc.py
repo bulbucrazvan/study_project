@@ -122,6 +122,12 @@ def alloc_expr(e: src.Expr) -> tgt.Expr:
             e_cont_out = alloc_expr(e_cont)
             e_arg_out = alloc_expr(e_arg)
             return tgt.EInvokeCont(e_cont_out, e_arg_out)
+        case src.EPopDelim():
+            return tgt.EPopDelim()
+        case src.EPushDelim():
+            return tgt.EPushDelim()
+        case src.EFrameSize():
+            return tgt.EFrameSize()
 
 def alloc_exprs(es: IList[src.Expr]) -> IList[tgt.Expr]:
     return IList([alloc_expr(e) for e in es])

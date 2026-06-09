@@ -101,6 +101,12 @@ def limit_expr(e: src.Expr) -> tgt.Expr:
             e_cont_out = limit_expr(e_cont)
             e_arg_out = limit_expr(e_arg)
             return tgt.EInvokeCont(e_cont_out, e_arg_out)
+        case src.EPopDelim():
+            return tgt.EPopDelim()
+        case src.EPushDelim():
+            return tgt.EPushDelim()
+        case src.EFrameSize():
+            return tgt.EFrameSize()
 
 def limit_exprs(es: IList[src.Expr]) -> IList[tgt.Expr]:
     return IList([limit_expr(e) for e in es])

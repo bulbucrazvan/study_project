@@ -6,6 +6,8 @@ def optimize(p: src.Program) -> tgt.Program:
     return IList([optimize_fun(f) for f in p])
 
 def optimize_fun(f: src.Function) -> tgt.Function:
+    if f.entry_label == "___invoke_delimited_cont___":
+        return f
     return tgt.Function(
         f.entry_label,
         f.start_label,

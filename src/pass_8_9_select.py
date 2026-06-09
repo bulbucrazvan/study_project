@@ -174,6 +174,26 @@ def select_stmt(end_label: Label, s: src.Stmt) -> IList[tgt.Instr]:
                         # Move the result into the lhs
                         tgt.Move(lhs_out, tgt.Offset(x, -1))
                     )
+        case src.SAssign(lhs, src.EPushDelim()):
+            lhs_out = select_lhs(lhs)
+            return ilist(
+                tgt.Move(a0, fp),
+                tgt.Move(a1, sp),
+                tgt.Call(Label("rt_push_reset_delimiter"), 2, "normal"),
+                # tgt.Move(lhs_out, tgt.Const(0, '64bit'))
+            )
+        case src.SAssign(lhs, src.EPopDelim()):
+            lhs_out = select_lhs(lhs)
+            return ilist(
+                tgt.Call(Label("rt_pop_reset_delimiter"), 0, "normal"),
+                # tgt.Move(lhs_out, tgt.Const(0, '64bit'))
+            )
+        case src.SAssign(lhs, src.EFrameSize()):
+            lhs_out = select_lhs(lhs)
+            temp = Id.fresh("temp")
+            return ilist(
+                tgt.Instr2("sub", lhs_out, fp, sp),
+            )
         case src.SAssign(lhs, src.ETupleAccess(e, i)):
             lhs_out = select_lhs(lhs)
             match select_atom(e):

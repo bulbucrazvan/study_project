@@ -32,7 +32,7 @@ class EVar:
 
 type Expr = ExprAtom | EOp1 | EOp2Arith | EOp2Comp | EInput \
           | ETupleAccess | ETupleLen | EAllocate | EGlobal \
-          | ECall | EFunRef | ECaptureCont | EInvokeCont
+          | ECall | EFunRef | ECaptureCont | EInvokeCont | EFrameSize
 
 @dataclass(frozen=True)
 class EOp1:
@@ -91,6 +91,18 @@ class ECaptureCont:
 class EInvokeCont:
     cont: ExprAtom
     arg: ExprAtom
+
+@dataclass(frozen=True)
+class EPushDelim:
+    pass
+
+@dataclass(frozen=True)
+class EPopDelim:
+    pass
+
+@dataclass(frozen=True)
+class EFrameSize:
+    pass
 
 # Left-hand sides of Assign Statements
 
@@ -241,3 +253,9 @@ def pretty_expr(e: Expr) -> str:
             return "capture_cont()"
         case EInvokeCont(cont, arg):
             return f"{pretty_expr(cont)}({pretty_expr(arg)})[CONT]"
+        case EPopDelim():
+            return "pop_delim()"
+        case EPushDelim():
+            return "push_delim()"
+        case EFrameSize():
+            return "FRAME_SIZE"

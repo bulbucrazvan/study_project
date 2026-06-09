@@ -27,9 +27,11 @@ from pass_5_6_alloc import alloc
 from pass_6_7_monadic import monadic
 from pass_7_8_explicate import explicate
 from pass_8_9_select import select
+# from pass_9_9_delimited_continuations import add_continuation_helpers
 from pass_9_10_assign_homes import assign_homes
 from pass_10_10_optimize import optimize
 from pass_10_11_patch_instructions import patch_instructions
+from pass_11_11_continuation_helpers import add_continuation_helpers
 from pass_11_12_add_prelude import add_prelude_and_conclusion
 from type_checker import type_check, TypeError
 from register_allocation import allocate_registers
@@ -165,8 +167,11 @@ if verbose:
 if verbose:
     print("\n===== INSTRUCTION SELECTION =====\n")
 blocks = select(blocks)
+# add_continuation_helpers(blocks)
 if verbose:
     print(ast_9_sel.pretty(blocks))
+
+
 
 if verbose:
     print("\n===== REGISTER ALLOCATION =====\n")
@@ -192,6 +197,7 @@ if verbose:
 if verbose:
     print("\n===== PATCH INSTRUCTIONS =====\n")
 ast = patch_instructions(ast)
+ast, reg_allocs = add_continuation_helpers(ast, reg_allocs)
 if verbose:
     print(ast_11_patched.pretty(ast))
 

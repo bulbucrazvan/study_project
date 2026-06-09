@@ -100,6 +100,12 @@ def uniquify_expr(renaming: dict[Id, Id], e: src.Expr) -> tgt.Expr:
             cont_out = uniquify_expr(renaming, cont)
             arg_out = uniquify_expr(renaming, arg)
             return tgt.EInvokeCont(cont_out, arg_out)
+        case src.EPopDelim():
+            return tgt.EPopDelim()
+        case src.EPushDelim():
+            return tgt.EPushDelim()
+        case src.EFrameSize():
+            return tgt.EFrameSize()
 
 def uniquify_exprs(renaming: dict[Id, Id], es: IList[src.Expr]) -> IList[tgt.Expr]:
     return IList([uniquify_expr(renaming, e) for e in es])

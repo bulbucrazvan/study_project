@@ -128,6 +128,12 @@ def monadic_expr(e: src.Expr) -> tuple[IList[tgt.Stmt], tgt.Expr]:
             p_e_cont, e_cont_out = monadic_atom(e_cont)
             p_e_arg, e_arg_out = monadic_atom(e_arg)
             return p_e_cont + p_e_arg, tgt.EInvokeCont(e_cont_out, e_arg_out)
+        case src.EPopDelim():
+            return ilist(), tgt.EPopDelim()
+        case src.EPushDelim():
+            return ilist(), tgt.EPushDelim()
+        case src.EFrameSize():
+            return ilist(), tgt.EFrameSize()
 
 def monadic_condition(e: src.Expr) -> tuple[IList[tgt.Stmt], tgt.EOp2Comp]:
     match e:

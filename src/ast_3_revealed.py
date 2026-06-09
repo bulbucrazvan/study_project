@@ -19,7 +19,7 @@ type Op2 = Literal["+", "-", "==", "!=", "<=", "<", ">", ">="]
 
 type Expr = EConst | EVar | EOp1 | EOp2 | EInput | EIf \
           | ETuple | ETupleAccess | ETupleLen \
-          | ECall | EFunRef | ELambda | ECaptureCont | EInvokeCont
+          | ECall | EFunRef | ELambda | ECaptureCont | EInvokeCont | EFrameSize
 
 @dataclass(frozen=True)
 class EConst:
@@ -90,6 +90,18 @@ class ECaptureCont:
 class EInvokeCont:
     cont: Expr
     arg: Expr
+
+@dataclass(frozen=True)
+class EPushDelim:
+    pass
+
+@dataclass(frozen=True)
+class EPopDelim:
+    pass
+
+@dataclass(frozen=True)
+class EFrameSize:
+    pass
 
 # Statements
 
@@ -220,6 +232,12 @@ def pretty_expr(e: Expr) -> str:
             return "capture_cont()"
         case EInvokeCont(cont, arg):
             return f"{pretty_expr(cont)}({pretty_expr(arg)})[CONT]"
+        case EPopDelim():
+            return "pop_delim()"
+        case EPushDelim():
+            return "push_delim()"
+        case EFrameSize():
+            return "FRAME_SIZE"
 
 def pretty_lhs(lhs: Lhs) -> str:
     match lhs:

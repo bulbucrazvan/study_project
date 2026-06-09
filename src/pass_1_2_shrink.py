@@ -103,15 +103,26 @@ def shrink_expr(e: src.Expr, generators: IList[Id]) -> tgt.Expr:
             return tgt.ETupleAccess(shrink_expr(e, generators), i)
         case src.ETupleLen(e):
             return tgt.ETupleLen(shrink_expr(e, generators))
-        case src.ECall(e_fun, e_args, is_cont_invocation):
+        case src.ECall(e_fun, e_args, call_type):
             e_fun_out = shrink_expr(e_fun, generators)
             e_args_out = IList([shrink_expr(arg, generators) for arg in e_args])
-            if is_cont_invocation:
-                return tgt.EInvokeCont(e_fun_out, e_args_out[0])
-            elif isinstance(e_fun_out, tgt.EVar) and e_fun_out.name in generators:
-                params = tgt.ETuple(e_args_out)
-                return tgt.ECall(tgt.EVar(Id("___make_gen___")), ilist(e_fun_out, params))
-            return tgt.ECall(e_fun_out, e_args_out)
+            match call_type:
+                case src.CallType.NORMAL if isinstance(e_fun_out, tgt.EVar) and e_fun_out.name in generators:
+                    params = tgt.ETuple(e_args_out)
+                    return tgt.ECall(tgt.EVar(Id("___make_gen___")), ilist(e_fun_out, params))
+                case src.CallType.NORMAL:
+                    return tgt.ECall(e_fun_out, e_args_out)
+                case src.CallType.CONTINUATION:
+                    return tgt.EInvokeCont(e_fun_out, e_args_out[0])
+                case src.CallType.DELIMITED_CONTINUATION:
+                    e_args_out = ilist(e_fun_out) + e_args_out
+                    return tgt.ECall(tgt.EVar(Id("___invoke_delimited_cont___")), e_args_out)
+            # if is_cont_invocation:
+            #     return tgt.EInvokeCont(e_fun_out, e_args_out[0])
+            # elif isinstance(e_fun_out, tgt.EVar) and e_fun_out.name in generators:
+            #     params = tgt.ETuple(e_args_out)
+            #     return tgt.ECall(tgt.EVar(Id("___make_gen___")), ilist(e_fun_out, params))
+            # return tgt.ECall(e_fun_out, e_args_out)
         case src.ELambda(params, body):
             return tgt.ELambda(params, shrink_expr(body, generators))
         case src.EField(e, _, idx):
@@ -123,10 +134,14 @@ def shrink_expr(e: src.Expr, generators: IList[Id]) -> tgt.Expr:
         case src.EYield(e):
             e_out = shrink_expr(e, generators)
             return tgt.ECall(tgt.EVar(Id("_yield_")), ilist(e_out))
-        case src.EBoundaryCont():
-            return tgt.ECaptureCont()
+        case src.EPopDelim():
+            return tgt.EPopDelim()
+        case src.EPushDelim():
+            return tgt.EPushDelim()
         case src.ECaptureCont():
             return tgt.ECaptureCont()
+        case src.EFrameSize():
+            return tgt.EFrameSize()
 
 def shrink_lhs(lhs: src.Lhs, generators: IList[Id]) -> tgt.Lhs:
     match lhs:

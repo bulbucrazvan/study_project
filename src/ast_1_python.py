@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-
+from enum import Enum
 from typing import Literal, cast, Optional
 
 from identifier import Id
@@ -15,6 +15,11 @@ type Op1 = Literal["-", "not"]
 type Op2 = Literal["+", "-", "==", "!=", "<=", "<", ">", ">=", "and", "or", "is"]
 
 # Expressions
+
+class CallType(Enum):
+    NORMAL = 1
+    CONTINUATION = 2
+    DELIMITED_CONTINUATION = 3
 
 type Expr = EConst | EVar | EOp1 | EOp2 | EInput | EIf \
           | ETuple | ETupleAccess | ETupleLen \
@@ -66,7 +71,7 @@ class ETupleLen:
 class ECall:
     fun: Expr
     args: IList[Expr]
-    is_cont_invocation: bool
+    call_type: CallType
 
 @dataclass(frozen=True)
 class ECallCC:
@@ -223,9 +228,9 @@ def pretty_expr(e: Expr) -> str:
             return f"{pretty_expr(e)}[{i}]"
         case ETupleLen(e):
             return f"len({pretty_expr(e)})"
-        case ECall(func, args, is_cont_invocation):
+        case ECall(func, args, call_type):
             args_str = ", ".join(pretty_expr(e) for e in args)
-            return f"{pretty_expr(func)}({args_str})[{is_cont_invocation}]"
+            return f"{pretty_expr(func)}({args_str})[{call_type}]"
         case ELambda(params, body):
             params_str = ", ".join(str(x) for x in params)
             body_str = pretty_expr(body)

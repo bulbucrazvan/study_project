@@ -1,10 +1,9 @@
 from dataclasses import dataclass
 from util.immutable_list import IList
 from identifier import Id
-
 # Type Syntax
 
-type Type = TBool | TInt | TNone | TTuple | TCallable | TClass | TCont | TGenerator
+type Type = TBool | TInt | TNone | TTuple | TCallable | TClass | TCont | TGenerator | TDelimCont
 
 @dataclass(frozen=True)
 class TBool:
@@ -20,6 +19,10 @@ class TNone:
 
 @dataclass
 class TCont:
+    in_ty: Type
+
+@dataclass
+class TDelimCont:
     in_ty: Type
 
 @dataclass
@@ -59,6 +62,8 @@ def pretty_type(t: Type) -> str:
             return "None"
         case TCont(in_ty):
             return f"Cont[{pretty_type(in_ty)}]"
+        case TDelimCont(in_ty):
+            return f"DCont[{pretty_type(in_ty)}]"
         case TTuple(ts):
             return f"tuple[{pretty_types(ts)}]"
         case TCallable(param_tys, ret_ty):

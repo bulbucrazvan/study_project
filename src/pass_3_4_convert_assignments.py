@@ -106,6 +106,12 @@ def conv_ass_expr(AF: set[Id], e: src.Expr) -> tgt.Expr:
             cont_out = conv_ass_expr(AF, cont)
             arg_out = conv_ass_expr(AF, arg)
             return tgt.EInvokeCont(cont_out, arg_out)
+        case src.EPopDelim():
+            return tgt.EPopDelim()
+        case src.EPushDelim():
+            return tgt.EPushDelim()
+        case src.EFrameSize():
+            return tgt.EFrameSize()
 
 def conv_ass_exprs(AF: set[Id], es: IList[src.Expr]) -> IList[tgt.Expr]:
     return IList([conv_ass_expr(AF, e) for e in es])
@@ -150,6 +156,12 @@ def free_vars(e: src.Expr) -> set[Id]:
             return set()
         case src.EInvokeCont(cont, arg):
             return free_vars(cont) | free_vars(arg)
+        case src.EPopDelim():
+            return set()
+        case src.EPushDelim():
+            return set()
+        case src.EFrameSize():
+            return set()
 
 def free_vars_list(es: IList[src.Expr]) -> set[Id]:
     fvs = set()
@@ -189,6 +201,12 @@ def free_in_lambda(e: src.Expr) -> set[Id]:
             return set()
         case src.EInvokeCont(cont, arg):
             return free_in_lambda(cont) | free_in_lambda(arg)
+        case src.EPopDelim():
+            return set()
+        case src.EPushDelim():
+            return set()
+        case src.EFrameSize():
+            return set()
 
 def free_in_lambda_list(es: IList[src.Expr]) -> set[Id]:
     fvs = set()

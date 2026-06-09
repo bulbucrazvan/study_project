@@ -1,16 +1,32 @@
-def tst(cont: Cont[int]) -> int:
-    a = 1
-    f: Callable[[Cont[int]], int] = lambda y: y(a + 2) if a > 11 else 5 + cont(23) + y(a + 100) + 100 + cont(23)
-    x = 7 + callcc(f) + 5
-    print(x)
-    cont(1)
-    print(x)
+# def tst() -> int:
+#     f: Callable[[DCont[int]], int] = lambda k: tst2(k) + k(5) + 10
+#     print(100)
+#     x = shift(f)
+#     return x + 10
+
+# def tst2(k1: DCont[int]) -> int:
+#     x = 20
+#     print(200)
+#     g: Callable[[DCont[int]], int] = lambda k2: k1(5) + k2(10)
+#     x = x + shift(g)
+#     return x + 1
+
+def tst() -> int:
+    x = 10
+    f: Callable[[DCont[int]], int] = lambda k: k(1) + k(5) + 10
+
+    x = x + shift(f)
+    print(100)
+    # x = 2 + shift(f)
     return x
 
 
-x = 3 + callcc(tst)
-print(x)
+# def tst() -> int:
+#     f: Callable[[DCont[int]], int] = lambda k:  5 + k(10)
+#     x = 5
+#     x = shift(f) + x
+#     # print(100)
+#     return x + 10
 
-y = x + 567
-f: Callable[[int], int] = lambda l: l + y
-print(f(256))
+y = reset(tst) + 10
+print(y)

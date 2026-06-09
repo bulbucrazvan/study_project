@@ -5,7 +5,7 @@ from typing import Literal, cast, Optional
 from identifier import Id
 from types_ import *
 from util.immutable_list import IList
-
+from ast_1_python import CallType
 # Unary Operators
 
 type Op1 = Literal["-", "not"]
@@ -20,7 +20,7 @@ type Expr = EConst | EVar | EOp1 | EOp2 | EInput | EIf \
           | ETuple | ETupleAccess | ETupleLen \
           | ECall | ELambda | EField \
           | ECallCC | EYield | EReset | EShift \
-          | ECaptureCont | EBoundaryCont
+          | ECaptureCont | EPushDelim | EPopDelim | EFrameSize
 
 @dataclass(frozen=True)
 class EConst:
@@ -68,14 +68,18 @@ class ETupleLen:
 class ECall:
     fun: Expr
     args: IList[Expr]
-    is_cont_invocation: bool
+    call_type: CallType
 
 @dataclass(frozen=True)
 class ECaptureCont:
     pass
 
 @dataclass(frozen=True)
-class EBoundaryCont:
+class EPushDelim:
+    pass
+
+@dataclass(frozen=True)
+class EPopDelim:
     pass
 
 @dataclass(frozen=True)
@@ -93,6 +97,10 @@ class EReset:
 @dataclass(frozen=True)
 class EShift:
     e: Expr
+
+@dataclass(frozen=True)
+class EFrameSize:
+    pass
 
 @dataclass
 class ELambda:
@@ -253,10 +261,14 @@ def pretty_expr(e: Expr) -> str:
             return f"reset({pretty_expr(e)})"
         case EShift(e):
             return f"shift({pretty_expr(e)})"
-        case EBoundaryCont():
-            return "boundary_cont()"
+        case EPushDelim():
+            return "push_delim()"
+        case EPopDelim():
+            return "pop_delim()"
         case ECaptureCont():
             return "capture_cont()"
+        case EFrameSize():
+            return "FRAME_SIZE"
 
 def pretty_lhs(lhs: Lhs) -> str:
     match lhs:

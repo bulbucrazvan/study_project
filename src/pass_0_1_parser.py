@@ -112,7 +112,7 @@ def map_node(node: ast.AST) -> Any:
             prms = IList([Id(a.arg) for a in args.args])
             return ELambda(prms, map_node(body))
         case ast.Call(e, args, keywords) if len(keywords) == 0:
-            return ECall(map_node(e), map_nodes(args), False)
+            return ECall(map_node(e), map_nodes(args), CallType.NORMAL)
         case ast.ClassDef(name, _, _, body, _):
             params = []
             for s in body:
@@ -159,6 +159,8 @@ def map_type_node(node: ast.AST) -> Type:
             return TCallable(map_type_nodes(params), map_type_node(ret))
         case ast.Subscript(ast.Name("Cont"), inp):
             return TCont(map_type_node(inp))
+        case ast.Subscript(ast.Name("DCont"), inp):
+            return TDelimCont(map_type_node(inp))
         case ast.Subscript(ast.Name("Generator"), ast.Tuple([in_ty, out_ty])):
             return TGenerator(map_type_node(in_ty), map_type_node(out_ty))
         case _:
