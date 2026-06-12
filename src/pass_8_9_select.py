@@ -37,6 +37,8 @@ def select_stmt(end_label: Label, s: src.Stmt) -> IList[tgt.Instr]:
                 # Divide the argument by 2 to remove the tag bit.
                 # Note that right-shifting would cause issues with negative numbers!
                 tgt.Instr2('div', a0, a0, tgt.Const(2, '64bit')),
+                tgt.Move(a1, sp),
+                tgt.Move(a2, fp),
                 tgt.Call(Label("print_int64"), 1, 'normal'),
             )
         case src.SAssign(lhs, src.EConst(_, _) as e):

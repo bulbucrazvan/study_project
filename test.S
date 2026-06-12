@@ -13,15 +13,15 @@ lambda_0:
 	j	lambda_0_start
 lambda_0_start: 
 	add	t0,zero,a1
-	sd	t0,-32(fp)
-	la	t0,___invoke_delimited_cont___
 	sd	t0,-24(fp)
+	la	t0,___invoke_delimited_cont___
+	sd	t0,-32(fp)
 	la	a0,gc_free_ptr
 	ld	a0,0(a0)
-	addi	a1,a0,16
-	la	a0,gc_fromspace_end
-	ld	a0,0(a0)
-	blt	a1,a0,body_1
+	addi	a0,a0,16
+	la	a1,gc_fromspace_end
+	ld	a1,0(a1)
+	blt	a0,a1,body_1
 	j	orelse_2
 body_1: 
 	j	cont_3
@@ -36,22 +36,22 @@ cont_3:
 	sd	t0,0(t1)
 	li	t0,2
 	sd	t0,-1(a0)
-	ld	t0,-24(fp)
+	ld	t0,-32(fp)
 	sd	t0,7(a0)
 	ld	a3,7(a0)
-	ld	a1,-32(fp)
+	ld	a1,-24(fp)
 	li	a2,2
 	jalr	a3
 	add	t0,zero,a0
-	sd	t0,-24(fp)
+	sd	t0,-32(fp)
 	la	t0,___invoke_delimited_cont___
 	sd	t0,-40(fp)
 	la	a0,gc_free_ptr
 	ld	a0,0(a0)
-	addi	a0,a0,16
-	la	a1,gc_fromspace_end
-	ld	a1,0(a1)
-	blt	a0,a1,body_4
+	addi	a1,a0,16
+	la	a0,gc_fromspace_end
+	ld	a0,0(a0)
+	blt	a1,a0,body_4
 	j	orelse_5
 body_4: 
 	j	cont_6
@@ -69,10 +69,10 @@ cont_6:
 	ld	t0,-40(fp)
 	sd	t0,7(a0)
 	ld	a3,7(a0)
-	ld	a1,-32(fp)
+	ld	a1,-24(fp)
 	li	a2,10
 	jalr	a3
-	ld	t0,-24(fp)
+	ld	t0,-32(fp)
 	add	a0,t0,a0
 	addi	a0,a0,20
 	j	lambda_0_conclusion
@@ -107,9 +107,9 @@ tst:
 	j	tst_start
 tst_start: 
 	li	t0,20
-	sd	t0,-24(fp)
-	la	t0,lambda_0
 	sd	t0,-32(fp)
+	la	t0,lambda_0
+	sd	t0,-24(fp)
 	la	a0,gc_free_ptr
 	ld	a0,0(a0)
 	addi	a0,a0,16
@@ -130,12 +130,12 @@ cont_9:
 	sd	t0,0(t1)
 	li	t0,2
 	sd	t0,-1(a0)
-	ld	t0,-32(fp)
+	ld	t0,-24(fp)
 	sd	t0,7(a0)
 	add	t0,zero,a0
-	sd	t0,-32(fp)
-	la	t0,___shift___
 	sd	t0,-40(fp)
+	la	t0,___shift___
+	sd	t0,-24(fp)
 	la	a0,gc_free_ptr
 	ld	a0,0(a0)
 	addi	a1,a0,16
@@ -156,20 +156,20 @@ cont_12:
 	sd	t0,0(t1)
 	li	t0,2
 	sd	t0,-1(a0)
-	ld	t0,-40(fp)
+	ld	t0,-24(fp)
 	sd	t0,7(a0)
 	ld	a3,7(a0)
 	sub	a2,fp,sp
-	ld	a1,-32(fp)
+	ld	a1,-40(fp)
 	jalr	a3
-	ld	t0,-24(fp)
+	ld	t0,-32(fp)
 	add	t0,t0,a0
-	sd	t0,-24(fp)
+	sd	t0,-32(fp)
 	li	a0,200
 	li	t1,2
 	div	a0,a0,t1
 	call	print_int64
-	ld	a0,-24(fp)
+	ld	a0,-32(fp)
 	j	tst_conclusion
 	j	tst_conclusion
 tst_conclusion: 
@@ -196,17 +196,17 @@ ___callcc___:
 	sd	ra,104(sp)
 	sd	fp,96(sp)
 	addi	fp,sp,112
-	sd	s7,-32(fp)
-	sd	s10,-40(fp)
-	sd	s11,-48(fp)
-	sd	s8,-56(fp)
+	sd	s11,-32(fp)
+	sd	s1,-40(fp)
+	sd	s4,-48(fp)
+	sd	s6,-56(fp)
 	sd	s3,-64(fp)
 	sd	s5,-72(fp)
-	sd	s4,-80(fp)
-	sd	s2,-88(fp)
-	sd	s6,-96(fp)
-	sd	s9,-104(fp)
-	sd	s1,-112(fp)
+	sd	s7,-80(fp)
+	sd	s9,-88(fp)
+	sd	s2,-96(fp)
+	sd	s8,-104(fp)
+	sd	s10,-112(fp)
 	j	___callcc____start
 ___callcc____start: 
 	add	t0,zero,a1
@@ -221,17 +221,17 @@ ___callcc____start:
 	j	___callcc____conclusion
 	j	___callcc____conclusion
 ___callcc____conclusion: 
-	ld	s7,-32(fp)
-	ld	s10,-40(fp)
-	ld	s11,-48(fp)
-	ld	s8,-56(fp)
+	ld	s11,-32(fp)
+	ld	s1,-40(fp)
+	ld	s4,-48(fp)
+	ld	s6,-56(fp)
 	ld	s3,-64(fp)
 	ld	s5,-72(fp)
-	ld	s4,-80(fp)
-	ld	s2,-88(fp)
-	ld	s6,-96(fp)
-	ld	s9,-104(fp)
-	ld	s1,-112(fp)
+	ld	s7,-80(fp)
+	ld	s9,-88(fp)
+	ld	s2,-96(fp)
+	ld	s8,-104(fp)
+	ld	s10,-112(fp)
 	ld	ra,-8(fp)
 	ld	fp,-16(fp)
 	addi	sp,sp,112
@@ -339,6 +339,10 @@ ___invoke_delimited_cont____start:
 	sd	a2,-24(fp)
 	addi	a0,a1,-1
 	sd	a0,-32(fp)
+	add	a0,zero,fp
+	add	a1,zero,sp
+	call	rt_push_reset_delimiter
+	ld	a0,-32(fp)
 	addi	a0,a0,24
 	ld	a1,0(a0)
 	slli	a1,a1,2
@@ -376,7 +380,6 @@ ___invoke_delimited_cont___cont:
 	sub	sp,sp,t0
 	add	fp,sp,t1
 	jr	a1, 0
-	j	___invoke_delimited_cont____conclusion
 
 	.globl	main
 	.align	8
@@ -388,28 +391,28 @@ main:
 	sd	ra,120(sp)
 	sd	fp,112(sp)
 	addi	fp,sp,128
-	sd	s7,-24(fp)
-	sd	s10,-32(fp)
-	sd	s11,-40(fp)
-	sd	s8,-48(fp)
+	sd	s11,-24(fp)
+	sd	s1,-32(fp)
+	sd	s4,-40(fp)
+	sd	s6,-48(fp)
 	sd	s3,-56(fp)
 	sd	s5,-64(fp)
-	sd	s4,-72(fp)
-	sd	s2,-80(fp)
-	sd	s6,-88(fp)
-	sd	s9,-96(fp)
-	sd	s1,-104(fp)
-	add	s7,zero,zero
-	add	s10,zero,zero
+	sd	s7,-72(fp)
+	sd	s9,-80(fp)
+	sd	s2,-88(fp)
+	sd	s8,-96(fp)
+	sd	s10,-104(fp)
 	add	s11,zero,zero
-	add	s8,zero,zero
+	add	s1,zero,zero
+	add	s4,zero,zero
+	add	s6,zero,zero
 	add	s3,zero,zero
 	add	s5,zero,zero
-	add	s4,zero,zero
-	add	s2,zero,zero
-	add	s6,zero,zero
+	add	s7,zero,zero
 	add	s9,zero,zero
-	add	s1,zero,zero
+	add	s2,zero,zero
+	add	s8,zero,zero
+	add	s10,zero,zero
 	addi	a0,fp,-104
 	li	a1,8096
 	call	gc_init
@@ -440,12 +443,12 @@ cont_15:
 	ld	t0,-112(fp)
 	sd	t0,7(a0)
 	add	t0,zero,a0
-	sd	t0,-120(fp)
-	ld	t0,-120(fp)
-	ld	t0,7(t0)
-	sd	t0,-128(fp)
-	la	t0,tst
 	sd	t0,-112(fp)
+	ld	t0,-112(fp)
+	ld	t0,7(t0)
+	sd	t0,-120(fp)
+	la	t0,tst
+	sd	t0,-128(fp)
 	la	a0,gc_free_ptr
 	ld	a0,0(a0)
 	addi	a1,a0,16
@@ -467,10 +470,10 @@ cont_18:
 	li	t0,2
 	sd	t0,-1(a0)
 	add	a1,zero,a0
-	ld	t0,-112(fp)
-	sd	t0,7(a1)
-	ld	a0,-120(fp)
 	ld	t0,-128(fp)
+	sd	t0,7(a1)
+	ld	a0,-112(fp)
+	ld	t0,-120(fp)
 	jalr	t0
 	addi	a0,a0,20
 	li	t1,2
@@ -478,17 +481,17 @@ cont_18:
 	call	print_int64
 	j	main_conclusion
 main_conclusion: 
-	ld	s7,-24(fp)
-	ld	s10,-32(fp)
-	ld	s11,-40(fp)
-	ld	s8,-48(fp)
+	ld	s11,-24(fp)
+	ld	s1,-32(fp)
+	ld	s4,-40(fp)
+	ld	s6,-48(fp)
 	ld	s3,-56(fp)
 	ld	s5,-64(fp)
-	ld	s4,-72(fp)
-	ld	s2,-80(fp)
-	ld	s6,-88(fp)
-	ld	s9,-96(fp)
-	ld	s1,-104(fp)
+	ld	s7,-72(fp)
+	ld	s9,-80(fp)
+	ld	s2,-88(fp)
+	ld	s8,-96(fp)
+	ld	s10,-104(fp)
 	ld	ra,-8(fp)
 	ld	fp,-16(fp)
 	addi	sp,sp,128

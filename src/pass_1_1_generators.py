@@ -110,7 +110,7 @@ def convert_generator_fn_expr(e: src.Expr, param_map: dict[Id, int]) -> tgt.Expr
         case src.EShift(e):
             e_out = convert_generator_fn_expr(e, param_map)
             # return tgt.EShift(e_out)
-            return tgt.ECall(tgt.EVar(Id("___shift___")), ilist(e_out, tgt.EFrameSize()), tgt.CallType.NORMAL)
+            return tgt.ECall(tgt.EVar(Id("___shift___")), ilist(e_out), tgt.CallType.NORMAL)
 
 def convert_generator_fn_lhs(lhs: src.Lhs, param_map: dict[Id, int]) -> tgt.Lhs:
     match lhs:
