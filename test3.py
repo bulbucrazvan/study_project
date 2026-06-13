@@ -70,7 +70,10 @@ def tst4(k1: DCont[int], k2: DCont[int]) -> int:
 def tst5(k2: DCont[int]) -> int:
     f: Callable[[DCont[int]], int] = lambda k:  5 + k(10)
     x = 5
-    x = shift(f) + x + k2(10)
+    print(1000)
+    x = shift(f) + x
+    print(1001)
+    x = x + k2(10)
     # print(100)
     return x + 10
 

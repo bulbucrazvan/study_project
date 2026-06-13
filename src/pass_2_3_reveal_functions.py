@@ -94,12 +94,6 @@ def reveal_expr(funs: set[Id], e: src.Expr) -> tgt.Expr:
             cont_out = reveal_expr(funs, cont)
             arg_out = reveal_expr(funs, arg)
             return tgt.EInvokeCont(cont_out, arg_out)
-        case src.EPopDelim():
-            return tgt.EPopDelim()
-        case src.EPushDelim():
-            return tgt.EPushDelim()
-        case src.EFrameSize():
-            return tgt.EFrameSize()
 
 def reveal_exprs(funs: set[Id], es: IList[src.Expr]) -> IList[tgt.Expr]:
     return IList([reveal_expr(funs, e) for e in es])

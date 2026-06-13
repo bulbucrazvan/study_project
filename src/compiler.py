@@ -197,6 +197,11 @@ if verbose:
 if verbose:
     print("\n===== PATCH INSTRUCTIONS =====\n")
 ast = patch_instructions(ast)
+if verbose:
+    print(ast_11_patched.pretty(ast))
+
+if verbose:
+    print("\n===== ADD CONTINUATION HELPERS =====\n")
 ast, reg_allocs = add_continuation_helpers(ast, reg_allocs)
 if verbose:
     print(ast_11_patched.pretty(ast))

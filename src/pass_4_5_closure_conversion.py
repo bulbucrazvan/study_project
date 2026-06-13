@@ -117,13 +117,6 @@ def closure_conv_expr(decls_out: list[tgt.Decl], e: src.Expr) -> tgt.Expr:
             e_cont_out = closure_conv_expr(decls_out, e_cont)
             e_arg_out = closure_conv_expr(decls_out, e_arg)
             return tgt.EInvokeCont(e_cont_out, e_arg_out)
-        case src.EPopDelim():
-            return tgt.EPopDelim()
-        case src.EPushDelim():
-            return tgt.EPushDelim()
-        case src.EFrameSize():
-            return tgt.EFrameSize()
-
 
 def closure_conv_exprs(decls_out: list[tgt.Decl], es: IList[src.Expr]) -> IList[tgt.Expr]:
     return IList([closure_conv_expr(decls_out, e) for e in es])

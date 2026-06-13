@@ -25,16 +25,16 @@ class RegAllocOutput:
 def allocate_registers(p: src.Program) -> dict[Label, RegAllocOutput]:
     outputs = {}
     for f in p:
-        is_main = f.entry_label == Label("main")
-        outputs[f.entry_label] = allocate_registers_for_body(is_main, f.body)
+        spill_all_callees = f.entry_label == Label("main") or f.entry_label == Label("___callcc___")
+        outputs[f.entry_label] = allocate_registers_for_body(spill_all_callees, f.body)
     return outputs
 
-def allocate_registers_for_body(is_main: bool, blocks: src.Blocks) -> RegAllocOutput:
+def allocate_registers_for_body(spill_all_callees: bool, blocks: src.Blocks) -> RegAllocOutput:
     cfg = control_flow_graph(blocks)
     liveness = liveness_analysis(blocks, cfg)
     interference = build_interference_graph(blocks, liveness)
     coloring = color_graph(interference)
-    return assign_locations(is_main, coloring)
+    return assign_locations(spill_all_callees, coloring)
 
 # Implementation
 
@@ -175,6 +175,8 @@ def liveness_analysis(p: src.Blocks, cfg: DirectedGraph[Label]) -> FunLiveness:
             queue.extend(cfg.neighbors_in(label))
     return liveness
 
+GC_EXCLUDED_FUNCTIONS = ["print_int64", "input_int64", "rt_invoke_cont", "rt_create_stack_trampoline"]
+
 def build_interference_graph(p: src.Blocks, liveness: FunLiveness) -> UndirectedGraph[Node]:
     graph: UndirectedGraph[Node] = UndirectedGraph()
 
@@ -190,7 +192,7 @@ def build_interference_graph(p: src.Blocks, liveness: FunLiveness) -> Undirected
 
             match instr:
                 # case src.Call(Label(l), _) if l not in ["print_int64", "input_int64"]:
-                case src.Call(trgt, _) if not isinstance(trgt, Label) or trgt.label not in ["print_int64", "input_int64", "rt_invoke_cont", "rt_create_stack_trampoline"]:
+                case src.Call(trgt, _) if not isinstance(trgt, Label) or trgt.label not in GC_EXCLUDED_FUNCTIONS:
                     # Cause all live variables to be spilled during
                     # garbage collection by adding interference with
                     # all registers. User functions are also included
@@ -243,11 +245,11 @@ def color_graph(graph: UndirectedGraph[Node]) -> dict[Id, Color]:
 
     return colors
 
-def assign_locations(is_main: bool, coloring: dict[Id, Color]) -> RegAllocOutput:
+def assign_locations(spill_all_callees: bool, coloring: dict[Id, Color]) -> RegAllocOutput:
     env: dict[Id, Register | tgt.Offset] = {}
     offset: int = 16
     callee_saved: set[Register] = set()
-    if is_main:
+    if spill_all_callees:
         callee_saved = set(CALLEE_SAVED_REGISTERS) - {fp, sp}
     else:
         for color in coloring.values():
@@ -266,7 +268,7 @@ def assign_locations(is_main: bool, coloring: dict[Id, Color]) -> RegAllocOutput
         else:
             if color in mapping:
                 env[id] = mapping[color]
-            else: 
+            else:
                 offset += 8
                 off = tgt.Offset(fp, -offset)
                 env[id] = off

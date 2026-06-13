@@ -106,12 +106,6 @@ def conv_ass_expr(AF: set[Id], e: src.Expr) -> tgt.Expr:
             cont_out = conv_ass_expr(AF, cont)
             arg_out = conv_ass_expr(AF, arg)
             return tgt.EInvokeCont(cont_out, arg_out)
-        case src.EPopDelim():
-            return tgt.EPopDelim()
-        case src.EPushDelim():
-            return tgt.EPushDelim()
-        case src.EFrameSize():
-            return tgt.EFrameSize()
 
 def conv_ass_exprs(AF: set[Id], es: IList[src.Expr]) -> IList[tgt.Expr]:
     return IList([conv_ass_expr(AF, e) for e in es])

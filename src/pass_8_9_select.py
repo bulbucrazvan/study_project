@@ -37,8 +37,8 @@ def select_stmt(end_label: Label, s: src.Stmt) -> IList[tgt.Instr]:
                 # Divide the argument by 2 to remove the tag bit.
                 # Note that right-shifting would cause issues with negative numbers!
                 tgt.Instr2('div', a0, a0, tgt.Const(2, '64bit')),
-                tgt.Move(a1, sp),
-                tgt.Move(a2, fp),
+                # tgt.Move(a1, sp),
+                # tgt.Move(a2, fp),
                 tgt.Call(Label("print_int64"), 1, 'normal'),
             )
         case src.SAssign(lhs, src.EConst(_, _) as e):
@@ -162,7 +162,7 @@ def select_stmt(end_label: Label, s: src.Stmt) -> IList[tgt.Instr]:
                 tgt.Move(Register("a0"), cont_out),
                 tgt.Move(Register("a1"), arg_out),
                 tgt.Call(Label("rt_invoke_cont"), 2, 'normal'),
-                tgt.Jump(Label("___invoke_cont_cleanup___"))
+                tgt.Jump(Label("___callcc___invoke_cont_cleanup___"))
             )
         case src.SAssign(lhs, src.ETupleLen(e)):
             lhs_out = select_lhs(lhs)
@@ -176,26 +176,6 @@ def select_stmt(end_label: Label, s: src.Stmt) -> IList[tgt.Instr]:
                         # Move the result into the lhs
                         tgt.Move(lhs_out, tgt.Offset(x, -1))
                     )
-        case src.SAssign(lhs, src.EPushDelim()):
-            lhs_out = select_lhs(lhs)
-            return ilist(
-                tgt.Move(a0, fp),
-                tgt.Move(a1, sp),
-                tgt.Call(Label("rt_push_reset_delimiter"), 2, "normal"),
-                # tgt.Move(lhs_out, tgt.Const(0, '64bit'))
-            )
-        case src.SAssign(lhs, src.EPopDelim()):
-            lhs_out = select_lhs(lhs)
-            return ilist(
-                tgt.Call(Label("rt_pop_reset_delimiter"), 0, "normal"),
-                # tgt.Move(lhs_out, tgt.Const(0, '64bit'))
-            )
-        case src.SAssign(lhs, src.EFrameSize()):
-            lhs_out = select_lhs(lhs)
-            temp = Id.fresh("temp")
-            return ilist(
-                tgt.Instr2("sub", lhs_out, fp, sp),
-            )
         case src.SAssign(lhs, src.ETupleAccess(e, i)):
             lhs_out = select_lhs(lhs)
             match select_atom(e):

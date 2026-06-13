@@ -4,6 +4,9 @@ from types_ import *
 from util.immutable_list import *
 from identifier import Id
 
+CALLCC_USED = False
+SHIFT_RESET_USED = False
+
 def add_generators(p: src.Program) -> tuple[tgt.Program, IList[Id]]:
     out: tgt.IList[tgt.Stmt | tgt.Decl] = ilist()
     generators: IList[Id] = ilist()
@@ -22,7 +25,11 @@ def add_generators(p: src.Program) -> tuple[tgt.Program, IList[Id]]:
 
     if len(generators) > 0:
         out += generator_functions
-    out += continuation_functions
+    elif CALLCC_USED:
+        out += fn_callcc
+
+    if SHIFT_RESET_USED:
+        out += delimited_continuation_functions
 
     return tgt.Program(out), generators
 
@@ -64,6 +71,9 @@ def convert_generator_fn_stmt(s: src.Stmt, param_map: dict[Id, int]) -> tgt.Stmt
             return tgt.SClass(name, IList([x for x, _ in fields]))
 
 def convert_generator_fn_expr(e: src.Expr, param_map: dict[Id, int]) -> tgt.Expr:
+    global SHIFT_RESET_USED
+    global CALLCC_USED
+    
     match e:
         case src.EConst(c):
             return tgt.EConst(c)
@@ -99,17 +109,19 @@ def convert_generator_fn_expr(e: src.Expr, param_map: dict[Id, int]) -> tgt.Expr
             e_out = convert_generator_fn_expr(e, param_map)
             return tgt.EField(e_out, name, idx)
         case src.ECallCC(e_fun):
+            CALLCC_USED = True
             e_fun_out = convert_generator_fn_expr(e_fun, param_map)
             return tgt.ECallCC(e_fun_out)
         case src.EYield(e):
             e_out = convert_generator_fn_expr(e, param_map)
             return tgt.EYield(e_out)
         case src.EReset(e):
+            SHIFT_RESET_USED = True
             e_out = convert_generator_fn_expr(e, param_map)
             return tgt.ECall(tgt.EVar(Id("___reset___")), ilist(e_out), tgt.CallType.NORMAL)
         case src.EShift(e):
+            SHIFT_RESET_USED = True
             e_out = convert_generator_fn_expr(e, param_map)
-            # return tgt.EShift(e_out)
             return tgt.ECall(tgt.EVar(Id("___shift___")), ilist(e_out), tgt.CallType.NORMAL)
 
 def convert_generator_fn_lhs(lhs: src.Lhs, param_map: dict[Id, int]) -> tgt.Lhs:
@@ -238,17 +250,9 @@ fn_gen_step: tgt.DFun = tgt.DFun(
     )
 )
 
-generator_functions: IList[tgt.Decl] = ilist(
-    fn_make_gen,
-    fn_make_gen_trampoline,
-    fn_step,
-    fn_gen_step_trampoline,
-    fn_gen_step
-)
-
 fn_callcc = tgt.DFun(
-    Id("___callcc___"), 
-    ilist(Id("func")), 
+    Id("___callcc___"),
+    ilist(Id("func")),
     ilist(
         tgt.SAssign(tgt.LId(Id("cont")), tgt.ECaptureCont()),
         tgt.SAssign(tgt.LId(Id("res")), tgt.ECall(tgt.EVar(Id("func")), ilist(tgt.EVar(Id("cont"))), tgt.CallType.NORMAL)),
@@ -256,52 +260,40 @@ fn_callcc = tgt.DFun(
     )
 )
 
+generator_functions: IList[tgt.Decl] = ilist(
+    fn_make_gen,
+    fn_make_gen_trampoline,
+    fn_step,
+    fn_gen_step_trampoline,
+    fn_gen_step,
+    fn_callcc
+)
+
 fn_reset = tgt.DFun(
     Id("___reset___"),
     ilist(Id("func"), Id("arg")),
-    ilist(
-        tgt.SExpr(tgt.EPushDelim()),
-        tgt.SAssign(tgt.LId(Id("res")), tgt.ECall(tgt.EVar(Id("func")), ilist(), tgt.CallType.NORMAL)),
-        tgt.SExpr(tgt.EPopDelim()),
-        tgt.SReturn(tgt.EVar(Id("res")))
-    )
+    ilist()
 )
 
 fn_shift = tgt.DFun(
     Id("___shift___"),
     ilist(Id("func"), Id("frame_size")),
-    ilist(
-        # tgt.SAssign(tgt.LId(Id("cont")), tgt.ECaptureCont()),
-        # tgt.SAssign(tgt.LId(Id("res")), tgt.ECall(tgt.EVar(Id("func")), ilist(tgt.EVar(Id("cont"))), tgt.CallType.NORMAL)),
-        # tgt.SReturn(tgt.EVar(Id("res")))
-        # tgt.SExpr(tgt.ECall(tgt.EVar(Id("___shift_handler_trampoline___")), ilist(tgt.EVar(Id("func"))), tgt.CallType.NORMAL))
-        # tgt.SReturn(tgt.EConst(0))
-    )
+    ilist()
 )
 
 fn_shift_handler_trampoline = tgt.DFun(
     Id("___shift_handler_trampoline___"),
     ilist(Id("func"), Id("cont")),
-    ilist(
-        tgt.SAssign(tgt.LId(Id("res")), tgt.ECall(tgt.EVar(Id("func")), ilist(tgt.EVar(Id("cont"))), tgt.CallType.NORMAL)),
-        tgt.SExpr(tgt.EPopDelim()),
-        tgt.SReturn(tgt.EVar(Id("res")))
-    #     tgt.SPrint(tgt.EVar(Id("func"))),
-    #     tgt.SPrint(tgt.EVar(Id("cont"))),
-    #     tgt.SReturn(tgt.EConst(30))
-    )
+    ilist()
 )
 
 fn_invoke_delimited_cont = tgt.DFun(
     Id("___invoke_delimited_cont___"),
     ilist(Id("cont"), Id("arg")),
-    ilist(
-        # tgt.SReturn(tgt.EVar(Id("arg")))
-    )
+    ilist()
 )
 
-continuation_functions: IList[tgt.Decl] = ilist(
-    fn_callcc,
+delimited_continuation_functions: IList[tgt.Decl] = ilist(
     fn_reset,
     fn_shift,
     fn_shift_handler_trampoline,

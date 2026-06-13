@@ -32,5 +32,5 @@ print(m(n(9)))
 print(n(9))
 i = 0
 while i < 500:
-    print(n(0))
+    print(n(i))
     i = i + 1
