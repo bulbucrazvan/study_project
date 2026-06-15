@@ -3,7 +3,7 @@ from util.immutable_list import IList
 from identifier import Id
 # Type Syntax
 
-type Type = TBool | TInt | TNone | TTuple | TCallable | TClass | TCont | TGenerator | TDelimCont
+type Type = TBool | TInt | TNone | TTuple | TCallable | TClass | TCont | TGenerator | TDelimCont | TNever
 
 @dataclass(frozen=True)
 class TBool:
@@ -15,6 +15,10 @@ class TInt:
 
 @dataclass
 class TNone:
+    pass
+
+@dataclass
+class TNever:
     pass
 
 @dataclass
@@ -60,6 +64,8 @@ def pretty_type(t: Type) -> str:
             return "int"
         case TNone():
             return "None"
+        case TNever():
+            return "Never"
         case TCont(in_ty):
             return f"Cont[{pretty_type(in_ty)}]"
         case TDelimCont(in_ty):

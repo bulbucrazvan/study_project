@@ -91,7 +91,7 @@ int64_t* rt_invoke_cont(int64_t* cont, uint64_t arg);
 
 int64_t* rt_create_stack_trampoline(int64_t* current_sp, int64_t* stored_sp);
 
-int64_t* rt_capture_delimited_cont(int64_t* shift_fp, int64_t* shift_ra);
+int64_t* rt_capture_delimited_cont(int64_t* shift_fp, int64_t* shift_sp, int64_t* shift_ra);
 
 int64_t* rt_invoke_delimited_cont(int64_t* cont, int64_t* cur_sp);
 
@@ -414,7 +414,7 @@ int64_t* rt_invoke_cont(int64_t* cont, uint64_t arg) {
   return cont;
 }
 
-int64_t* rt_capture_delimited_cont(int64_t* shift_fp, int64_t* shift_ra) {
+int64_t* rt_capture_delimited_cont(int64_t* shift_fp, int64_t* shift_sp, int64_t* shift_ra) {
   printf_if_debug_info("RT_CAPTURE_DELIM START\n");
   int64_t *reset_delim = rt_reset_context->cur_boundary_sp;
   uint64_t stack_size = reset_delim - shift_fp;
@@ -433,7 +433,7 @@ int64_t* rt_capture_delimited_cont(int64_t* shift_fp, int64_t* shift_ra) {
   uint64_t req_words = num_elements + 1;
 
   if (gc_free_ptr + req_words >= gc_fromspace_end) {
-    gc_collect(shift_fp, req_words);
+    gc_collect(shift_sp, req_words);
   }
 
   int64_t *cur_p = gc_free_ptr;

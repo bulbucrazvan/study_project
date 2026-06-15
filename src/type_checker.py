@@ -289,8 +289,6 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> Type:
                 case t:
                     raise TypeError(f"Invoking shift with invalid argument {t}")
 
-
-
 # check expression against given type
 def check_expr(ctx: TCtx, e: Expr, ty: Type, gen_types: tuple[Type, Type]) -> None:
     match e:
@@ -313,6 +311,8 @@ def check_expr(ctx: TCtx, e: Expr, ty: Type, gen_types: tuple[Type, Type]) -> No
 
 def check_type_equal(thave: Type, texpect: Type, es: Expr | Stmt) -> None:
     if thave != texpect:
+        # if (isinstance(thave, TInt) and isinstance(texpect, TDelimCont)) or (isinstance(thave, TDelimCont) and isinstance(texpect, TInt)):
+        #     return
         raise TypeError(f"I got {repr(thave)} but I expected {repr(texpect)} in {repr(es)}.")
 
 def check_ctx_equal(ctx1: TCtx, ctx2: TCtx, es: Expr | Stmt) -> None:

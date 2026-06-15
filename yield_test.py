@@ -29,8 +29,8 @@ def gen_step(state: tuple[Cont[int], Cont[int], int], gen_cont_k: Cont[int], v_o
     return 0
 
 def make_gen(fn: Callable[[Callable[[int], int], tuple[tuple[int, int]]], int], params: tuple[tuple[int, int]]) -> Callable[[int], int]:
-    gen_cont = callcc(id_cont)
-    caller_cont = callcc(id_cont)
+    gen_cont = 0
+    caller_cont = 0
     gen_state = 0
     state: tuple[Cont[int], Cont[int], int] = (gen_cont, caller_cont, gen_state)
     # f: Callable[[Cont[int]], int] = lambda caller_cont_k: step(state, caller_cont_k, fn)

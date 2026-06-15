@@ -26,7 +26,7 @@ def add_generators(p: src.Program) -> tuple[tgt.Program, IList[Id]]:
     if len(generators) > 0:
         out += generator_functions
     elif CALLCC_USED:
-        out += fn_callcc
+        out += ilist(fn_callcc)
 
     if SHIFT_RESET_USED:
         out += delimited_continuation_functions
@@ -271,13 +271,13 @@ generator_functions: IList[tgt.Decl] = ilist(
 
 fn_reset = tgt.DFun(
     Id("___reset___"),
-    ilist(Id("func"), Id("arg")),
+    ilist(Id("func")),
     ilist()
 )
 
 fn_shift = tgt.DFun(
     Id("___shift___"),
-    ilist(Id("func"), Id("frame_size")),
+    ilist(Id("func")),
     ilist()
 )
 

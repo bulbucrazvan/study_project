@@ -120,8 +120,9 @@ def adjust_shift(f: ast.Function, reg_allocs):
         ast.Store(a1, ast.Offset(fp, -24)),
         # a0 - sp of shift caller(shift's fp) -- lower continuation delimiter 
         ast.RInstr("add", a0, zero, fp),
+        ast.RInstr("add", a1, zero, sp),
         # ra of shift - resume location into shift's caller
-        ast.RInstr("add", a1, zero, ra),
+        ast.RInstr("add", a2, zero, ra),
         ast.Call(Label("rt_capture_delimited_cont")))
     main_body += store_callee_saved + ilist(
         # set up frame for shift_handler_trampoline

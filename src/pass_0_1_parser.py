@@ -144,6 +144,8 @@ def map_type_node(node: ast.AST) -> Type:
             return TBool()
         case ast.Name("None", _) | None:
             return TNone()
+        case ast.Name("Never", _):
+            return TNever()
         # I don't think the above case ever executes, None is treated as a Const in python's AST
         case ast.Constant(None):
             return TNone()
