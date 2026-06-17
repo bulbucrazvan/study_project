@@ -6,13 +6,12 @@ def optimize(p: src.Program) -> tgt.Program:
     return IList([optimize_fun(f) for f in p])
 
 def optimize_fun(f: src.Function) -> tgt.Function:
-    if f.entry_label == "___invoke_delimited_cont___":
-        return f
+    end_block = f.body[f.end_label]
     return tgt.Function(
         f.entry_label,
         f.start_label,
         f.end_label,
-        optimize_blocks(f.body, f.entry_label)
+        optimize_blocks(f.body, f.entry_label) | {f.end_label: end_block}
     )
 
 def optimize_blocks(blocks: src.Blocks, entry_label: src.Label) -> tgt.Blocks:

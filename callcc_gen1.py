@@ -1,31 +1,31 @@
-def g(a: int, b: int) -> Generator[int, int]:
+def gen_a(a: int, b: int) -> Generator[int, int]:
     c = yield 5
     a = 59 + b + c
     r = yield (a + 2)
     return r
 
-def p(a: int, b: bool) -> Generator[int, int]:
+def gen_b(a: int, b: bool) -> Generator[int, int]:
+    gen_inner = gen_c()
     if b:
         i = 0
         while True:
             k = yield i
             print(k)
-            i = i + a
+            i = i + a + gen_inner(0)
     else:
         r = yield -1
         return 20
     return 5
 
-def tst(a: int) -> Generator[int, int]:
+def gen_c() -> Generator[int, int]:
     i = 0
-    while i < 1000:
+    while True:
         yield i
-        i = i + a
+        i = i + 1
     return 0
 
-m = g(8, 21)
-n = p(5, True)
-# n = tst(5)
+m = gen_a(8, 21)
+n = gen_b(5, True)
 print(m(n(10)))
 print(m(5))
 print(m(n(9)))

@@ -225,7 +225,7 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> Type:
                         raise TypeError(f"Calling function with wrong number of arguments {e}.")
                     for (e, ty) in zip(es, arg_tys):
                         check_expr(ctx, e, ty, gen_types)
-                    return res_ty if gen_types is None else TCallable(IList([gen_types[0]]), gen_types[1])
+                    return res_ty
                 case TCont(in_ty) | TDelimCont(in_ty):
                     if len(es) != 1:
                         raise TypeError(f"Calling continuation with wrong number of arguments {e}.")
@@ -238,7 +238,6 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> Type:
                     check_expr(ctx, es[0], in_ty, gen_types)
                     return out_ty
                 case t:
-                    print(e)
                     raise TypeError(f"Calling non-function type {t}.")
         case ELambda():
             raise TypeError(f"Cannot synthesize type of {pretty_expr(e)}")
@@ -264,7 +263,7 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> Type:
             fty = type_check_expr(ctx, f, gen_types)
             match fty:
                 case TCallable([TCont(in_ty)], res_ty):
-                    #check_type_equal(in_ty, res_ty, e)
+                    check_type_equal(in_ty, res_ty, e)
                     return res_ty
                 case t:
                     raise TypeError(f"Calling non-function type {t}.")
@@ -310,10 +309,20 @@ def check_expr(ctx: TCtx, e: Expr, ty: Type, gen_types: tuple[Type, Type]) -> No
 # Type Equality
 
 def check_type_equal(thave: Type, texpect: Type, es: Expr | Stmt) -> None:
-    if thave != texpect:
-        # if (isinstance(thave, TInt) and isinstance(texpect, TDelimCont)) or (isinstance(thave, TDelimCont) and isinstance(texpect, TInt)):
-        #     return
-        raise TypeError(f"I got {repr(thave)} but I expected {repr(texpect)} in {repr(es)}.")
+    match (thave, texpect):
+        case (TTuple(tshave), TTuple(tsexpect)) if len(tshave) == len(tsexpect):
+            for thave_i, texpect_i in zip(tshave, tsexpect):
+                check_type_equal(thave_i, texpect_i, es)
+        case _:
+            if thave != texpect:
+                if (isinstance(thave, TInt) and isinstance(texpect, (TDelimCont, TCont))) or (isinstance(thave, (TDelimCont, TCont)) and isinstance(texpect, TInt)):
+                    return
+                raise TypeError(f"I got {repr(thave)} but I expected {repr(texpect)} in {repr(es)}.")
+
+    # if thave != texpect:
+    #     # if (isinstance(thave, TInt) and isinstance(texpect, TDelimCont)) or (isinstance(thave, TDelimCont) and isinstance(texpect, TInt)):
+    #     #     return
+    #     raise TypeError(f"I got {repr(thave)} but I expected {repr(texpect)} in {repr(es)}.")
 
 def check_ctx_equal(ctx1: TCtx, ctx2: TCtx, es: Expr | Stmt) -> None:
     # return

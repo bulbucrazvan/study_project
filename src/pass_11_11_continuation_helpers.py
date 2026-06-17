@@ -285,7 +285,6 @@ def adjust_invoke_cont(f: ast.Function, reg_allocs):
 
 def adjust_callcc(f: ast.Function):
     f.body[Label("___callcc___invoke_cont_cleanup___")] = ilist(
-        # tgt.Label("___invoke_cont_cleanup___"), 
         ast.Load(Register("sp"), ast.Offset(Register("a0"), 8)),
         ast.Load(Register("fp"), ast.Offset(Register("a0"), 16)),
         ast.Load(Register("a0"), ast.Offset(Register("a0"), 24)),
