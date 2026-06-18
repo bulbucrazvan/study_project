@@ -1,9 +1,9 @@
 def tst() -> int:
     x = 10
-    f: Callable[[DCont[int]], int] = lambda k: tst2(k)
-    y = shift(f)
+    # f: Callable[[DCont[int]], int] = tst2
+    y = shift(tst2)
     x = x + y + 5
-    y = shift(f)
+    y = shift(tst2)
     x = x + y + 10
     return x
 

@@ -130,6 +130,10 @@ def shrink_expr(e: src.Expr, generators: IList[Id]) -> tgt.Expr:
             return tgt.ECall(tgt.EVar(Id("_yield_")), ilist(e_out))
         case src.ECaptureCont():
             return tgt.ECaptureCont()
+        case src.EInvokeCont(cont, arg):
+            cont_out = shrink_expr(cont, generators)
+            arg_out = shrink_expr(arg, generators)
+            return tgt.EInvokeCont(cont_out, arg_out)
 
 def shrink_lhs(lhs: src.Lhs, generators: IList[Id]) -> tgt.Lhs:
     match lhs:

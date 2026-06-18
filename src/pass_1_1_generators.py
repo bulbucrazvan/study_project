@@ -181,7 +181,7 @@ fn_step: tgt.DFun = tgt.DFun(
                 tgt.SExpr(tgt.ECall(
                     tgt.ETupleAccess(tgt.EVar(Id("state")), 0),
                     ilist(tgt.EVar(Id("v_in"))),
-                    tgt.CallType.CONTINUATION
+                    tgt.CallType.NORMAL #tgt.CallType.CONTINUATION
                 ))
             ),
             ilist(
@@ -207,7 +207,7 @@ fn_step: tgt.DFun = tgt.DFun(
                         tgt.SExpr(tgt.ECall(
                             tgt.ETupleAccess(tgt.EVar(Id("state")), 1),
                             ilist(tgt.EVar(Id("res"))),
-                            tgt.CallType.CONTINUATION
+                            tgt.CallType.NORMAL#tgt.CallType.CONTINUATION
                         ))
                         ),
                     ilist(
@@ -244,7 +244,7 @@ fn_gen_step: tgt.DFun = tgt.DFun(
             tgt.ECall(
                 tgt.ETupleAccess(tgt.EVar(Id("state")), 1),
                 ilist(tgt.EVar(Id("v_out"))),
-                tgt.CallType.CONTINUATION
+                tgt.CallType.NORMAL#tgt.CallType.CONTINUATION
             )),
         tgt.SReturn(tgt.EConst(0))
     )
@@ -255,7 +255,8 @@ fn_callcc = tgt.DFun(
     ilist(Id("func")),
     ilist(
         tgt.SAssign(tgt.LId(Id("cont")), tgt.ECaptureCont()),
-        tgt.SAssign(tgt.LId(Id("res")), tgt.ECall(tgt.EVar(Id("func")), ilist(tgt.EVar(Id("cont"))), tgt.CallType.NORMAL)),
+        tgt.SAssign(tgt.LId(Id("dispatch")), tgt.ELambda(ilist(Id("x")), tgt.EInvokeCont(tgt.EVar(Id("cont")), tgt.EVar(Id("x"))))),
+        tgt.SAssign(tgt.LId(Id("res")), tgt.ECall(tgt.EVar(Id("func")), ilist(tgt.EVar(Id("dispatch"))), tgt.CallType.NORMAL)),
         tgt.SReturn(tgt.EVar(Id("res")))
     )
 )

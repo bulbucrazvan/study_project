@@ -93,7 +93,7 @@ int64_t* rt_create_stack_trampoline(int64_t* current_sp, int64_t* stored_sp);
 
 int64_t* rt_capture_delimited_cont(int64_t* shift_fp, int64_t* shift_sp, int64_t* shift_ra);
 
-int64_t* rt_invoke_delimited_cont(int64_t* cont, int64_t* cur_sp);
+// int64_t* rt_invoke_delimited_cont(int64_t* cont, int64_t* cur_sp);
 
 void rt_push_reset_delimiter(int64_t* reset_fp, int64_t* reset_sp, int64_t* ra);
 
@@ -379,7 +379,7 @@ int64_t* rt_capture_cont(int64_t* sp, int64_t* fp) {
     printf_if_debug("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
   }
 
-  printf_if_debug_info("RT_CAPTURE END %lu %lu\n", (uint64_t)cur_p, (uint64_t)cur_p[0]);
+  printf_if_debug_info("RT_CAPTURE END %lu %lu\n", (uint64_t)cur_p, (uint64_t)cur_p[1]);
   return gc_add_ptr_tag(cur_p);
 };
 
@@ -388,7 +388,7 @@ int64_t* rt_create_stack_trampoline(int64_t* current_sp, int64_t* cont) {
   int64_t* cont_t = gc_remove_ptr_tag(cont);
   int64_t* stored_sp = (int64_t*)cont_t[1]; 
   int64_t* low_sp = current_sp < stored_sp ? current_sp : stored_sp;
-  printf_if_debug_info("CREATE_STACK_TRAMPOLINE: %lu : %lu\n", (uint64_t)stored_sp, (uint64_t)current_sp);
+  printf_if_debug_info("CREATE_STACK_TRAMPOLINE: %lu %lu\n", (uint64_t)stored_sp, (uint64_t)current_sp);
   return low_sp;
 }
 
@@ -471,8 +471,58 @@ int64_t* rt_capture_delimited_cont(int64_t* shift_fp, int64_t* shift_sp, int64_t
   }
   
   printf_if_debug("CAPTURE DELIM: %lu %lu %lu %lu %lu %lu\n", (uint64_t) reset_delim, (uint64_t)shift_fp, (uint64_t)shift_ra, stack_size, (uint64_t)cur_p, cur_p[1]);
-  printf_if_debug_info("RT_CAPTURE_DELIM END: %ld, %ld, %ld, %ld\n", cur_p[0], cur_p[1], cur_p[2], cur_p[3]);
+  printf_if_debug_info("RT_CAPTURE_DELIM END: %ld, %ld, %ld, %ld, %ld\n", cur_p, cur_p[0], cur_p[1], cur_p[2], cur_p[3]);
   return gc_add_ptr_tag(cur_p);
+}
+
+int64_t* rt_invoke_delimited_cont(int64_t* resume_loc, int64_t* cont, uint64_t arg, int64_t* sp, int64_t* fp, int64_t* c_fp, int64_t* c_fpfp) {
+  // push new delimiter
+  rt_push_reset_delimiter(fp, sp, resume_loc);
+
+  printf_if_debug_info("INVOKE_DELIM_CONT START\n");
+  printf_if_debug("%lu %lu %lu %lu %lu %lu %lu\n", (uint64_t)resume_loc, (uint64_t)cont, arg, (uint64_t)sp, (uint64_t)fp, (uint64_t)c_fp, (uint64_t)c_fpfp);
+  printf_if_debug("%lu %lu %lu\n", cont[1], cont[2], cont[3] << 2);
+  
+  // restore stack
+  uint64_t stack_size = cont[3] >> 1;
+  int64_t* stack_bottom = c_fp;
+  int64_t* from_addr = cont + DELIM_CONT_SIZE + 1 + NR_CALLEE_SAVED;
+  memcpy(stack_bottom, from_addr, stack_size << 3);
+
+  printf_if_debug("STACK RESTORED\n");
+  // restore frame pointers
+  uint64_t nr_frames = cont[1] >> 1;
+  from_addr += stack_size;
+  int64_t* cur_sp = c_fp;
+  uint64_t i = 0;
+  while (i < nr_frames - 1) {
+    uint64_t cur_frame_size = *(from_addr + nr_frames - i - 1);
+    cur_sp += (cur_frame_size >> 3);
+    int64_t* cur_fp = cur_sp + (*(from_addr + nr_frames - i - 2) >> 3);
+    *(cur_sp - 2) = (uint64_t)cur_fp;
+    i++;
+  }
+  uint64_t first_frame_size = (*from_addr) >> 3;
+  cur_sp += first_frame_size;
+  *(cur_sp - 2) = (uint64_t)fp;
+  *(cur_sp - 1) = (uint64_t)resume_loc;
+
+
+  uint64_t num_elements = 4;
+  uint64_t req_words =  num_elements + 1;
+  if (gc_free_ptr + req_words >= gc_fromspace_end) {
+    gc_collect(c_fp, req_words);
+  }
+
+  int64_t* cur_p = gc_free_ptr;
+  gc_free_ptr += req_words;
+  cur_p[0] = num_elements << 1;
+  cur_p[1] = (uint64_t)c_fp;
+  cur_p[2] = (uint64_t)c_fpfp;
+  cur_p[3] = cont[2];
+  cur_p[4] = arg;
+  printf_if_debug_info("INVOKE_DELIM_CONT END\n");
+  return cur_p;
 }
 
 void rt_push_reset_delimiter(int64_t* reset_fp, int64_t* reset_sp, int64_t* ra) {

@@ -227,12 +227,6 @@ def pretty_expr(e: Expr) -> str:
             return "capture_cont()"
         case EInvokeCont(cont, arg):
             return f"{pretty_expr(cont)}({pretty_expr(arg)})[CONT]"
-        case EPopDelim():
-            return "pop_delim()"
-        case EPushDelim():
-            return "push_delim()"
-        case EFrameSize():
-            return "FRAME_SIZE"
 
 def pretty_lhs(lhs: Lhs) -> str:
     match lhs:

@@ -230,7 +230,7 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> Type:
                     if len(es) != 1:
                         raise TypeError(f"Calling continuation with wrong number of arguments {e}.")
                     check_expr(ctx, es[0], in_ty, gen_types)
-                    e.call_type = CallType.CONTINUATION if isinstance(fty, TCont) else CallType.DELIMITED_CONTINUATION
+                    # e.call_type = CallType.CONTINUATION if isinstance(fty, TCont) else CallType.DELIMITED_CONTINUATION
                     return in_ty
                 case TGenerator(in_ty, out_ty):
                     if len(es) != 1:
@@ -265,6 +265,8 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> Type:
                 case TCallable([TCont(in_ty)], res_ty):
                     check_type_equal(in_ty, res_ty, e)
                     return res_ty
+                case TCallable([TCallable([in_ty], _)], ret_ty):
+                    return ret_ty
                 case t:
                     raise TypeError(f"Calling non-function type {t}.")
         case EYield(e):

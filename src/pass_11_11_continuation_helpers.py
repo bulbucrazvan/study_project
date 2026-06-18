@@ -290,3 +290,90 @@ def adjust_callcc(f: ast.Function):
         ast.Load(Register("a0"), ast.Offset(Register("a0"), 24)),
         ast.Jump(Label("___callcc____conclusion"))
     )
+
+def adjust_invoke_cont_runtime(f: ast.Function, reg_allocs):
+    main_body = f.body[f.start_label]
+
+    load_callee_saved = ilist(
+        ast.RInstr("addi", t0, a1, CONT_FIXED_SIZE),
+        ast.Load(s1, ast.Offset(t0, 0)),
+        ast.RInstr("addi", t0, t0, 8),
+        ast.Load(s2, ast.Offset(t0, 0)),
+        ast.RInstr("addi", t0, t0, 8),
+        ast.Load(s3, ast.Offset(t0, 0)),
+        ast.RInstr("addi", t0, t0, 8),
+        ast.Load(s4, ast.Offset(t0, 0)),
+        ast.RInstr("addi", t0, t0, 8),
+        ast.Load(s5, ast.Offset(t0, 0)),
+        ast.RInstr("addi", t0, t0, 8),
+        ast.Load(s6, ast.Offset(t0, 0)),
+        ast.RInstr("addi", t0, t0, 8),
+        ast.Load(s7, ast.Offset(t0, 0)),
+        ast.RInstr("addi", t0, t0, 8),
+        ast.Load(s8, ast.Offset(t0, 0)),
+        ast.RInstr("addi", t0, t0, 8),
+        ast.Load(s9, ast.Offset(t0, 0)),
+        ast.RInstr("addi", t0, t0, 8),
+        ast.Load(s10, ast.Offset(t0, 0)),
+        ast.RInstr("addi", t0, t0, 8),
+        ast.Load(s11, ast.Offset(t0, 0)),
+    )
+
+    main_body = ilist(
+        # a0 - resume location
+        ast.LoadAddress(a0, Label("___invoke_delimited_cont___resume")),
+        # a1 - continuation object (passed to this function call), we remove gc tac
+        ast.IInstr2("addi", a1, a1, -1),
+        # a2 - invocation argument (passed to this function call)
+        # a3 - current sp
+        ast.RInstr("add", a3, zero, sp),
+        # a4 - current fp
+        ast.RInstr("add", a4, zero, fp),
+    )
+    main_body += load_callee_saved + ilist(
+        # t0 - stored stack size
+        ast.RInstr("addi", t0, a1, 24),
+        ast.Load(t0, ast.Offset(t0, 0)),
+        # stack size is stored in words and gc-tagged; shift left by 2 to convert to bytes
+        ast.IInstr2("slli", t0, t0, 2),  
+        # decrement sp by stack size to create trampoline for C frame
+        ast.RInstr("sub", sp, sp, t0),
+        # we need to get frame size of bottom-most stored frame now to calculate correct fp
+        # first extract number of frames and get correct representation of it in words
+        ast.RInstr("addi", t2, a1, 8),
+        ast.Load(t2, ast.Offset(t2, 0)),
+        ast.IInstr2("slli", t2, t2, 2),
+        # get to the location of the stored frame sizes in the continuation object
+        ast.RInstr("addi", t1, a1, CONT_FIXED_SIZE + (NR_CALLEE_SAVED * 8) - 8),
+        ast.RInstr("add", t1, t0, t1),
+        ast.RInstr("add", t1, t2, t1),
+        ast.Load(t1, ast.Offset(t1, 0)),
+        # t1 now contains the frame size of bottom-most frame, stored in words. adjust fp
+        ast.RInstr("add", fp, t1, sp),
+        # a5 - sp of bottom-most restored stack frame
+        ast.RInstr("add", a5, zero, sp),
+        ast.RInstr("add", a6, zero, fp),
+        # call C runtime function
+        ast.Call(Label("rt_invoke_delimited_cont")),
+        ast.IInstr2("addi", a0, a0, 8),
+        ast.Load(sp, ast.Offset(a0, 0)),
+        ast.IInstr2("addi", a0, a0, 8),
+        ast.Load(fp, ast.Offset(a0, 0)),
+        ast.IInstr2("addi", a0, a0, 8),
+        ast.Load(t0, ast.Offset(a0, 0)),
+        ast.IInstr2("addi", a0, a0, 8),
+        ast.Load(a0, ast.Offset(a0, 0)),
+        ast.JumpIndirect(t0, 0)
+    )
+
+    resume_body = ilist(
+        ast.Store(a0, ast.Offset(fp, -24)),
+        ast.Call(Label("rt_pop_reset_delimiter")),
+        ast.Load(a0, ast.Offset(fp, -24)),
+        ast.Jump(f.end_label)
+    )
+
+    f.body[f.start_label] = main_body
+    f.body[Label("___invoke_delimited_cont___resume")] = resume_body
+    reg_allocs[f.entry_label].offset_sp = 32
+
