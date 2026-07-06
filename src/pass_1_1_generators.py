@@ -115,10 +115,10 @@ def convert_generator_fn_expr(e: src.Expr, param_map: dict[Id, int]) -> tgt.Expr
         case src.EYield(e):
             e_out = convert_generator_fn_expr(e, param_map)
             return tgt.EYield(e_out)
-        case src.EReset(e):
+        case src.EReset(f):
             SHIFT_RESET_USED = True
-            e_out = convert_generator_fn_expr(e, param_map)
-            return tgt.ECall(tgt.EVar(Id("___reset___")), ilist(e_out), tgt.CallType.NORMAL)
+            f_out = convert_generator_fn_expr(f, param_map)
+            return tgt.ECall(tgt.EVar(Id("___reset___")), ilist(f_out), tgt.CallType.NORMAL)
         case src.EShift(e):
             SHIFT_RESET_USED = True
             e_out = convert_generator_fn_expr(e, param_map)
@@ -273,7 +273,10 @@ generator_functions: IList[tgt.Decl] = ilist(
 fn_reset = tgt.DFun(
     Id("___reset___"),
     ilist(Id("func")),
-    ilist()
+    ilist(
+        tgt.SAssign(tgt.LId(Id("res")), tgt.ECall(tgt.EVar(Id("func")), ilist(), tgt.CallType.NORMAL)),
+        tgt.SReturn(tgt.EVar(Id("res")))
+    )
 )
 
 fn_shift = tgt.DFun(
@@ -285,7 +288,11 @@ fn_shift = tgt.DFun(
 fn_shift_handler_trampoline = tgt.DFun(
     Id("___shift_handler_trampoline___"),
     ilist(Id("func"), Id("cont")),
-    ilist()
+    ilist(
+        tgt.SAssign(tgt.LId(Id("dispatch")), tgt.ELambda(ilist(Id("x")), tgt.ECall(tgt.EVar(Id("cont")), ilist(tgt.EVar(Id("x"))), tgt.CallType.DELIMITED_CONTINUATION))),
+        tgt.SAssign(tgt.LId(Id("res")), tgt.ECall(tgt.EVar(Id("func")), ilist(tgt.EVar(Id("dispatch"))), tgt.CallType.NORMAL)),
+        tgt.SReturn(tgt.EVar(Id("res")))
+    )
 )
 
 fn_invoke_delimited_cont = tgt.DFun(

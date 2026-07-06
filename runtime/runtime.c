@@ -469,7 +469,7 @@ int64_t* rt_capture_delimited_cont(int64_t* shift_fp, int64_t* shift_sp, int64_t
   for (int64_t* curr = cur_p + 4 + stack_size + NR_CALLEE_SAVED; curr < cur_p + 4 + stack_size + nr_frames + NR_CALLEE_SAVED; curr += 1) {
     printf_if_debug("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
   }
-  
+
   printf_if_debug("CAPTURE DELIM: %lu %lu %lu %lu %lu %lu\n", (uint64_t) reset_delim, (uint64_t)shift_fp, (uint64_t)shift_ra, stack_size, (uint64_t)cur_p, cur_p[1]);
   printf_if_debug_info("RT_CAPTURE_DELIM END: %ld, %ld, %ld, %ld, %ld\n", cur_p, cur_p[0], cur_p[1], cur_p[2], cur_p[3]);
   return gc_add_ptr_tag(cur_p);
@@ -481,13 +481,24 @@ int64_t* rt_invoke_delimited_cont(int64_t* resume_loc, int64_t* cont, uint64_t a
 
   printf_if_debug_info("INVOKE_DELIM_CONT START\n");
   printf_if_debug("%lu %lu %lu %lu %lu %lu %lu\n", (uint64_t)resume_loc, (uint64_t)cont, arg, (uint64_t)sp, (uint64_t)fp, (uint64_t)c_fp, (uint64_t)c_fpfp);
-  printf_if_debug("%lu %lu %lu\n", cont[1], cont[2], cont[3] << 2);
+  printf_if_debug_info("%lu %lu %lu %lu\n", cont[1], cont[2], cont[3] << 2, arg);
+
   
   // restore stack
   uint64_t stack_size = cont[3] >> 1;
   int64_t* stack_bottom = c_fp;
   int64_t* from_addr = cont + DELIM_CONT_SIZE + 1 + NR_CALLEE_SAVED;
   memcpy(stack_bottom, from_addr, stack_size << 3);
+
+  printf_if_debug("COPIED STACK:\n");
+  for (int64_t* curr = from_addr; curr < from_addr + stack_size; curr++) {
+    printf_if_debug("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
+  }
+
+  printf_if_debug("RESTORED STACK:\n");
+  for (int64_t* curr = c_fp; curr < c_fp + stack_size; curr++) {
+    printf_if_debug("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
+  }
 
   printf_if_debug("STACK RESTORED\n");
   // restore frame pointers
@@ -548,6 +559,28 @@ void rt_print_stack(int64_t* sp) {
     printf("[%" PRId64 "]: %" PRId64 "\n", cur_p, *cur_p);
   }
   printf("CURRENT STACK END\n");
+}
+
+int64_t* rt_print_delimited_continuation(int64_t* cont) {
+  int64_t* cont_copy = cont;
+  cont = (uint64_t)cont & 1 ? gc_remove_ptr_tag(cont) : cont; 
+  printf_if_debug("PRINT DELIMITED CONTINUATION\n");
+  printf_if_debug("%lu %lu %lu %lu %lu\n", (uint64_t) cont, cont[0] >> 1, cont[1] >> 1, cont[2], cont[3] >> 1);
+  for (int i = 1; i <= NR_CALLEE_SAVED; i++) {
+    printf_if_debug("s%i: %lu\n", i, cont[3 + i]);
+  }
+  uint64_t stack_size = cont[3] >> 1;
+  printf_if_debug("Copied stack: \n");
+  for (int64_t* curr = cont + 4 + NR_CALLEE_SAVED; curr < cont + 4 + stack_size + NR_CALLEE_SAVED; curr += 1) {
+    printf_if_debug("[%" PRId64 "]: %" PRId64 "\n", curr, *curr);
+  }
+  uint64_t nr_frames = cont[1] >> 1;
+  printf_if_debug("Copied frames:\n");
+  for (int64_t* curr = cont + 4 + stack_size + NR_CALLEE_SAVED; curr < cont + 4 + stack_size + NR_CALLEE_SAVED + nr_frames; curr++) {
+    printf_if_debug("[%lu]: %lu\n", (uint64_t)curr, (uint64_t)*curr);
+  }
+  printf_if_debug("PRINT DELIMITED CONTINUATION END\n");
+  return cont_copy;
 }
 
 // Tests ///////////////////////////////////////////////////////////////////////
