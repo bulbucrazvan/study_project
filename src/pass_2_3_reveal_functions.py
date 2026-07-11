@@ -81,6 +81,12 @@ def reveal_expr(funs: set[Id], e: src.Expr) -> tgt.Expr:
             return tgt.ETupleLen(reveal_expr(funs, e))
         case src.ETuple(es):
             return tgt.ETuple(reveal_exprs(funs, es))
+        case src.EList(es):
+            return tgt.EList(reveal_exprs(funs, es))
+        case src.EListAccess(e, i):
+            return tgt.EListAccess(reveal_expr(funs, e), reveal_expr(funs, i))
+        case src.EListAddition(e1, e2):
+            return tgt.EListAddition(reveal_expr(funs, e1), reveal_expr(funs, e2))
         case src.ECall(e_func, e_args):
             return tgt.ECall(reveal_expr(funs, e_func), reveal_exprs(funs, e_args))
         case src.ELambda(params, body):
@@ -104,4 +110,5 @@ def reveal_lhs(funs: set[Id], lhs: src.Lhs) -> tgt.Lhs:
             return tgt.LId(x)
         case src.LSubscript(e, offset):
             e_out = reveal_expr(funs, e)
-            return tgt.LSubscript(e_out, offset)
+            offset_out = reveal_expr(funs, offset)
+            return tgt.LSubscript(e_out, offset_out)

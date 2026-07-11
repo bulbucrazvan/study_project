@@ -1,4 +1,4 @@
-import ast_1_python as src
+import ast_1_1_resolve as src
 import ast_1_2_generators as tgt
 from types_ import *
 from util.immutable_list import *
@@ -99,6 +99,14 @@ def convert_generator_fn_expr(e: src.Expr, param_map: dict[Id, int]) -> tgt.Expr
             return tgt.ETupleAccess(convert_generator_fn_expr(e, param_map), i)
         case src.ETupleLen(e):
             return tgt.ETupleLen(convert_generator_fn_expr(e, param_map))
+        case src.EList(es):
+            return tgt.EList(IList([convert_generator_fn_expr(e, param_map) for e in es]))
+        case src.EListAccess(e, i):
+            return tgt.EListAccess(convert_generator_fn_expr(e, param_map), convert_generator_fn_expr(i, param_map))
+        case src.EListAddition(e1, e2):
+            e1_out = convert_generator_fn_expr(e1, param_map)
+            e2_out = convert_generator_fn_expr(e2, param_map)
+            return tgt.EListAddition(e1_out, e2_out)
         case src.ECall(e_fun, e_args, call_type):
             e_fun_out = convert_generator_fn_expr(e_fun, param_map)
             e_args_out = IList([convert_generator_fn_expr(arg, param_map) for arg in e_args])
@@ -127,10 +135,11 @@ def convert_generator_fn_expr(e: src.Expr, param_map: dict[Id, int]) -> tgt.Expr
 def convert_generator_fn_lhs(lhs: src.Lhs, param_map: dict[Id, int]) -> tgt.Lhs:
     match lhs:
         case src.LId(x):
-            return tgt.LSubscript(tgt.EVar(Id("_params_")), param_map[x]) if x in param_map else tgt.LId(x)
+            return tgt.LSubscript(tgt.EVar(Id("_params_")), tgt.EConst(param_map[x])) if x in param_map else tgt.LId(x)
         case src.LSubscript(e, offset):
             e_out = convert_generator_fn_expr(e, param_map)
-            return tgt.LSubscript(e_out, offset)
+            offset_out = convert_generator_fn_expr(offset, param_map)
+            return tgt.LSubscript(e_out, offset_out)
 
 fn_make_gen: tgt.DFun = tgt.DFun(
     Id("___make_gen___"),
@@ -171,7 +180,7 @@ fn_step: tgt.DFun = tgt.DFun(
     Id("___step___"),
     ilist(Id("state"), Id("caller_cont_k"), Id("fn"), Id("v_in"), Id("params")),
     ilist(
-        tgt.SAssign(tgt.LSubscript(tgt.EVar(Id("state")), 1), tgt.EVar(Id("caller_cont_k"))),
+        tgt.SAssign(tgt.LSubscript(tgt.EVar(Id("state")), tgt.EConst(1)), tgt.EVar(Id("caller_cont_k"))),
         tgt.SIf(
             tgt.EOp2(
                 tgt.ETupleAccess(tgt.EVar(Id("state")), 2),
@@ -191,7 +200,7 @@ fn_step: tgt.DFun = tgt.DFun(
                         "==",
                         tgt.EConst(0)),
                     ilist(
-                        tgt.SAssign(tgt.LSubscript(tgt.EVar(Id("state")), 2), tgt.EConst(1)),
+                        tgt.SAssign(tgt.LSubscript(tgt.EVar(Id("state")), tgt.EConst(2)), tgt.EConst(1)),
                         tgt.SAssign(tgt.LId(Id("f")), tgt.ELambda(
                             ilist(Id("v_out")),
                             tgt.ECall(
@@ -203,7 +212,7 @@ fn_step: tgt.DFun = tgt.DFun(
                             tgt.EVar(Id("fn")),
                             ilist(tgt.EVar(Id("f")), tgt.EVar(Id("params"))),
                             tgt.CallType.NORMAL)),
-                        tgt.SAssign(tgt.LSubscript(tgt.EVar(Id("state")), 2), tgt.EConst(2)),
+                        tgt.SAssign(tgt.LSubscript(tgt.EVar(Id("state")), tgt.EConst(2)), tgt.EConst(2)),
                         tgt.SExpr(tgt.ECall(
                             tgt.ETupleAccess(tgt.EVar(Id("state")), 1),
                             ilist(tgt.EVar(Id("res"))),
@@ -239,7 +248,7 @@ fn_gen_step: tgt.DFun = tgt.DFun(
     Id("___gen_step___"),
     ilist(Id("state"), Id("gen_cont_k"), Id("v_out")),
     ilist(
-        tgt.SAssign(tgt.LSubscript(tgt.EVar(Id("state")), 0), tgt.EVar(Id("gen_cont_k"))),
+        tgt.SAssign(tgt.LSubscript(tgt.EVar(Id("state")), tgt.EConst(0)), tgt.EVar(Id("gen_cont_k"))),
         tgt.SExpr(
             tgt.ECall(
                 tgt.ETupleAccess(tgt.EVar(Id("state")), 1),

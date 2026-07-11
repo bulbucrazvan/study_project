@@ -3,6 +3,7 @@ from sys import exit
 from typing import Any, Optional
 
 import ast_1_python
+import ast_1_1_resolve
 import ast_1_2_generators
 import ast_2_shrunk
 import ast_3_revealed
@@ -16,6 +17,7 @@ import ast_10_mem
 import ast_11_patched
 import ast_12_riscv
 from pass_0_1_parser import parse, ParseError
+from pass_1_1_resolve import resolve
 from pass_1_1_generators import add_generators
 from pass_1_2_shrink import shrink
 from pass_2_2_uniquify import uniquify
@@ -102,6 +104,12 @@ except TypeError as err:
     exit(1)
 if verbose:
     print("Program is well-typed.")
+
+if verbose:
+    print("\n===== RESOLVE =====\n")
+ast = resolve(ast)
+if verbose:
+    print(ast_1_1_resolve.pretty(ast))
 
 if verbose:
     print("\n===== ADDING GENERATORS =====\n")

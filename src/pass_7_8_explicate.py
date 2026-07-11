@@ -43,7 +43,7 @@ def explicate_stmt(out: tgt.Blocks, l: Label, s: src.Stmt) -> Label:
             out[l] += ilist(tgt.SPrint(explicate_atom(e)))
             return l
         case src.SCollect(n):
-            out[l] += ilist(tgt.SCollect(n))
+            out[l] += ilist(tgt.SCollect(explicate_atom(n)))
             return l
         case src.SIf(src.EOp2Comp(a1, op, a2), b1, b2):
             body_label: Label = Label.fresh("body")
@@ -98,13 +98,17 @@ def explicate_stmt(out: tgt.Blocks, l: Label, s: src.Stmt) -> Label:
                         tgt.SReturn(tgt.EVar(x)),
                     )
             return l
+        case src.SExit():
+            out[l] += ilist(tgt.SExit())
+            return l
+        
 
 def explicate_lhs(lhs: src.Lhs) -> tgt.Lhs:
     match lhs:
         case src.LId(x):
             return tgt.LId(x)
         case src.LSubscript(e, i):
-            return tgt.LSubscript(explicate_atom(e), i)
+            return tgt.LSubscript(explicate_atom(e), explicate_atom(i))
 
 def explicate_expr(e: src.Expr) -> tgt.Expr:
     match e:
@@ -126,13 +130,22 @@ def explicate_expr(e: src.Expr) -> tgt.Expr:
         case src.EGlobal(x):
             return tgt.EGlobal(x)
         case src.EAllocate(n):
-            return tgt.EAllocate(n)
+            n_out = explicate_atom(n)
+            return tgt.EAllocate(n_out)
         case src.ETupleLen(e1):
             e1_out = explicate_atom(e1)
             return tgt.ETupleLen(e1_out)
         case src.ETupleAccess(e1, i):
             e1_out = explicate_atom(e1)
             return tgt.ETupleAccess(e1_out, i)
+        case src.EListAccess(e1, i):
+            e1_out = explicate_atom(e1)
+            i_out = explicate_atom(i)
+            return tgt.EListAccess(e1_out, i_out)
+        case src.EListAccess(e1, e2):
+            e1_out = explicate_atom(e1)
+            e2_out = explicate_atom(e2)
+            return tgt.EListAccess(e1_out, e2_out)
         case src.ECall(e_func, e_args):
             e_func_out = explicate_atom(e_func)
             e_args_out = explicate_atoms(e_args)

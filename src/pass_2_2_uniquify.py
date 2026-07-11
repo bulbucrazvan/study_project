@@ -33,11 +33,6 @@ def uniquify_stmt(renaming: dict[Id, Id], s: src.Stmt) -> tgt.Stmt:
             e = uniquify_expr(renaming, e)
             return tgt.SPrint(e)
         case src.SAssign(x, e):
-            # if x in renaming:
-            #     y = renaming[x]
-            # else:
-            #     y = Id.fresh(x.name)
-            #     renaming[x] = y
             x_out = uniquify_lhs(renaming, x)
             e = uniquify_expr(renaming, e)
             return tgt.SAssign(x_out, e)
@@ -80,6 +75,14 @@ def uniquify_expr(renaming: dict[Id, Id], e: src.Expr) -> tgt.Expr:
             return tgt.ETupleLen(uniquify_expr(renaming, e))
         case src.ETuple(es):
             return tgt.ETuple(uniquify_exprs(renaming, es))
+        case src.EList(es):
+            return tgt.EList(uniquify_exprs(renaming, es))
+        case src.EListAccess(e, i):
+            return tgt.EListAccess(uniquify_expr(renaming, e), uniquify_expr(renaming, i))
+        case src.EListAddition(e1, e2):
+            e1_out = uniquify_expr(renaming, e1)
+            e2_out = uniquify_expr(renaming, e2)
+            return tgt.EListAddition(e1_out, e2_out)
         case src.ECall(e_func, e_args):
             return tgt.ECall(uniquify_expr(renaming, e_func), uniquify_exprs(renaming, e_args))
         case src.ELambda(params, body):
@@ -112,4 +115,5 @@ def uniquify_lhs(renaming: dict[Id, Id], lhs: src.Lhs) -> tgt.Lhs:
             return tgt.LId(x_out)
         case src.LSubscript(e, offset):
             e_out = uniquify_expr(renaming, e)
-            return tgt.LSubscript(e_out, offset)
+            offset_out = uniquify_expr(renaming, offset)
+            return tgt.LSubscript(e_out, offset_out)

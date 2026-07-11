@@ -148,10 +148,10 @@ def eval_expr(env: RTEnv, e: Expr) -> Value:
                     continue
         case ETuple(es):
             return VTuple([eval_expr(env, e) for e in es])
-        case ETupleAccess(e, i):
+        case EObjectAccess(e, i):
             match eval_expr(env, e):
                 case VTuple(vs):
-                    return vs[i]
+                    return vs[i.value]
                 case _:
                     raise Exception("Tried to index into a non-tuple value.")
         case ETupleLen(e):

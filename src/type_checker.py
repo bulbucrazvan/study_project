@@ -77,7 +77,7 @@ def type_check_stmt(ctx: TCtx, s: Stmt, gen_types: tuple[Type, Type]) -> bool:
             return False
         case SPrint(e):
             te = type_check_expr(ctx, e, gen_types)
-            check_type_equal(te, TInt(), e)
+            # check_type_equal(te, TInt(), e)
             return False
         case SAssign(LId(x), t, e):
             if t is None:
@@ -97,13 +97,27 @@ def type_check_stmt(ctx: TCtx, s: Stmt, gen_types: tuple[Type, Type]) -> bool:
                 return False
         case SAssign(LSubscript(sub, offset), t, e):
             tsub = type_check_expr(ctx, sub, gen_types)
+            toffset = type_check_expr(ctx, offset, gen_types)
+            if not isinstance(toffset, TInt):
+                raise TypeError(f"Attempted to index with a non-integer value in {e}; given offset: {offset} : {toffset}")
             match tsub:
                 case TTuple(ts):
-                    if offset >= len(ts) or offset < 0:
+                    if not isinstance(offset, EConst):
+                        raise TypeError(f"Attempted to index tuple with a non-constant integer in {e}")
+                    if offset.value >= len(ts) or offset.value < 0:
                         raise TypeError("Attempted to index tuple out of range.")
                     te = type_check_expr(ctx, e, gen_types)
-                    if t is None: 
-                        check_type_equal(te, ts[offset], s)
+                    if t is None:
+                        check_type_equal(te, ts[offset.value], s)
+                    else:
+                        check_type_equal(te, t, s)
+                    return False
+                case TList(t_els):
+                    if isinstance(offset, EConst) and offset.value < 0:
+                        raise TypeError("Attempted to index list out of range.")
+                    te = type_check_expr(ctx, e, gen_types)
+                    if t is None:
+                        check_type_equal(te, t_els, s)
                     else:
                         check_type_equal(te, t, s)
                     return False
@@ -171,6 +185,14 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> Type:
                         return TBool()
                     case _:
                         raise TypeError(f"Operator '{op}' is not supported for tuples.")
+            if type(t1) is TList or type(t2) is TList:
+                match op:
+                    case "+":
+                        check_type_equal(t1, t2, e)
+                        e.op = "list_add"
+                        return TList(t1.ty)
+                    case _:
+                        raise TypeError(f"Operator '{op}' is not supported for lists.")
             match op:
                 case "+" | "-":
                     check_type_equal(t1, TInt(), e1)
@@ -200,20 +222,35 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> Type:
             return tbody
         case ETuple(es):
             return TTuple(IList([type_check_expr(ctx, e, gen_types) for e in es]))
-        case ETupleAccess(e, i):
-            t = type_check_expr(ctx, e, gen_types)
+        case EList(es):
+            list_ty = None
+            for el in es:
+                t_el = type_check_expr(ctx, el, gen_types)
+                if list_ty is not None and t_el != list_ty:
+                    raise TypeError(f"Attempted to define a non-homogenous list in {e}")
+                list_ty = t_el
+            return TList(list_ty)
+        case EObjectAccess(et, i_e, _):
+            t = type_check_expr(ctx, et, gen_types)
+            if not isinstance(type_check_expr(ctx, i_e, gen_types), TInt):
+                raise TypeError(f"Index not integer type in {e}")
             match t:
                 case TTuple(ts):
-                    if 0 <= i < len(ts):
-                        return ts[i]
+                    if not isinstance(i_e, EConst) or not isinstance(i_e.value, int):
+                        raise TypeError(f"Attempted to index tuple with a non-literal in {e}")
+                    if 0 <= i_e.value < len(ts):
+                        return ts[i_e.value]
                     else:
-                        raise TypeError(f"Index {i} is out of bounds for tuple of length {len(ts)}.")
-                case t:
+                        raise TypeError(f"Index {i_e.value} is out of bounds for tuple of length {len(ts)}.")
+                case TList(ty):
+                    e.obj_ty = ObjectType.LIST
+                    return ty
+                case t, _:
                     raise TypeError(f"Tuple access on non-tuple type {t}.")
         case ETupleLen(e):
             t = type_check_expr(ctx, e, gen_types)
             match t:
-                case TTuple(ts):
+                case TTuple(_) | TList(_):
                     return TInt()
                 case t:
                     raise TypeError(f"Tuple length used on non-tuple type {t}.")
@@ -262,11 +299,12 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> Type:
         case ECallCC(f):
             fty = type_check_expr(ctx, f, gen_types)
             match fty:
-                case TCallable([TCont(in_ty)], res_ty):
-                    check_type_equal(in_ty, res_ty, e)
-                    return res_ty
-                case TCallable([TCallable([in_ty], _)], ret_ty):
+                case TCallable([TCont(in_ty)], ret_ty) | TCallable([TCallable([in_ty], _)], ret_ty):
+                    check_type_equal(in_ty, ret_ty, e)
                     return ret_ty
+                # case TCallable([TCallable([in_ty], _)], ret_ty):
+                #     check_type_equal(in_ty, ret_ty, e)
+                #     return ret_ty
                 case t:
                     raise TypeError(f"Calling non-function type {t}.")
         case EYield(e):
@@ -285,8 +323,10 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> Type:
         case EShift(e):
             ety = type_check_expr(ctx, e, gen_types)
             match ety:
-                case TCallable([TDelimCont(in_ty)], ret_ty):
+                case TCallable([TDelimCont(in_ty)], ret_ty) | TCallable([TCallable([in_ty], ret_ty)]):
                     return ret_ty
+                # case TCallable([TCallable([in_ty], ret_ty)]):
+                #     return ret_ty
                 case t:
                     raise TypeError(f"Invoking shift with invalid argument {t}")
 
@@ -315,6 +355,10 @@ def check_type_equal(thave: Type, texpect: Type, es: Expr | Stmt) -> None:
         case (TTuple(tshave), TTuple(tsexpect)) if len(tshave) == len(tsexpect):
             for thave_i, texpect_i in zip(tshave, tsexpect):
                 check_type_equal(thave_i, texpect_i, es)
+        case (TList(tlhave), TList(tlexpect)):
+            check_type_equal(tlhave, tlexpect, es)
+        case (None, _) | (_, None):
+            return
         case _:
             if thave != texpect:
                 if (isinstance(thave, TInt) and isinstance(texpect, (TDelimCont, TCont))) or (isinstance(thave, (TDelimCont, TCont)) and isinstance(texpect, TInt)):

@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from enum import Enum
 from typing import Literal, cast, Optional
 
 from identifier import Id
@@ -12,17 +11,12 @@ type Op1 = Literal["-", "not"]
 
 # Binary Operators
 
-type Op2 = Literal["+", "-", "==", "!=", "<=", "<", ">", ">=", "and", "or", "is"]
+type Op2 = Literal["+", "-", "==", "!=", "<=", "<", ">", ">=", "and", "or", "is", "list_add"]
 
 # Expressions
 
-class CallType(Enum):
-    NORMAL = 1
-    CONTINUATION = 2
-    DELIMITED_CONTINUATION = 3
-
 type Expr = EConst | EVar | EOp1 | EOp2 | EInput | EIf \
-          | ETuple | ETupleAccess | ETupleLen \
+          | ETuple | EObjectAccess | ETupleLen | EList \
           | ECall | ELambda | EField | ECallCC | EYield | EReset | EShift
 
 @dataclass(frozen=True)
@@ -38,7 +32,7 @@ class EOp1:
     op: Op1
     operand: Expr
 
-@dataclass(frozen=True)
+@dataclass
 class EOp2:
     left: Expr
     op: Op2
@@ -54,18 +48,23 @@ class EIf:
     body: Expr
     orelse: Expr
 
-@dataclass(frozen=True)
+@dataclass
 class ETuple:
     es: IList[Expr]
 
-@dataclass(frozen=True)
-class ETupleAccess:
+@dataclass
+class EObjectAccess:
     e: Expr
-    index: int
+    index: Expr | int
+    obj_ty: ObjectType = ObjectType.TUPLE
 
 @dataclass(frozen=True)
 class ETupleLen:
     e: Expr
+
+@dataclass(frozen=True)
+class EList:
+    es: IList
 
 @dataclass
 class ECall:
@@ -110,7 +109,7 @@ class LId:
 @dataclass
 class LSubscript:
     e: Expr
-    offset: int
+    offset: Expr
 
 type Stmt = SExpr | SPrint | SAssign | SIf | SWhile | SReturn | SClass
 
@@ -224,10 +223,12 @@ def pretty_expr(e: Expr) -> str:
             return f"({pretty_expr(body)} if {pretty_expr(test)} else {pretty_expr(orelse)})"
         case ETuple(entries):
             return "(" + ", ".join(pretty_expr(e) for e in entries) + ")"
-        case ETupleAccess(e, i):
+        case EObjectAccess(e, i):
             return f"{pretty_expr(e)}[{i}]"
         case ETupleLen(e):
             return f"len({pretty_expr(e)})"
+        case EList(entries):
+            return "[" + ", ".join(pretty_expr(e) for e in entries) + "]"
         case ECall(func, args, call_type):
             args_str = ", ".join(pretty_expr(e) for e in args)
             return f"{pretty_expr(func)}({args_str})[{call_type}]"
@@ -251,7 +252,7 @@ def pretty_lhs(lhs: Lhs) -> str:
         case LId(x):
             return f"{x}"
         case LSubscript(e, offset):
-            return f"{pretty_expr(e)}[{offset}]"
+            return f"{pretty_expr(e)}[{pretty_expr(offset)}]"
 
 def pretty_anything(x: Program | Decl | Stmt | Expr) -> str:
     try:

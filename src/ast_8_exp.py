@@ -13,7 +13,7 @@ type Op1 = Literal["-", "not"]
 
 # Binary Operators
 
-type Op2Arith = Literal["+", "-"]
+type Op2Arith = Literal["+", "-", "<<", ">>"]
 
 # Atomic Expressions
 
@@ -31,7 +31,7 @@ class EVar:
 # Complex Expressions
 
 type Expr = ExprAtom | EOp1 | EOp2Arith | EInput | EOp2Comp \
-          | ETupleAccess | ETupleLen | EAllocate | EGlobal \
+          | ETupleAccess | ETupleLen | EListAccess | EAllocate | EGlobal \
           | ECall | EFunRef | ECaptureCont | EInvokeCont
 
 @dataclass(frozen=True)
@@ -67,8 +67,13 @@ class ETupleLen:
     e: ExprAtom
 
 @dataclass(frozen=True)
+class EListAccess:
+    e: ExprAtom
+    index: ExprAtom
+
+@dataclass(frozen=True)
 class EAllocate:
-    num_elems: int
+    num_elems: ExprAtom
 
 type Global = Literal['gc_free_ptr', 'gc_fromspace_end']
 
@@ -105,11 +110,11 @@ class LId:
 @dataclass
 class LSubscript:
     e: ExprAtom
-    offset: int
+    offset: ExprAtom
 
 # Statements
 
-type Stmt = SPrint | SAssign | SIf | SGoto | SCollect | SReturn | STailCall
+type Stmt = SPrint | SAssign | SIf | SGoto | SCollect | SReturn | STailCall | SExit
 
 @dataclass(frozen=True)
 
@@ -133,7 +138,7 @@ class SGoto:
 
 @dataclass(frozen=True)
 class SCollect:
-    num_bytes: int
+    num_bytes: ExprAtom
 
 @dataclass(frozen=True)
 class SReturn:
@@ -143,6 +148,10 @@ class SReturn:
 class STailCall:
     func: ExprAtom
     args: IList[ExprAtom]
+
+@dataclass(frozen=True)
+class SExit:
+    pass
 
 # Basic Blocks
 
@@ -199,7 +208,7 @@ def pretty_lhs(lhs: Lhs) -> str:
         case LId(x):
             return str(x)
         case LSubscript(e, i):
-            return f"{pretty_expr(e)}[{i}]"
+            return f"{pretty_expr(e)}[{pretty_expr(i)}]"
 
 def pretty_stmt(s: Stmt) -> str:
     match s:
@@ -218,6 +227,8 @@ def pretty_stmt(s: Stmt) -> str:
         case STailCall(e_func, e_args):
             e_args_str = ", ".join(pretty_expr(e) for e in e_args)
             return f"tail_call({pretty_expr(e_func)}, {e_args_str})"
+        case SExit():
+            return "exit()"
 
 def pretty_expr(e: Expr) -> str:
     match e:
@@ -243,6 +254,8 @@ def pretty_expr(e: Expr) -> str:
             return f"{pretty_expr(e)}[{i}]"
         case ETupleLen(e):
             return f"len({pretty_expr(e)})"
+        case EListAccess(e, i):
+            return f"{pretty_expr(e)}[{pretty_expr(i)}]"
         case ECall(func, args):
             args_str = ", ".join(pretty_expr(e) for e in args)
             return f"{pretty_expr(func)}({args_str})"

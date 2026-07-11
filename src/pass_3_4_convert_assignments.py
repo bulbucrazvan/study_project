@@ -42,10 +42,6 @@ def conv_ass_stmt(AF: set[Id], s: src.Stmt) -> tgt.Stmt:
             e_out = conv_ass_expr(AF, e)
             return tgt.SPrint(e_out)
         case src.SAssign(x, e):
-            # if x in AF:
-            #     lhs: tgt.Lhs = tgt.LSubscript(tgt.EVar(x), 0)
-            # else:
-            #     lhs = tgt.LId(x)
             lhs = conv_ass_lhs(AF, x)
             e_out = conv_ass_expr(AF, e)
             return tgt.SAssign(lhs, e_out)
@@ -91,10 +87,14 @@ def conv_ass_expr(AF: set[Id], e: src.Expr) -> tgt.Expr:
             return tgt.ETupleAccess(conv_ass_expr(AF, e), i)
         case src.ETupleLen(e):
             return tgt.ETupleLen(conv_ass_expr(AF, e))
+        case src.EList(es):
+            return tgt.EList(conv_ass_exprs(AF, es))
+        case src.EListAccess(e, i):
+            return tgt.EListAccess(conv_ass_expr(AF, e), conv_ass_expr(AF, i))
+        case src.EListAddition(e1, e2):
+            return tgt.EListAddition(conv_ass_expr(AF, e1), conv_ass_expr(AF, e2))
         case src.ECall(e_func, e_args):
             return tgt.ECall(conv_ass_expr(AF, e_func), conv_ass_exprs(AF, e_args))
-        # case src.ECallCC(e_func):
-        #     return tgt.ECallCC(conv_ass_expr(AF, e_func))
         case src.EFunRef(name):
             return tgt.EFunRef(name)
         case src.ELambda(params, body):
@@ -113,10 +113,11 @@ def conv_ass_exprs(AF: set[Id], es: IList[src.Expr]) -> IList[tgt.Expr]:
 def conv_ass_lhs(AF: set[Id], lhs: src.Lhs) -> tgt.Lhs:
     match lhs:
         case src.LId(x):
-            return tgt.LSubscript(tgt.EVar(x), 0) if x in AF else tgt.LId(x)
+            return tgt.LSubscript(tgt.EVar(x), tgt.EConst(0, '64bit')) if x in AF else tgt.LId(x)
         case src.LSubscript(e, offset):
             e_out = conv_ass_expr(AF, e)
-            return tgt.LSubscript(e_out, offset)
+            offset_out = conv_ass_expr(AF, offset)
+            return tgt.LSubscript(e_out, offset_out)
 
 def free_vars(e: src.Expr) -> set[Id]:
     match e:
@@ -138,6 +139,12 @@ def free_vars(e: src.Expr) -> set[Id]:
             return free_vars(e)
         case src.ETupleLen(e):
             return free_vars(e)
+        case src.EList(es):
+            return free_vars_list(es)
+        case src.EListAccess(e, i):
+            return free_vars(e) | free_vars(i)
+        case src.EListAddition(e1, e2):
+            return free_vars(e1) | free_vars(e2)
         case src.ECall(e_func, e_args):
             return free_vars(e_func) | free_vars_list(e_args)
         case src.ECallCC(e_func):
@@ -150,12 +157,6 @@ def free_vars(e: src.Expr) -> set[Id]:
             return set()
         case src.EInvokeCont(cont, arg):
             return free_vars(cont) | free_vars(arg)
-        case src.EPopDelim():
-            return set()
-        case src.EPushDelim():
-            return set()
-        case src.EFrameSize():
-            return set()
 
 def free_vars_list(es: IList[src.Expr]) -> set[Id]:
     fvs = set()
@@ -183,6 +184,12 @@ def free_in_lambda(e: src.Expr) -> set[Id]:
             return free_in_lambda(e)
         case src.ETupleLen(e):
             return free_in_lambda(e)
+        case src.EList(es):
+            return free_in_lambda_list(es)
+        case src.EListAccess(e, i):
+            return free_in_lambda(e) | free_in_lambda(i)
+        case src.EListAddition(e1, e2):
+            return free_in_lambda(e1) | free_in_lambda(e2)
         case src.ECall(e_func, e_args):
             return free_in_lambda(e_func) | free_in_lambda_list(e_args) 
         case src.ECallCC(e_func):
@@ -195,12 +202,6 @@ def free_in_lambda(e: src.Expr) -> set[Id]:
             return set()
         case src.EInvokeCont(cont, arg):
             return free_in_lambda(cont) | free_in_lambda(arg)
-        case src.EPopDelim():
-            return set()
-        case src.EPushDelim():
-            return set()
-        case src.EFrameSize():
-            return set()
 
 def free_in_lambda_list(es: IList[src.Expr]) -> set[Id]:
     fvs = set()
@@ -208,14 +209,21 @@ def free_in_lambda_list(es: IList[src.Expr]) -> set[Id]:
         fvs |= free_in_lambda(e)
     return fvs
 
+def free_in_lambda_lhs(lhs: src.Lhs) -> set[Id]:
+    match lhs:
+        case src.LId(_):
+            return set()
+        case src.LSubscript(_, offset):
+            return free_in_lambda(offset)
+
 def free_in_lambda_stmt(s: src.Stmt) -> set[Id]:
     match s:
         case src.SExpr(e):
             return free_in_lambda(e)
         case src.SPrint(e):
             return free_in_lambda(e)
-        case src.SAssign(_, e):
-            return free_in_lambda(e)
+        case src.SAssign(lhs, e):
+            return free_in_lambda(e) | free_in_lambda_lhs(lhs)
         case src.SIf(e, b1, b2):
             return free_in_lambda(e) | free_in_lambda_stmts(b1) | free_in_lambda_stmts(b2)
         case src.SWhile(e, b):
@@ -232,6 +240,8 @@ def free_in_lambda_stmts(ss: IList[src.Stmt]) -> set[Id]:
 def assigned_vars_stmt(s: src.Stmt) -> set[Id]:
     match s:
         case src.SAssign(src.LId(x), _):
+            return {x}
+        case src.SAssign(src.LSubscript(src.EVar(x)), _):
             return {x}
         case src.SIf(_, body_true, body_false):
             return assigned_vars_stmts(body_true) | assigned_vars_stmts(body_false)

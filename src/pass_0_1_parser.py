@@ -5,6 +5,7 @@ import ast
 from ast_1_python import *
 from identifier import Id
 from util.immutable_list import IList, ilist
+from types_ import ObjectType
 
 @dataclass(frozen=True)
 class ParseError(Exception):
@@ -68,8 +69,8 @@ def map_node(node: ast.AST) -> Any:
             return SWhile(map_node(test), map_nodes(body))
         case ast.Assign([ast.Name(x)], value, _):
             return SAssign(LId(Id(x)), None, map_node(value))
-        case ast.Assign([ast.Subscript(e, ast.Constant(int(i)), _)], value, _):
-            return SAssign(LSubscript(map_node(e), i), None, map_node(value))
+        case ast.Assign([ast.Subscript(e, i, _)], value, _):
+            return SAssign(LSubscript(map_node(e), map_node(i)), None, map_node(value))
         case ast.AnnAssign(ast.Name(x), ty, value) if value is not None:
             return SAssign(LId(Id(x)), map_type_node(ty), map_node(value))
         case ast.Call(ast.Name("input_int"), [], keywords) if len(keywords) == 0:
@@ -84,8 +85,10 @@ def map_node(node: ast.AST) -> Any:
             return SPrint(map_node(arg))
         case ast.Tuple(elts, _):
             return ETuple(map_nodes(elts))
-        case ast.Subscript(e, ast.Constant(int(i)), _):
-            return ETupleAccess(map_node(e), i)
+        case ast.Subscript(e, index, _):
+            return EObjectAccess(map_node(e), map_node(index), ObjectType.TUPLE)
+        case ast.List(elts, _):
+            return EList(map_nodes(elts))
         case ast.Call(ast.Name("len"), [arg], keywords) if len(keywords) == 0:
             return ETupleLen(map_node(arg))
         case ast.Expr(value):
@@ -150,13 +153,15 @@ def map_type_node(node: ast.AST) -> Type:
         case ast.Constant(None):
             return TNone()
         case ast.Name(name, _):
-            return TClass(Id(name)) 
+            return TClass(Id(name))
         case ast.Subscript(ast.Name("tuple"), sl):
             match sl:
                 case ast.Tuple(sls):
                     return TTuple(map_type_nodes(sls))
                 case _:
                     return TTuple(ilist(map_type_node(sl)))
+        case ast.Subscript(ast.Name("list"), sl):
+            return TList(map_type_node(sl))
         case ast.Subscript(ast.Name("Callable"), ast.Tuple([ast.List(params), ret])):
             return TCallable(map_type_nodes(params), map_type_node(ret))
         case ast.Subscript(ast.Name("Cont"), inp):

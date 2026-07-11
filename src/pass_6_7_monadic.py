@@ -39,18 +39,22 @@ def monadic_stmt(s: src.Stmt) -> IList[tgt.Stmt]:
             loop_body = monadic_stmts(b)
             return ilist(tgt.SWhile(test_body, test_expr, loop_body))
         case src.SCollect(n):
-            return ilist(tgt.SCollect(n))
+            n_body, n_out = monadic_atom(n)
+            return n_body + ilist(tgt.SCollect(n_out))
         case src.SReturn(e):
             p_e, e_out = monadic_expr(e)
             return p_e + ilist(tgt.SReturn(e_out))
+        case src.SExit():
+            return ilist(tgt.SExit())
 
 def monadic_lhs(l: src.Lhs) -> tuple[IList[tgt.Stmt], tgt.Lhs]:
     match l:
         case src.LId(x):
             return ilist(), tgt.LId(x)
         case src.LSubscript(e, i):
-            p_a, e_out = monadic_atom(e)
-            return p_a, tgt.LSubscript(e_out, i)
+            p_e, e_out = monadic_atom(e)
+            p_i, i_out = monadic_atom(i)
+            return p_e + p_i, tgt.LSubscript(e_out, i_out)
 
 def monadic_atom(e: src.Expr) -> tuple[IList[tgt.Stmt], tgt.ExprAtom]:
     p, e_out = monadic_expr(e)
@@ -76,7 +80,7 @@ def monadic_expr(e: src.Expr) -> tuple[IList[tgt.Stmt], tgt.Expr]:
             p_a1, a1_out = monadic_atom(e1)
             p_a2, a2_out = monadic_atom(e2)
             match op:
-                case "+" | "-":
+                case "+" | "-" | "<<" | ">>":
                    return p_a1 + p_a2,  tgt.EOp2Arith(a1_out, op, a2_out)
                 case "==" | "!=" | "<=" | "<" | ">" | ">=":
                    return p_a1 + p_a2, tgt.EOp2Comp(a1_out, op, a2_out)
@@ -104,13 +108,22 @@ def monadic_expr(e: src.Expr) -> tuple[IList[tgt.Stmt], tgt.Expr]:
         case src.EGlobal(g):
             return ilist(), tgt.EGlobal(g)
         case src.EAllocate(n):
-            return ilist(), tgt.EAllocate(n)
+            n_body, n_out = monadic_atom(n)
+            return n_body, tgt.EAllocate(n_out)
         case src.ETupleAccess(e, i):
             p_e, e_out = monadic_atom(e)
             return p_e, tgt.ETupleAccess(e_out, i)
         case src.ETupleLen(e):
             p_e, e_out = monadic_atom(e)
             return p_e, tgt.ETupleLen(e_out)
+        case src.EListAccess(e, i):
+            p_e, e_out = monadic_atom(e)
+            p_i, i_out = monadic_atom(i)
+            return p_e + p_i, tgt.EListAccess(e_out, i_out)
+        case src.EListAccess(e1, e2):
+            p_e1, e1_out = monadic_atom(e1)
+            p_e2, e2_out = monadic_atom(e2)
+            return p_e1 + p_e2, tgt.EListAccess(e1_out, e2_out)
         case src.ECall(e_func, e_args):
             p_e_func, e_func_out = monadic_atom(e_func)
             e_args_out: IList[tgt.ExprAtom] = ilist()

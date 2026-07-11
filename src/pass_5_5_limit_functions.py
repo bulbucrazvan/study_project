@@ -57,7 +57,7 @@ def limit_lhs(lhs: src.Lhs) -> tgt.Lhs:
         case src.LId(x):
             return tgt.LId(x)
         case src.LSubscript(e, i):
-            return tgt.LSubscript(limit_expr(e), i)
+            return tgt.LSubscript(limit_expr(e), limit_expr(i))
 
 def limit_expr(e: src.Expr) -> tgt.Expr:
     match e:
@@ -85,6 +85,12 @@ def limit_expr(e: src.Expr) -> tgt.Expr:
             return tgt.ETupleAccess(limit_expr(e), i)
         case src.ETupleLen(e):
             return tgt.ETupleLen(limit_expr(e))
+        case src.EList(es):
+            return tgt.EList(limit_exprs(es))
+        case src.EListAccess(e, i):
+            return tgt.EListAccess(limit_expr(e), limit_expr(i))
+        case src.EListAddition(e1, e2):
+            return tgt.EListAddition(limit_expr(e1), limit_expr(e2))
         case src.ECall(e_func, e_args):
             if len(e_args) > 8:
                 e_args = e_args[:7] + ilist(tgt.ETuple(e_args[7:]))

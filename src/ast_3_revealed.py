@@ -18,7 +18,7 @@ type Op2 = Literal["+", "-", "==", "!=", "<=", "<", ">", ">="]
 # Expressions
 
 type Expr = EConst | EVar | EOp1 | EOp2 | EInput | EIf \
-          | ETuple | ETupleAccess | ETupleLen \
+          | ETuple | ETupleAccess | ETupleLen | EList | EListAccess | EListAddition \
           | ECall | EFunRef | ELambda | ECaptureCont | EInvokeCont
 
 @dataclass(frozen=True)
@@ -65,6 +65,20 @@ class ETupleLen:
     e: Expr
 
 @dataclass(frozen=True)
+class EList:
+    es: IList[Expr]
+
+@dataclass(frozen=True)
+class EListAccess:
+    e: Expr
+    index: Expr
+
+@dataclass(frozen=True)
+class EListAddition:
+    e1: Expr
+    e2: Expr
+
+@dataclass(frozen=True)
 class ECall:
     fun: Expr
     args: IList[Expr]
@@ -102,7 +116,7 @@ class LId:
 @dataclass(frozen=True)
 class LSubscript:
     e: Expr
-    offset: int
+    offset: Expr
 
 type Stmt = SExpr | SPrint | SAssign | SIf | SWhile | SReturn
 
@@ -205,6 +219,12 @@ def pretty_expr(e: Expr) -> str:
             return f"{pretty_expr(e)}[{i}]"
         case ETupleLen(e):
             return f"len({pretty_expr(e)})"
+        case EList(entries):
+            return "[" + ", ".join(pretty_expr(e) for e in entries) + "]"
+        case EListAccess(e, i):
+            return f"{pretty_expr(e)}[{pretty_expr(i)}]"
+        case EListAddition(e1, e2):
+            return f"{pretty_expr(e1)} + {pretty_expr(e2)}"
         case ECall(func, args):
             args_str = ", ".join(pretty_expr(e) for e in args)
             return f"{pretty_expr(func)}({args_str})"
@@ -226,4 +246,4 @@ def pretty_lhs(lhs: Lhs) -> str:
         case LId(x):
             return f"{x}"
         case LSubscript(e, offset):
-            return f"{pretty_expr(e)}[{offset}]"
+            return f"{pretty_expr(e)}[{pretty_expr(offset)}]"

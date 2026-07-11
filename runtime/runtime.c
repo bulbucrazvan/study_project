@@ -27,6 +27,10 @@ int64_t input_int64() {
     return x;
 }
 
+void rt_sys_exit() {
+  exit(255);
+}
+
 // –– Garbage Collector: API –––––––––––––––––––––––––––––––––––––––––––––––––––
 
 // first free word on from-space
@@ -334,15 +338,7 @@ void gc_collect(
   }
   printf_if_debug_info("––––––––––––––––––––––––––––––––\n");
 } 
-// void print_int64(int64_t x, int64_t* sp, int64_t* fp) {
-//     printf("PRINT %" PRId64 " \n", x);
-//     // printf("CURRENT STACK START\n");
-//     // for (int64_t* cur_p = gc_stack_begin - 1; cur_p >= sp; cur_p--) {
-//     //   printf("[%" PRId64 "]: %" PRId64 "\n", cur_p, *cur_p);
-//     // };
-//     // printf("CURRENT STACK END\n");
-//     // printf("PRINT END SP/FP: %lu %lu\n", (uint64_t)sp, (uint64_t)fp);
-// }
+
 // -- Continuations: Implementation ---------------------------------------------
 
 int64_t* rt_capture_cont(int64_t* sp, int64_t* fp) {

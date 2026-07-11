@@ -30,7 +30,6 @@ def shrink(p: src.Program, generators: IList[Id]) -> tgt.Program:
 def shrink_decl(d: src.Decl, generators: IList[Id]) -> tgt.Decl:
     match d:
         case src.DFun(name, params, body):
-            # params_out = IList([x for (x, _) in params])
             return tgt.DFun(name, params, shrink_stmts(body, generators))
 
 def shrink_stmts(ss: IList[src.Stmt], generators: IList[Id]) -> IList[tgt.Stmt]:
@@ -103,6 +102,14 @@ def shrink_expr(e: src.Expr, generators: IList[Id]) -> tgt.Expr:
             return tgt.ETupleAccess(shrink_expr(e, generators), i)
         case src.ETupleLen(e):
             return tgt.ETupleLen(shrink_expr(e, generators))
+        case src.EList(es):
+            return tgt.EList(IList([shrink_expr(e, generators) for e in es]))
+        case src.EListAccess(e, i):
+            return tgt.EListAccess(shrink_expr(e, generators), shrink_expr(i, generators))
+        case src.EListAddition(e1, e2):
+            e1_out = shrink_expr(e1, generators)
+            e2_out = shrink_expr(e2, generators)
+            return tgt.EListAddition(e1_out, e2_out)
         case src.ECall(e_fun, e_args, call_type):
             e_fun_out = shrink_expr(e_fun, generators)
             e_args_out = IList([shrink_expr(arg, generators) for arg in e_args])
@@ -141,4 +148,5 @@ def shrink_lhs(lhs: src.Lhs, generators: IList[Id]) -> tgt.Lhs:
             return tgt.LId(x)
         case src.LSubscript(e, offset):
             e_out = shrink_expr(e, generators)
-            return tgt.LSubscript(e_out, offset)
+            offset_out = shrink_expr(offset, generators)
+            return tgt.LSubscript(e_out, offset_out)

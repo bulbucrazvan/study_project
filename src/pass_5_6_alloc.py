@@ -44,7 +44,7 @@ def alloc_lhs(lhs: src.Lhs) -> tgt.Lhs:
         case src.LId(x):
             return tgt.LId(x)
         case src.LSubscript(e, i):
-            return tgt.LSubscript(alloc_expr(e), i)
+            return tgt.LSubscript(alloc_expr(e), alloc_expr(i))
 
 def alloc_expr(e: src.Expr) -> tgt.Expr:
     match e:
@@ -66,7 +66,7 @@ def alloc_expr(e: src.Expr) -> tgt.Expr:
             e2_out = alloc_expr(e2)
             e3_out = alloc_expr(e3)
             return tgt.EIf(e1_out, e2_out, e3_out)
-        case src.ETuple(es):
+        case src.ETuple(es) | src.EList(es):
             body: IList[tgt.Stmt] = ilist()
 
             # We need 8 bytes for the garbage collector tag and
@@ -93,23 +93,113 @@ def alloc_expr(e: src.Expr) -> tgt.Expr:
                         tgt.EGlobal('gc_fromspace_end')
                     ),
                     ilist(),
-                    ilist(tgt.SCollect(num_words)),
+                    ilist(tgt.SCollect(tgt.EConst(num_words, '64bit'))),
                 )
             )
 
             # Allocate space for the tuple
             v = Id.fresh("v")
-            body += ilist(tgt.SAssign(tgt.LId(v), tgt.EAllocate(len(es))))
+            body += ilist(tgt.SAssign(tgt.LId(v), tgt.EAllocate(tgt.EConst(len(es), '64bit'))))
 
             # Copy the entry values into the tuple
             for i, x in enumerate(xs):
-                body += ilist(tgt.SAssign(tgt.LSubscript(tgt.EVar(v), i), tgt.EVar(x)))
+                body += ilist(tgt.SAssign(tgt.LSubscript(tgt.EVar(v), tgt.EConst(i, '64bit')), tgt.EVar(x)))
 
             return tgt.EBegin(body, tgt.EVar(v))
         case src.ETupleAccess(e, i):
             return tgt.ETupleAccess(alloc_expr(e), i)
         case src.ETupleLen(e):
             return tgt.ETupleLen(alloc_expr(e))
+        case src.EListAccess(e, i):
+            i_out = alloc_expr(i)
+            e_out = alloc_expr(e)
+            
+            v = Id.fresh("v")
+
+            # Add runtime boundary checking
+            body = ilist(
+                tgt.SIf(
+                    tgt.EOp2(
+                        tgt.ETupleLen(e_out),
+                        '>',
+                        i_out
+                    ),
+                    ilist(
+                        tgt.SIf(
+                            tgt.EOp2(
+                                i_out,
+                                '>=',
+                                tgt.EConst(0, '64bit')
+                            ),
+                            ilist(),
+                            ilist(tgt.SExit())
+                        )
+                    ),
+                    ilist(tgt.SExit())
+                ),
+                tgt.SAssign(tgt.LId(v), tgt.EListAccess(e_out, i_out))
+            )
+
+            return tgt.EBegin(body, tgt.EVar(v))
+        case src.EListAddition(e1, e2):
+            e1_out = alloc_expr(e1)
+            e2_out = alloc_expr(e2)
+
+            l1_len = Id.fresh("list_len")
+            l2_len = Id.fresh("list_len")
+            new_len = Id.fresh("list_len")
+            num_words = Id.fresh("nw")
+            num_bytes = Id.fresh("nb")
+            v = Id.fresh("v")
+            loop_index = Id.fresh("i")
+            list_index = Id.fresh("j")
+
+            body = ilist(
+                # Get lengths of the 2 lists
+                tgt.SAssign(tgt.LId(l1_len), tgt.ETupleLen(e1_out)),
+                tgt.SAssign(tgt.LId(l2_len), tgt.ETupleLen(e2_out)),
+                tgt.SAssign(tgt.LId(new_len), tgt.EOp2(tgt.EVar(l1_len), "+", tgt.EVar(l2_len))),
+                # Add 1 for the metadatafield
+                tgt.SAssign(tgt.LId(num_words), tgt.EOp2(tgt.EVar(new_len), "+", tgt.EConst(1, '63bit'))),
+                # All operations to this point were done on 63-bit integers
+                # We shift right by one to get the original, 64-bit value
+                tgt.SAssign(tgt.LId(num_words), tgt.EOp2(tgt.EVar(num_words), ">>", tgt.EConst(1, '64bit'))),
+                # Multiply by 8 to obtain amount of bytes
+                tgt.SAssign(tgt.LId(num_bytes), tgt.EOp2(tgt.EVar(num_words), "<<", tgt.EConst(3, '64bit'))),
+                tgt.SIf(
+                    tgt.EOp2(
+                        tgt.EOp2(tgt.EGlobal('gc_free_ptr'), '+', tgt.EVar(num_bytes)),
+                        '<',
+                        tgt.EGlobal('gc_fromspace_end')
+                    ),
+                    ilist(),
+                    ilist(tgt.SCollect(tgt.EVar(num_words))),
+                ),
+                # Allocate with the new length represented as 63-bit; select pass handles it
+                tgt.SAssign(tgt.LId(v), tgt.EAllocate(tgt.EVar(new_len))),
+                # Iterate through the original lists to populate the new list
+                tgt.SAssign(tgt.LId(loop_index), tgt.EConst(0, '63bit')),
+                tgt.SAssign(tgt.LId(list_index), tgt.EConst(0, '63bit')),
+                tgt.SWhile(
+                    tgt.EOp2(tgt.EVar(loop_index), "<", tgt.EVar(l1_len)),
+                    ilist(
+                        tgt.SAssign(tgt.LSubscript(tgt.EVar(v), tgt.EVar(list_index)), tgt.EListAccess(e1_out, tgt.EVar(loop_index))),
+                        tgt.SAssign(tgt.LId(loop_index), tgt.EOp2(tgt.EVar(loop_index), "+", tgt.EConst(1, '63bit'))),
+                        tgt.SAssign(tgt.LId(list_index), tgt.EOp2(tgt.EVar(list_index), "+", tgt.EConst(1, '63bit')))
+                    )
+                ),
+                tgt.SAssign(tgt.LId(loop_index), tgt.EConst(0, '64bit')),
+                tgt.SWhile(
+                    tgt.EOp2(tgt.EVar(loop_index), "<", tgt.EVar(l2_len)),
+                    ilist(
+                        tgt.SAssign(tgt.LSubscript(tgt.EVar(v), tgt.EVar(list_index)), tgt.EListAccess(e2_out, tgt.EVar(loop_index))),
+                        tgt.SAssign(tgt.LId(loop_index), tgt.EOp2(tgt.EVar(loop_index), "+", tgt.EConst(1, '63bit'))),
+                        tgt.SAssign(tgt.LId(list_index), tgt.EOp2(tgt.EVar(list_index), "+", tgt.EConst(1, '63bit')))
+                    )
+                ),
+            )
+
+            return tgt.EBegin(body, tgt.EVar(v))
         case src.ECall(e_func, e_args):
             return tgt.ECall(alloc_expr(e_func), alloc_exprs(e_args))
         case src.EFunRef(name):

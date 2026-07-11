@@ -51,7 +51,7 @@ def closure_conv_lhs(decls_out: list[tgt.Decl], lhs: src.Lhs) -> tgt.Lhs:
         case src.LId(x):
             return tgt.LId(x)
         case src.LSubscript(e, i):
-            return tgt.LSubscript(closure_conv_expr(decls_out, e), i)
+            return tgt.LSubscript(closure_conv_expr(decls_out, e), closure_conv_expr(decls_out, i))
 
 def closure_conv_expr(decls_out: list[tgt.Decl], e: src.Expr) -> tgt.Expr:
     match e:
@@ -79,6 +79,12 @@ def closure_conv_expr(decls_out: list[tgt.Decl], e: src.Expr) -> tgt.Expr:
             return tgt.ETupleAccess(closure_conv_expr(decls_out, e), i)
         case src.ETupleLen(e):
             return tgt.ETupleLen(closure_conv_expr(decls_out, e))
+        case src.EList(es):
+            return tgt.EList(closure_conv_exprs(decls_out, es))
+        case src.EListAccess(e, i):
+            return tgt.EListAccess(closure_conv_expr(decls_out, e), closure_conv_expr(decls_out, i))
+        case src.EListAddition(e1, e2):
+            return tgt.EListAddition(closure_conv_expr(decls_out, e1), closure_conv_expr(decls_out, e2))
         case src.ECall(e_func, e_args):
             e_func_out = closure_conv_expr(decls_out, e_func)
             e_args_out = closure_conv_exprs(decls_out, e_args)
@@ -108,9 +114,6 @@ def closure_conv_expr(decls_out: list[tgt.Decl], e: src.Expr) -> tgt.Expr:
             decls_out.append(tgt.DFun(fun_name, new_params, fun_body))
 
             return tgt.ETuple(closure_args)
-        # case src.ECallCC(e_func):
-        #     e_func_out = closure_conv_expr(decls_out, e_func)
-            # return tgt.ECallCC(e_func_out)
         case src.ECaptureCont():
             return tgt.ECaptureCont()
         case src.EInvokeCont(e_cont, e_arg):
