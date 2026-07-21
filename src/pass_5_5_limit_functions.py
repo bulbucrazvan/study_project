@@ -35,6 +35,9 @@ def limit_stmt(s: src.Stmt) -> tgt.Stmt:
         case src.SPrint(e):
             e = limit_expr(e)
             return tgt.SPrint(e)
+        case src.SPrintList(e):
+            e = limit_expr(e)
+            return tgt.SPrintList(e)
         case src.SAssign(lhs, e):
             e_out = limit_expr(e)
             lhs = limit_lhs(lhs)

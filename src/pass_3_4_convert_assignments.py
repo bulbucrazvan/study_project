@@ -41,6 +41,9 @@ def conv_ass_stmt(AF: set[Id], s: src.Stmt) -> tgt.Stmt:
         case src.SPrint(e):
             e_out = conv_ass_expr(AF, e)
             return tgt.SPrint(e_out)
+        case src.SPrintList(e):
+            e_out = conv_ass_expr(AF, e)
+            return tgt.SPrintList(e_out)
         case src.SAssign(x, e):
             lhs = conv_ass_lhs(AF, x)
             e_out = conv_ass_expr(AF, e)
@@ -221,6 +224,8 @@ def free_in_lambda_stmt(s: src.Stmt) -> set[Id]:
         case src.SExpr(e):
             return free_in_lambda(e)
         case src.SPrint(e):
+            return free_in_lambda(e)
+        case src.SPrintList(e):
             return free_in_lambda(e)
         case src.SAssign(lhs, e):
             return free_in_lambda(e) | free_in_lambda_lhs(lhs)

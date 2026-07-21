@@ -22,6 +22,9 @@ def alloc_stmt(s: src.Stmt) -> tgt.Stmt:
         case src.SPrint(e):
             e_out = alloc_expr(e)
             return tgt.SPrint(e_out)
+        case src.SPrintList(e):
+            e_out = alloc_expr(e)
+            return tgt.SPrintList(e_out)
         case src.SAssign(x, e):
             lhs = alloc_lhs(x)
             e_out = alloc_expr(e)
@@ -145,6 +148,8 @@ def alloc_expr(e: src.Expr) -> tgt.Expr:
             e1_out = alloc_expr(e1)
             e2_out = alloc_expr(e2)
 
+            l1 = Id.fresh("lst")
+            l2 = Id.fresh("lst")
             l1_len = Id.fresh("list_len")
             l2_len = Id.fresh("list_len")
             new_len = Id.fresh("list_len")
@@ -155,9 +160,11 @@ def alloc_expr(e: src.Expr) -> tgt.Expr:
             list_index = Id.fresh("j")
 
             body = ilist(
+                tgt.SAssign(tgt.LId(l1), e1_out),
+                tgt.SAssign(tgt.LId(l2), e2_out),
                 # Get lengths of the 2 lists
-                tgt.SAssign(tgt.LId(l1_len), tgt.ETupleLen(e1_out)),
-                tgt.SAssign(tgt.LId(l2_len), tgt.ETupleLen(e2_out)),
+                tgt.SAssign(tgt.LId(l1_len), tgt.ETupleLen(tgt.EVar(l1))),
+                tgt.SAssign(tgt.LId(l2_len), tgt.ETupleLen(tgt.EVar(l2))),
                 tgt.SAssign(tgt.LId(new_len), tgt.EOp2(tgt.EVar(l1_len), "+", tgt.EVar(l2_len))),
                 # Add 1 for the metadatafield
                 tgt.SAssign(tgt.LId(num_words), tgt.EOp2(tgt.EVar(new_len), "+", tgt.EConst(1, '63bit'))),
@@ -183,7 +190,7 @@ def alloc_expr(e: src.Expr) -> tgt.Expr:
                 tgt.SWhile(
                     tgt.EOp2(tgt.EVar(loop_index), "<", tgt.EVar(l1_len)),
                     ilist(
-                        tgt.SAssign(tgt.LSubscript(tgt.EVar(v), tgt.EVar(list_index)), tgt.EListAccess(e1_out, tgt.EVar(loop_index))),
+                        tgt.SAssign(tgt.LSubscript(tgt.EVar(v), tgt.EVar(list_index)), tgt.EListAccess(tgt.EVar(l1), tgt.EVar(loop_index))),
                         tgt.SAssign(tgt.LId(loop_index), tgt.EOp2(tgt.EVar(loop_index), "+", tgt.EConst(1, '63bit'))),
                         tgt.SAssign(tgt.LId(list_index), tgt.EOp2(tgt.EVar(list_index), "+", tgt.EConst(1, '63bit')))
                     )
@@ -192,7 +199,7 @@ def alloc_expr(e: src.Expr) -> tgt.Expr:
                 tgt.SWhile(
                     tgt.EOp2(tgt.EVar(loop_index), "<", tgt.EVar(l2_len)),
                     ilist(
-                        tgt.SAssign(tgt.LSubscript(tgt.EVar(v), tgt.EVar(list_index)), tgt.EListAccess(e2_out, tgt.EVar(loop_index))),
+                        tgt.SAssign(tgt.LSubscript(tgt.EVar(v), tgt.EVar(list_index)), tgt.EListAccess(tgt.EVar(l2), tgt.EVar(loop_index))),
                         tgt.SAssign(tgt.LId(loop_index), tgt.EOp2(tgt.EVar(loop_index), "+", tgt.EConst(1, '63bit'))),
                         tgt.SAssign(tgt.LId(list_index), tgt.EOp2(tgt.EVar(list_index), "+", tgt.EConst(1, '63bit')))
                     )

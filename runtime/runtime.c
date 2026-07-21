@@ -27,6 +27,15 @@ int64_t input_int64() {
     return x;
 }
 
+void rt_print_list(int64_t* list) {
+  uint64_t len = list[0] >> 1;
+  printf("[");
+  for (uint64_t i = 1; i < len; i++) {
+    printf("%" PRId64 " ", list[i] / 2);
+  }
+  printf("%" PRId64 "]\n", list[len] / 2);
+}
+
 void rt_sys_exit() {
   exit(255);
 }
@@ -104,6 +113,7 @@ void rt_push_reset_delimiter(int64_t* reset_fp, int64_t* reset_sp, int64_t* ra);
 void rt_pop_reset_delimiter();
 
 void rt_print_stack(int64_t* sp);
+
 // –– Garbage Collector: Implementation ––––––––––––––––––––––––––––––––––––––––
 
 #ifdef DEBUG

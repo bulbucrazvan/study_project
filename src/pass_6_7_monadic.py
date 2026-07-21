@@ -25,6 +25,9 @@ def monadic_stmt(s: src.Stmt) -> IList[tgt.Stmt]:
         case src.SPrint(e):
             p_a, a_out = monadic_atom(e)
             return p_a + ilist(tgt.SPrint(a_out))
+        case src.SPrintList(e):
+            p_a, a_out = monadic_atom(e)
+            return p_a + ilist(tgt.SPrintList(a_out))
         case src.SAssign(l, e):
             p_l, l_out = monadic_lhs(l)
             p_e, e_out = monadic_expr(e)

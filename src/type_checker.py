@@ -77,7 +77,10 @@ def type_check_stmt(ctx: TCtx, s: Stmt, gen_types: tuple[Type, Type]) -> bool:
             return False
         case SPrint(e):
             te = type_check_expr(ctx, e, gen_types)
+            if not isinstance(te, (TInt, TList)):
+                    raise TypeError(f"Calling print with expression of invalid type in: {s}")
             # check_type_equal(te, TInt(), e)
+            s.ty = te
             return False
         case SAssign(LId(x), t, e):
             if t is None:
@@ -188,6 +191,9 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> Type:
             if type(t1) is TList or type(t2) is TList:
                 match op:
                     case "+":
+                        # print(e)
+                        # print(t1)
+                        # print(t2)
                         check_type_equal(t1, t2, e)
                         e.op = "list_add"
                         return TList(t1.ty)
@@ -263,7 +269,13 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> Type:
                     for (e, ty) in zip(es, arg_tys):
                         check_expr(ctx, e, ty, gen_types)
                     return res_ty
-                case TCont(in_ty) | TDelimCont(in_ty):
+                case TCont(in_ty):
+                    if len(es) != 1:
+                        raise TypeError(f"Calling continuation with wrong number of arguments {e}.")
+                    check_expr(ctx, es[0], in_ty, gen_types)
+                    # e.call_type = CallType.CONTINUATION if isinstance(fty, TCont) else CallType.DELIMITED_CONTINUATION
+                    return in_ty
+                case TDelimCont(in_ty, out_ty):
                     if len(es) != 1:
                         raise TypeError(f"Calling continuation with wrong number of arguments {e}.")
                     check_expr(ctx, es[0], in_ty, gen_types)
@@ -323,7 +335,13 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> Type:
         case EShift(e):
             ety = type_check_expr(ctx, e, gen_types)
             match ety:
-                case TCallable([TDelimCont(in_ty)], ret_ty) | TCallable([TCallable([in_ty], ret_ty)]):
+                case TCallable([TDelimCont(in_ty, out_ty)], ret_ty):
+                    # return ret_ty
+                    return in_ty
+                case TCallable([TCallable([in_ty], ret_ty)], ret_ty2):
+                    # return ret_ty2
+                    return in_ty
+                case TCallable([TCallable([], ret_ty)]):
                     return ret_ty
                 # case TCallable([TCallable([in_ty], ret_ty)]):
                 #     return ret_ty
@@ -399,8 +417,9 @@ def type_well_formed(ctx: TCtx, t: Type) -> None:
                 raise TypeError(f"Dataclass {name} was not (yet) defined.")
         case TCont(in_ty):
             type_well_formed(ctx, in_ty)
-        case TDelimCont(in_ty):
+        case TDelimCont(in_ty, out_ty):
             type_well_formed(ctx, in_ty)
+            type_well_formed(ctx, out_ty)
         case TGenerator(in_ty, out_ty):
             type_well_formed(ctx, in_ty)
             type_well_formed(ctx, out_ty)

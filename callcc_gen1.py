@@ -1,20 +1,19 @@
 def gen_a(a: int, b: int) -> Generator[int, int]:
     c = yield 5
     a = 59 + b + c
-    r = yield (a + 2)
-    return r
+    return (yield (a + 2))
+    # return r
 
 def gen_b(a: int, b: bool) -> Generator[int, int]:
     gen_inner = gen_c()
     if b:
         i = 0
         while True:
-            k = yield i
-            print(k)
+            print((yield i))
             i = i + a + gen_inner(0)
     else:
         r = yield -1
-        return 20
+        return r
     return 5
 
 def gen_c() -> Generator[int, int]:

@@ -26,9 +26,14 @@ def resolve_stmt(s: src.Stmt) -> tgt.Stmt:
         case src.SExpr(e):
             e_out = resolve_expr(e)
             return tgt.SExpr(e_out)
-        case src.SPrint(e):
+        case src.SPrint(e, ty):
             e_out = resolve_expr(e)
-            return tgt.SPrint(e_out)
+            match ty:
+                case TInt():
+                    return tgt.SPrint(e_out)
+                case TList(_):
+                    return tgt.SPrintList(e_out)
+            # return tgt.SPrint(e_out)
         case src.SAssign(x, t, e):
             x_out = resolve_lhs(x)
             e_out = resolve_expr(e)

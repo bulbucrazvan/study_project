@@ -43,6 +43,9 @@ def shrink_stmt(s: src.Stmt, generators: IList[Id]) -> tgt.Stmt:
         case src.SPrint(e):
             e_out = shrink_expr(e, generators)
             return tgt.SPrint(e_out)
+        case src.SPrintList(e):
+            e_out = shrink_expr(e, generators)
+            return tgt.SPrintList(e_out)
         case src.SAssign(x, e):
             x_out = shrink_lhs(x, generators)
             e_out = shrink_expr(e, generators)

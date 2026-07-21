@@ -51,6 +51,9 @@ def convert_generator_fn_stmt(s: src.Stmt, param_map: dict[Id, int]) -> tgt.Stmt
         case src.SPrint(e):
             e_out = convert_generator_fn_expr(e, param_map)
             return tgt.SPrint(e_out)
+        case src.SPrintList(e):
+            e_out = convert_generator_fn_expr(e, param_map)
+            return tgt.SPrintList(e_out)
         case src.SAssign(x, _, e):
             x_out = convert_generator_fn_lhs(x, param_map)
             e_out = convert_generator_fn_expr(e, param_map)

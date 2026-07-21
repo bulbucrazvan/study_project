@@ -127,7 +127,7 @@ class LSubscript:
     offset: Expr
 
 
-type Stmt = SExpr | SPrint | SAssign | SIf | SWhile | SReturn
+type Stmt = SExpr | SPrint | SPrintList | SAssign | SIf | SWhile | SReturn
 
 @dataclass(frozen=True)
 class SExpr:
@@ -136,6 +136,10 @@ class SExpr:
 @dataclass(frozen=True)
 class SPrint:
     e: Expr
+
+@dataclass(frozen=True)
+class SPrintList:
+    expr: Expr
 
 @dataclass(frozen=True)
 class SAssign:
@@ -196,7 +200,7 @@ def pretty_stmt(s: Stmt) -> str:
             return pretty_expr(e)
         case SAssign(x, e):
             return pretty_lhs(x) + " = " + pretty_expr(e)
-        case SPrint(e):
+        case SPrint(e) | SPrintList(e):
             return "print(" + pretty_expr(e) + ")"
         case SIf(test, body, orelse):
             return f"if {pretty_expr(test)}:\n" \

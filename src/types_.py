@@ -13,6 +13,10 @@ class CallType(Enum):
 class ObjectType(Enum):
     TUPLE = 1
     LIST = 2
+
+class PrintType(Enum):
+    INT = 1
+    LIST = 2
 # Type Syntax
 
 type Type = TBool | TInt | TNone | TTuple | TCallable | TClass | TCont | TGenerator | TDelimCont | TNever
@@ -40,6 +44,7 @@ class TCont:
 @dataclass
 class TDelimCont:
     in_ty: Type
+    out_ty: Type
 
 @dataclass
 class TGenerator:
@@ -84,8 +89,8 @@ def pretty_type(t: Type) -> str:
             return "Never"
         case TCont(in_ty):
             return f"Cont[{pretty_type(in_ty)}]"
-        case TDelimCont(in_ty):
-            return f"DCont[{pretty_type(in_ty)}]"
+        case TDelimCont(in_ty, out_ty):
+            return f"DCont[{pretty_type(in_ty)}, {pretty_type(out_ty)}]"
         case TTuple(ts):
             return f"tuple[{pretty_types(ts)}]"
         case TList(t_l):

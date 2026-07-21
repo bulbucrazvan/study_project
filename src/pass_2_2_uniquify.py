@@ -32,6 +32,9 @@ def uniquify_stmt(renaming: dict[Id, Id], s: src.Stmt) -> tgt.Stmt:
         case src.SPrint(e):
             e = uniquify_expr(renaming, e)
             return tgt.SPrint(e)
+        case src.SPrintList(e):
+            e = uniquify_expr(renaming, e)
+            return tgt.SPrintList(e)
         case src.SAssign(x, e):
             x_out = uniquify_lhs(renaming, x)
             e = uniquify_expr(renaming, e)

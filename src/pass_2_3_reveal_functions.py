@@ -35,6 +35,9 @@ def reveal_stmt(funs: set[Id], s: src.Stmt) -> tgt.Stmt:
         case src.SPrint(e):
             e_out = reveal_expr(funs, e)
             return tgt.SPrint(e_out)
+        case src.SPrintList(e):
+            e_out = reveal_expr(funs, e)
+            return tgt.SPrintList(e_out)
         case src.SAssign(x, e):
             x_out = reveal_lhs(funs, x)
             e_out = reveal_expr(funs, e)

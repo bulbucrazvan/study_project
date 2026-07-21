@@ -117,9 +117,10 @@ type Stmt = SExpr | SPrint | SAssign | SIf | SWhile | SReturn | SClass
 class SExpr:
     expr: Expr
 
-@dataclass(frozen=True)
+@dataclass
 class SPrint:
     expr: Expr
+    ty: Type = None
 
 @dataclass(frozen=True)
 class SAssign:

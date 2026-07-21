@@ -29,6 +29,9 @@ def closure_conv_stmt(decls_out: list[tgt.Decl], s: src.Stmt) -> tgt.Stmt:
         case src.SPrint(e):
             e_out = closure_conv_expr(decls_out, e)
             return tgt.SPrint(e_out)
+        case src.SPrintList(e):
+            e_out = closure_conv_expr(decls_out, e)
+            return tgt.SPrintList(e_out)
         case src.SAssign(lhs, e):
             lhs_out = closure_conv_lhs(decls_out, lhs)
             e_out = closure_conv_expr(decls_out, e)

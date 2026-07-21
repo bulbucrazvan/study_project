@@ -112,10 +112,14 @@ class LSubscript:
 
 # Statements
 
-type Stmt = SPrint | SAssign | SIf | SWhile | SCollect | SReturn | SExit
+type Stmt = SPrint | SPrintList | SAssign | SIf | SWhile | SCollect | SReturn | SExit
 
 @dataclass(frozen=True)
 class SPrint:
+    expr: ExprAtom
+
+@dataclass(frozen=True)
+class SPrintList:
     expr: ExprAtom
 
 @dataclass(frozen=True)
@@ -184,7 +188,7 @@ def pretty_stmt(s: Stmt) -> str:
     match s:
         case SAssign(lhs, e):
             return pretty_lhs(lhs) + " = " + pretty_expr(e)
-        case SPrint(e):
+        case SPrint(e) | SPrintList(e):
             return "print(" + pretty_expr(e) + ")"
         case SIf(test, body, orelse):
             return f"if {pretty_expr(test)}:\n" \

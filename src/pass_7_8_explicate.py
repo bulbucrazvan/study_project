@@ -42,6 +42,9 @@ def explicate_stmt(out: tgt.Blocks, l: Label, s: src.Stmt) -> Label:
         case src.SPrint(e):
             out[l] += ilist(tgt.SPrint(explicate_atom(e)))
             return l
+        case src.SPrintList(e):
+            out[l] += ilist(tgt.SPrintList(explicate_atom(e)))
+            return l
         case src.SCollect(n):
             out[l] += ilist(tgt.SCollect(explicate_atom(n)))
             return l
