@@ -33,7 +33,6 @@ def resolve_stmt(s: src.Stmt) -> tgt.Stmt:
                     return tgt.SPrint(e_out)
                 case TList(_):
                     return tgt.SPrintList(e_out)
-            # return tgt.SPrint(e_out)
         case src.SAssign(x, t, e):
             x_out = resolve_lhs(x)
             e_out = resolve_expr(e)

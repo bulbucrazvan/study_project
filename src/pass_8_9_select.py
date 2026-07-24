@@ -334,21 +334,16 @@ def select_lhs(lhs: src.Lhs) -> tuple[Id | tgt.Offset, IList[tgt.Instr]]:
                     raise Exception("Subscripting on a constant is forbidden")
                 case tgt.Id(_) as x:
                     match select_atom(i):
-                        case tgt.Const(c, '63bit'):
-                            return tgt.Offset(x, 8*(c + 1) - 1), ilist()
-                        case tgt.Const(c, '64bit'):
+                        case tgt.Const(c, _):
                             return tgt.Offset(x, 8*(c + 1) - 1), ilist()
                         case Id(_) as offset_id:
                             tmp = Id.fresh("tmp")
                             body = ilist(
                                 tgt.Instr2("add", tmp, offset_id, tgt.Const(1, '63bit')),
                                 tgt.Instr2("sll", tmp, tmp, tgt.Const(2, '64bit')),
-                                tgt.Instr2("add", tmp, tmp, x),
-                                # tgt.Move(lhs_out, tgt.Offset(tmp, -1))
+                                tgt.Instr2("add", tmp, tmp, x)
                             )
                             return tgt.Offset(tmp, -1), body
-                    # We subtract 1 because of the heap pointer tag
-                    # return tgt.Offset(x, 8*(i + 1) - 1)
     raise Exception("Impossible!")
 
 def select_atom(e: src.ExprAtom) -> tgt.Const | Id:

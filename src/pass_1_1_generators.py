@@ -193,7 +193,7 @@ fn_step: tgt.DFun = tgt.DFun(
                 tgt.SExpr(tgt.ECall(
                     tgt.ETupleAccess(tgt.EVar(Id("state")), 0),
                     ilist(tgt.EVar(Id("v_in"))),
-                    tgt.CallType.NORMAL #tgt.CallType.CONTINUATION
+                    tgt.CallType.NORMAL
                 ))
             ),
             ilist(
@@ -219,7 +219,7 @@ fn_step: tgt.DFun = tgt.DFun(
                         tgt.SExpr(tgt.ECall(
                             tgt.ETupleAccess(tgt.EVar(Id("state")), 1),
                             ilist(tgt.EVar(Id("res"))),
-                            tgt.CallType.NORMAL#tgt.CallType.CONTINUATION
+                            tgt.CallType.NORMAL
                         ))
                         ),
                     ilist(
@@ -256,7 +256,7 @@ fn_gen_step: tgt.DFun = tgt.DFun(
             tgt.ECall(
                 tgt.ETupleAccess(tgt.EVar(Id("state")), 1),
                 ilist(tgt.EVar(Id("v_out"))),
-                tgt.CallType.NORMAL#tgt.CallType.CONTINUATION
+                tgt.CallType.NORMAL
             )),
         tgt.SReturn(tgt.EConst(0))
     )

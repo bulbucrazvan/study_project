@@ -36,7 +36,7 @@ def times(a: int, b: int) -> int:
     return res
 
 def reset_handler() -> None:
-    r = pythagorean(5)
+    r = pythagorean(19)
     print(r)
     return
 

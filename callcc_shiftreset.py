@@ -46,7 +46,7 @@ def test2(st: tuple[Callable[[int], int]], k2: Callable[[int], int]) -> int:
 
 def test3(st: tuple[Callable[[int], int]], k2: Callable[[int], int]) -> int:
     my_h: Callable[[Callable[[int], int]], int] = lambda k: k(20) + k2(5)
-    return shift2(my_h, st) - 28 + k2(5)
+    return k2(5) + shift2(my_h, st) - 28
 
 init: Callable[[int], int] = lambda v: 0
 state: tuple[Callable[[int], int]] = (init,)

@@ -29,7 +29,6 @@ from pass_5_6_alloc import alloc
 from pass_6_7_monadic import monadic
 from pass_7_8_explicate import explicate
 from pass_8_9_select import select
-# from pass_9_9_delimited_continuations import add_continuation_helpers
 from pass_9_10_assign_homes import assign_homes
 from pass_10_10_optimize import optimize
 from pass_10_11_patch_instructions import patch_instructions
@@ -175,11 +174,8 @@ if verbose:
 if verbose:
     print("\n===== INSTRUCTION SELECTION =====\n")
 blocks = select(blocks)
-# add_continuation_helpers(blocks)
 if verbose:
     print(ast_9_sel.pretty(blocks))
-
-
 
 if verbose:
     print("\n===== REGISTER ALLOCATION =====\n")
@@ -189,7 +185,7 @@ if verbose:
         print(f"{l}:")
         for key, val in reg_alloc.env.items():
             print(f"\t{key}: {val}")
-# exit()
+
 if verbose:
     print("\n===== ASSIGN HOMES =====\n")
 ast = assign_homes(blocks, reg_allocs)

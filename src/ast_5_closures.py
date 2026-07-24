@@ -89,10 +89,6 @@ class ECall:
     args: IList[Expr]
 
 @dataclass(frozen=True)
-class ECallCC:
-    fun: Expr
-
-@dataclass(frozen=True)
 class EFunRef:
     fun: Label
 
@@ -249,8 +245,6 @@ def pretty_expr(e: Expr) -> str:
             return f"{pretty_expr(func)}({args_str})"
         case EFunRef(name):
             return f"{name}"
-        case ECallCC(func):
-            return f"callcc({pretty_expr(func)})"
         case ECaptureCont():
             return "capture_cont()"
         case EInvokeCont(cont, arg):

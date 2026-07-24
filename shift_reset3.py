@@ -1,15 +1,23 @@
-def f_test(k1: DCont[int, int], k2: list[DCont[int, int]]) -> int:
+def store_continuation(k1: DCont[int, int], k2: list[DCont[int, int]]) -> int:
     k2[0] = k1
-    return 10 + k1(5)
+    return k1(3) - 5
 
-def resfn() -> int:
-    return 5
+def call_stack_padding(n: int, f_shift: Callable[[DCont[int, int]], int]) -> int:
+    if n == 0:
+        return shift(f_shift)
+    return times(n, call_stack_padding(n - 1, f_shift))
 
+def times(x: int, y: int) -> int:
+    sum = 0
+    while x > 0:
+        sum = sum + y
+        x = x - 1
+    return sum
 
 k: list[DCont[int, int]] = [0,]
-f_shift: Callable[[DCont[int, int]], int] = lambda p: 5 + f_test(p, k)
-f_reset: Callable[[], int] = lambda: 10 + resfn() + shift(f_shift)
+f_shift: Callable[[DCont[int, int]], int] = lambda p: 5 + store_continuation(p, k)
+f_reset: Callable[[], int] = lambda: call_stack_padding(5, f_shift) - 18
 y = reset(f_reset)
 print(y)
-z = k[0](5)
+z = k[0](3)
 print(z)

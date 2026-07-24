@@ -18,8 +18,7 @@ type Op2 = Literal["+", "-", "==", "!=", "<=", "<", ">", ">="]
 
 type Expr = EConst | EVar | EOp1 | EOp2 | EInput | EIf \
           | ETuple | ETupleAccess | ETupleLen | EList | EListAccess | EListAddition \
-          | ECall | ELambda | ECallCC | ECaptureCont | EInvokeCont \
-          | EPushDelim | EPopDelim | EFrameSize
+          | ECall | ELambda | ECallCC | ECaptureCont | EInvokeCont
 
 @dataclass(frozen=True)
 class EConst:
@@ -94,18 +93,6 @@ class ECallCC:
 
 @dataclass(frozen=True)
 class ECaptureCont:
-    pass
-
-@dataclass(frozen=True)
-class EPushDelim:
-    pass
-
-@dataclass(frozen=True)
-class EPopDelim:
-    pass
-
-@dataclass(frozen=True)
-class EFrameSize:
     pass
 
 @dataclass(frozen=True)

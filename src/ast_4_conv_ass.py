@@ -241,8 +241,6 @@ def pretty_expr(e: Expr) -> str:
         case ECall(func, args):
             args_str = ", ".join(pretty_expr(e) for e in args)
             return f"{pretty_expr(func)}({args_str})"
-        # case ECallCC(func):
-        #     return f"callcc({pretty_expr(func)})"
         case EFunRef(name):
             return f"{name}"
         case ELambda(params, body, fvs):

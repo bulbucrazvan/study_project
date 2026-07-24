@@ -1,35 +1,32 @@
-def gen_a(a: int, b: int) -> Generator[int, int]:
-    c = yield 5
-    a = 59 + b + c
-    return (yield (a + 2))
-    # return r
-
-def gen_b(a: int, b: bool) -> Generator[int, int]:
+def gen_a(a: int) -> Generator[int, bool]:
+    while a > 0:
+        a = a - 1
+        yield True
+    return False
+    
+def gen_b(gen_given: Generator[int, bool]) -> Generator[int, int]:
     gen_inner = gen_c()
-    if b:
-        i = 0
-        while True:
-            print((yield i))
-            i = i + a + gen_inner(0)
-    else:
-        r = yield -1
-        return r
+    fst = 0
+    snd = 1
+    gen_inner((fst, snd))
+    while True:
+        curr = gen_inner((fst, snd))
+        if not gen_given(0):
+            return 0
+        yield curr
+        fst = snd
+        snd = curr
     return 5
 
-def gen_c() -> Generator[int, int]:
-    i = 0
+def gen_c() -> Generator[tuple[int, int], int]:
+    tup = yield 0
     while True:
-        yield i
-        i = i + 1
+        tup = yield tup[0] + tup[1]
     return 0
 
-m = gen_a(8, 21)
-n = gen_b(5, True)
-print(m(n(10)))
-print(m(5))
-print(m(n(9)))
-print(n(9))
+limit = gen_a(30)
+n = gen_b(limit)
 i = 0
-while i < 500:
+while i < 40:
     print(n(i))
     i = i + 1
