@@ -93,7 +93,7 @@ def map_node(node: ast.AST) -> Any:
             return ETupleLen(map_node(arg))
         case ast.Expr(value):
             return SExpr(map_node(value))
-        case ast.FunctionDef(name, args, body, _, returns, _, _):
+        case ast.FunctionDef(name, args, body, decorators, returns, _, _):
             params: list[tuple[Id, Type]] = []
             for a in args.args:
                 if a.annotation is None:
@@ -104,7 +104,17 @@ def map_node(node: ast.AST) -> Any:
                 ret_ty: Type = TNone()
             else:
                 ret_ty = map_type_node(returns)
-            return DFun(Id(name), IList(params), ret_ty, map_nodes(body))
+            if decorators:
+                match decorators:
+                    case [ast.Call(ast.Name("answer_types"), [in_ty, out_ty])]:
+                        ans_in = map_type_node(in_ty)
+                        ans_out = map_type_node(out_ty)
+                    case _:
+                        raise UnsupportedFeature(node)
+            else:
+                ans_in = ret_ty
+                ans_out = ret_ty
+            return DFun(Id(name), IList(params), ret_ty, map_nodes(body), ans_in, ans_out)
         case ast.Return(e):
             match e:
                 case None:
@@ -162,8 +172,11 @@ def map_type_node(node: ast.AST) -> Type:
                     return TTuple(ilist(map_type_node(sl)))
         case ast.Subscript(ast.Name("list"), sl):
             return TList(map_type_node(sl))
+        case ast.Subscript(ast.Name("Callable"), ast.Tuple([ast.List(params), ret, ans_in, ans_out])):
+            return TCallable(map_type_nodes(params), map_type_node(ret), map_type_node(ans_in), map_type_node(ans_out))
         case ast.Subscript(ast.Name("Callable"), ast.Tuple([ast.List(params), ret])):
-            return TCallable(map_type_nodes(params), map_type_node(ret))
+            ret_ty = map_type_node(ret)
+            return TCallable(map_type_nodes(params), ret_ty, ret_ty, ret_ty)
         case ast.Subscript(ast.Name("Cont"), inp):
             return TCont(map_type_node(inp))
         case ast.Subscript(ast.Name("DCont"), ast.Tuple([in_ty, out_ty])):
@@ -181,11 +194,12 @@ def parse(src_str: str) -> Program:
 
 ### TEST
 tst = """
-def tst() -> int:
-    f: Callable[[Cont[int]], int] = lambda k: 10 + k(5) + k(k(5))
-    x = shift(f)
-    return x + 10
+def test(x: int, y: int, f: Callable[[int], int]) -> int:
+    x = x + f(y)
+    return x
 
-y = 10 + reset(tst)
-print(y)
+x = 10
+print(5)
+print([1, 2])
+
 """

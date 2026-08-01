@@ -19,7 +19,11 @@ class PrintType(Enum):
     LIST = 2
 # Type Syntax
 
-type Type = TBool | TInt | TNone | TTuple | TCallable | TClass | TCont | TGenerator | TDelimCont | TNever
+type Type = TBool | TInt | TNone | TTuple | TCallable | TClass | TCont | TGenerator | TDelimCont | TVar
+
+@dataclass
+class TVar:
+    name: Id
 
 @dataclass(frozen=True)
 class TBool:
@@ -63,7 +67,8 @@ class TList:
 class TCallable:
     param_tys: IList[Type]
     ret_ty: Type
-
+    ans_in: Type
+    ans_out: Type
 
 @dataclass
 class TClass:
@@ -87,6 +92,8 @@ def pretty_type(t: Type) -> str:
             return "None"
         case TNever():
             return "Never"
+        case TVar(x):
+            return f"{x}"
         case TCont(in_ty):
             return f"Cont[{pretty_type(in_ty)}]"
         case TDelimCont(in_ty, out_ty):
