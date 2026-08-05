@@ -9,7 +9,7 @@ def tail(lst: list[int]) -> list[int]:
 def f(k: Callable[[list[int]], list[int]]) -> Callable[[list[int]], list[int]]:
     return k
 
-@answer_types(list[int], Callable[[list[int]], list[int]])
+# @answer_types(list[int], Callable[[list[int]], list[int]])
 def append(lst: list[int]) -> list[int]:
     if len(lst) == 0:
         return shift(f)
@@ -17,7 +17,7 @@ def append(lst: list[int]) -> list[int]:
         cdr = tail(lst)
         return [lst[0]] + append(cdr)
 
-@answer_types(list[int], Callable[[list[int]], list[int]])
+# @answer_types(list[int], Callable[[list[int]], list[int]])
 def reset_handler() -> list[int]:
     return append([1,2,3])
 

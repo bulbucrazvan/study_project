@@ -192,19 +192,22 @@ def eval_stmt(env: RTEnv, s: Stmt) -> Optional[Value]:
                 case LId(x):
                     assign(env, x, eval_expr(env, e))
                 case LSubscript(sub, offset):
-                    e_out = eval_expr(e)
-                    sub_out = eval_expr(env, e)
+                    e_out = eval_expr(env, e)
+                    sub_out = eval_expr(env, sub)
+                    offset_out = eval_expr(env, offset)
                     match sub_out:
                         case VTuple(entries):
-                            entries[offset] = e_out
+                            entries[offset_out] = e_out
                         case _:
                             raise Exception("Indexing non-tuple value")
         case SIf(test, body, orelse):
             tv = eval_expr(env, test)
-            return eval_list_stmt(env, body) if tv else eval_list_stmt(env, orelse)
+            env_copy = RTEnv(env.current, env)
+            return eval_list_stmt(env_copy, body) if tv else eval_list_stmt(env_copy, orelse)
         case SWhile(test, body):
+            env_copy = RTEnv(env.current, env)
             while eval_expr(env, test):
-                match eval_list_stmt(env, body):
+                match eval_list_stmt(env_copy, body):
                     case None:
                         continue
                     case rv:

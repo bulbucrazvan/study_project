@@ -37,6 +37,7 @@ class EOp2:
     left: Expr
     op: Op2
     right: Expr
+    ty: Type = None
 
 @dataclass(frozen=True)
 class EInput:
@@ -219,7 +220,7 @@ def pretty_expr(e: Expr) -> str:
         case EOp1(op, e):
             return f"{op} {pretty_expr(e)}"
         case EOp2(e1, op, e2):
-            return f"({pretty_expr(e1)} {op} {pretty_expr(e2)})"
+            return f"({pretty_expr(e1)} {op if op != "list_add" else "+"} {pretty_expr(e2)})"
         case EInput():
             return "input_int()"
         case EIf(test, body, orelse):

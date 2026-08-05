@@ -1,7 +1,14 @@
-def test(x: int, y: int) -> int:
-    x = 5 + 10 + x
-    return x + y if x > 10 else 5
+h: Callable[[int], int] = lambda k: k + 10
+# g = lambda k: 10 + h(5)
+# f = lambda: 1 + shift(g)
 
-x = 10
-y = 5 + x + test(x, x + 10)
-print(y)
+# def g(k: Callable[[int], int]) -> int:
+#     return 10
+
+# def f() -> int:
+#     return 1 + shift(g)
+# res = reset(f)
+# print(res)
+x = [5, 3, 2]
+print(x + x)
+print (x[0])

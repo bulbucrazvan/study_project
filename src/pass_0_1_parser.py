@@ -6,6 +6,7 @@ from ast_1_python import *
 from identifier import Id
 from util.immutable_list import IList, ilist
 from types_ import ObjectType
+from type_checker import fresh_type_var
 
 @dataclass(frozen=True)
 class ParseError(Exception):
@@ -112,8 +113,8 @@ def map_node(node: ast.AST) -> Any:
                     case _:
                         raise UnsupportedFeature(node)
             else:
-                ans_in = ret_ty
-                ans_out = ret_ty
+                ans_in = TNone()
+                ans_out = TNone()
             return DFun(Id(name), IList(params), ret_ty, map_nodes(body), ans_in, ans_out)
         case ast.Return(e):
             match e:
@@ -182,7 +183,7 @@ def map_type_node(node: ast.AST) -> Type:
         case ast.Subscript(ast.Name("DCont"), ast.Tuple([in_ty, out_ty])):
             return TDelimCont(map_type_node(in_ty), map_type_node(out_ty))
         case ast.Subscript(ast.Name("Generator"), ast.Tuple([in_ty, out_ty])):
-            return TGenerator(map_type_node(in_ty), map_type_node(out_ty))
+            return TGenerator(map_type_node(in_ty), map_type_node(out_ty), TVar(fresh_type_var()), TVar(fresh_type_var()))
         case _:
             raise UnsupportedFeature(node)
 
@@ -194,12 +195,14 @@ def parse(src_str: str) -> Program:
 
 ### TEST
 tst = """
-def test(x: int, y: int, f: Callable[[int], int]) -> int:
-    x = x + f(y)
-    return x
+g = lambda k: 10
+f = lambda: 1 + shift(g)
 
-x = 10
-print(5)
-print([1, 2])
+# def g(k: Callable[[int], int]) -> int:
+#     return 10
 
+# def f() -> int:
+#     return 1 + shift(g)
+res = reset(f)
+print(res)
 """

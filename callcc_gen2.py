@@ -1,8 +1,8 @@
-def gen_a(m: tuple[int]) -> Generator[tuple[int], tuple[int]]:
+def gen_a(m: list[int]) -> Generator[list[int], list[int]]:
     # m = (1,)
     a = 5
     # yield (10,), b = (1,) -- same tuple as m
-    b = yield (a + 5,)
+    b = yield [a + 5,]
     # modify the tuple from both references to check that they're the same
     m[0] = b[0] + 4
     b[0] = m[0] + 500
@@ -13,7 +13,7 @@ def gen_a(m: tuple[int]) -> Generator[tuple[int], tuple[int]]:
     b[0] = 10
     return m
 
-tup = (1,)
+tup =[1,]
 # generator gets created, hasn't started yet
 a = gen_a(tup)
 # start generator, input value gets ignored as first yield hasn't been reached it

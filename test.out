@@ -1,0 +1,30 @@
+
+===== READING SOURCE FILE =====
+
+g = lambda k: 10
+f = lambda: 1 + shift(g)
+
+# def g(k: Callable[[int], int]) -> int:
+#     return 10
+
+# def f() -> int:
+#     return 1 + shift(g)
+res = reset(f)
+print(res)
+
+===== PARSING =====
+
+Program(body=ilist(SAssign(lhs=LId(id=Id(name='g')), ty=None, rhs=ELambda(params=ilist(Id(name='k')), body=EConst(value=10))), SAssign(lhs=LId(id=Id(name='f')), ty=None, rhs=ELambda(params=ilist(), body=EOp2(left=EConst(value=1), op='+', right=EShift(e=EVar(name=Id(name='g'))), ty=None))), SAssign(lhs=LId(id=Id(name='res')), ty=None, rhs=EReset(e=EVar(name=Id(name='f')))), SPrint(expr=EVar(name=Id(name='res')), ty=None)))
+
+g = lambda k: 10
+f = lambda : (1 + shift(g))
+res = reset(f)
+print(res)
+
+===== TYPE CHECKING =====
+
+{Id(name='___main___'): TCallable(param_tys=ilist(), ret_ty=TInt(), ans_in=TVar(name=Id(name='ty:0')), ans_out=TVar(name=Id(name='ty:1'))), Id(name='@ret'): TInt(), Id(name='@ans_in'): TVar(name=Id(name='ty:3')), Id(name='@ans_out'): TVar(name=Id(name='ty:3')), Id(name='g'): TCallable(param_tys=ilist(TCallable(param_tys=ilist(TVar(name=Id(name='ty:11'))), ret_ty=TVar(name=Id(name='ty:12')), ans_in=TVar(name=Id(name='ty:13')), ans_out=TVar(name=Id(name='ty:13')))), ret_ty=TInt(), ans_in=TVar(name=Id(name='ty:6')), ans_out=TVar(name=Id(name='ty:6'))), Id(name='f'): TCallable(param_tys=ilist(), ret_ty=TVar(name=Id(name='ty:20')), ans_in=TVar(name=Id(name='ty:12')), ans_out=TInt()), Id(name='res'): TVar(name=Id(name='ty:24'))}
+Program is well-typed.
+
+===== RESOLVE =====
+

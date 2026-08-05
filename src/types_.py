@@ -54,6 +54,8 @@ class TDelimCont:
 class TGenerator:
     in_ty: Type
     out_ty: Type
+    ans_in: Type
+    ans_out: Type
 
 @dataclass
 class TTuple:
