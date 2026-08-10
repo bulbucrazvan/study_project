@@ -5,4 +5,4 @@
 
 f: Callable[[int], int] = lambda x: x + 1
 tup: tuple[Callable[[int], int]] = (f,)
-print(tup[0](True))
+print(tup[0](1))

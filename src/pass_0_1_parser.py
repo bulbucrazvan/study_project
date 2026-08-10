@@ -177,11 +177,11 @@ def map_type_node(node: ast.AST) -> Type:
             return TCallable(map_type_nodes(params), map_type_node(ret), map_type_node(ans_in), map_type_node(ans_out))
         case ast.Subscript(ast.Name("Callable"), ast.Tuple([ast.List(params), ret])):
             ret_ty = map_type_node(ret)
-            return TCallable(map_type_nodes(params), ret_ty, ret_ty, ret_ty)
+            return TCallable(map_type_nodes(params), ret_ty, TVar(fresh_type_var()), TVar(fresh_type_var()))
         case ast.Subscript(ast.Name("Cont"), inp):
             return TCont(map_type_node(inp))
         case ast.Subscript(ast.Name("DCont"), ast.Tuple([in_ty, out_ty])):
-            return TDelimCont(map_type_node(in_ty), map_type_node(out_ty))
+            return TDelimCont(map_type_node(in_ty), map_type_node(out_ty), TVar(fresh_type_var()), TVar(fresh_type_var()))
         case ast.Subscript(ast.Name("Generator"), ast.Tuple([in_ty, out_ty])):
             return TGenerator(map_type_node(in_ty), map_type_node(out_ty), TVar(fresh_type_var()), TVar(fresh_type_var()))
         case _:
@@ -195,14 +195,15 @@ def parse(src_str: str) -> Program:
 
 ### TEST
 tst = """
-g = lambda k: 10
+g = lambda k: 10 + k(True)
 f = lambda: 1 + shift(g)
 
-# def g(k: Callable[[int], int]) -> int:
-#     return 10
+# def g(k: Callable[[bool], int]) -> int:
+#     return 10 + k(True)
 
 # def f() -> int:
 #     return 1 + shift(g)
+
 res = reset(f)
-print(res)
+print(1)
 """

@@ -49,6 +49,8 @@ class TCont:
 class TDelimCont:
     in_ty: Type
     out_ty: Type
+    ans_in: Type
+    ans_out: Type
 
 @dataclass
 class TGenerator:
@@ -98,7 +100,7 @@ def pretty_type(t: Type) -> str:
             return f"{x}"
         case TCont(in_ty):
             return f"Cont[{pretty_type(in_ty)}]"
-        case TDelimCont(in_ty, out_ty):
+        case TDelimCont(in_ty, out_ty, ans_in, ans_out):
             return f"DCont[{pretty_type(in_ty)}, {pretty_type(out_ty)}]"
         case TTuple(ts):
             return f"tuple[{pretty_types(ts)}]"

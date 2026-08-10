@@ -6,7 +6,7 @@ def test() -> int:
     x = x + y + 7
     return x
 
-def test2(k: DCont[int, int]) -> int:
+def test2(k: Callable[[int], int]) -> int:
     return k(1) + k(5) + 50
 
 def test3(k: Callable[[int], int]) -> int:

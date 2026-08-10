@@ -6,22 +6,33 @@ def tail(lst: list[int]) -> list[int]:
         i = i + 1
     return res
 
-def f(k: Callable[[list[int]], list[int]]) -> Callable[[list[int]], list[int]]:
-    return k
+# def f(k: Callable[[list[int]], list[int]]) -> Callable[[list[int]], list[int]]:
+#     return k
 
-# @answer_types(list[int], Callable[[list[int]], list[int]])
+# # @answer_types(list[int], Callable[[list[int]], list[int]])
+# def append(lst: list[int]) -> list[int]:
+#     if len(lst) == 0:
+#         return shift(f)
+#     else:
+#         cdr = tail(lst)
+#         return [lst[0]] + append(cdr)
+
+# # @answer_types(list[int], Callable[[list[int]], list[int]])
+# def reset_handler() -> list[int]:
+#     return append([1,2,3])
+
+# def append123() -> Callable[[list[int]], list[int]]:
+#     return reset(reset_handler)
+
+# print(append123()([8, 5, 6]))
+
 def append(lst: list[int]) -> list[int]:
     if len(lst) == 0:
-        return shift(f)
+        return shift(lambda k: k)
     else:
         cdr = tail(lst)
         return [lst[0]] + append(cdr)
 
-# @answer_types(list[int], Callable[[list[int]], list[int]])
-def reset_handler() -> list[int]:
-    return append([1,2,3])
+append123 = reset(lambda: append([1,2,3]))
 
-def append123() -> Callable[[list[int]], list[int]]:
-    return reset(reset_handler)
-
-print(append123()([8, 5, 6]))
+print(append123((8,5,6)))
