@@ -1,8 +1,0 @@
-Traceback (most recent call last):
-  File "/home/razvan/uni/study_project/src/compiler.py", line 111, in <module>
-    print(ast_1_1_resolve.pretty(ast))
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/razvan/uni/study_project/src/ast_1_1_resolve.py", line 187, in pretty
-    return "\n".join(pretty_decl_or_stmt(d) for d in p.body)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-TypeError: sequence item 3: expected str instance, NoneType found

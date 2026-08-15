@@ -1,4 +1,4 @@
-def flip_handler(k: DCont[int, int]) -> int:
+def flip_handler(k: Callable[[int], int]) -> int:
     k(1)
     k(0)
     return fail()
@@ -7,7 +7,7 @@ def flip() -> int:
     return shift(flip_handler)
 
 def fail() -> int:
-    f: Callable[[DCont[int, int]], int] = lambda k: -1
+    f: Callable[[Callable[[int], int]], int] = lambda k: -1
     return shift(f)
 
 def choice(n: int) -> int:
@@ -35,10 +35,10 @@ def times(a: int, b: int) -> int:
         i = i + 1
     return res
 
-def reset_handler() -> None:
+def reset_handler() -> int:
     r = pythagorean(19)
     print(r)
-    return
+    return 0
 
 reset(reset_handler)
 

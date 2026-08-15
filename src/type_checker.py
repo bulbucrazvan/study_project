@@ -160,11 +160,12 @@ def type_check(p: Program) -> None:
             main_fun = DFun(Id("___main___"), ilist(), TInt(), main_body + ilist(SReturn(EConst(0))), TNone(), TNone())
             type_declare_def(ctx, main_fun)
             type_check_def(ctx, main_fun)
+            print(ctx)
 
 def type_declare_def(ctx: TCtx, d: Decl) -> None:
     match d:
         case DFun(funcvar, parameters, result_type, _, _, _):
-            ftype = TCallable(IList([ty for (_, ty) in parameters]), d.ret_ty, TVar(fresh_type_var()), TVar(fresh_type_var()))
+            ftype = TCallable(IList([ty for (_, ty) in parameters]), result_type, TVar(fresh_type_var()), TVar(fresh_type_var()))
             if funcvar in ctx:
                 raise TypeError(f"Function {funcvar} defined twice")
             ctx[funcvar] = ftype
@@ -188,14 +189,15 @@ def type_check_def(ctx: TCtx, d: Decl) -> None:
             local_ctx = ctx.copy()
             local_ctx.update(parameters)
             local_ctx[Id('@ret')] = result_type.out_ty if is_generator else result_type
-            local_ctx[Id("@ans_in")] = TVar(fresh_type_var()) if isinstance(ans_in, TNone) or ans_in is None else ans_in
-            local_ctx[Id("@ans_out")] = TVar(fresh_type_var()) if isinstance(ans_out, TNone) or ans_out is None else ans_out
+            local_ctx[Id("@ans_in")] = TVar(fresh_type_var())# if isinstance(ans_in, TNone) or ans_in is None else ans_in
+            local_ctx[Id("@ans_out")] = TVar(fresh_type_var())# if isinstance(ans_out, TNone) or ans_out is None else ans_out
             success, constraints, ans_out = type_check_stmts(local_ctx, body, gen_types, local_ctx[Id("@ans_in")])
             if not success:
                 raise TypeError(f"Function {funcvar} does not return {result_type} on all paths")
             constraints += ilist(Eq(ans_out, local_ctx[Id("@ans_out")]))
             subst = resolve_constraints(constraints, local_ctx)
-            local_ctx = apply_ctx(subst, local_ctx)
+            apply_ctx(subst, local_ctx)
+            # apply_ctx(subst, ctx)
             if is_generator:
                 result_type.ans_in = local_ctx[Id("@ans_in")]
                 result_type.ans_out = local_ctx[Id("@ans_out")]
@@ -204,14 +206,12 @@ def type_check_def(ctx: TCtx, d: Decl) -> None:
             else:
                 ctx[funcvar].ans_in = local_ctx[Id("@ans_in")]
                 ctx[funcvar].ans_out = local_ctx[Id("@ans_out")]
-            # apply_ctx(subst, ctx)
 
 def type_check_stmts(ctx: TCtx, ss: IList[Stmt], gen_types: tuple[Type, Type], ans_in: Type) -> tuple[bool, IList[Constraint], Type]:
     if not ss:
-        return True, ilist(), ans_in
-    constraints: IList[Constraint] = ilist()
+        return False, ilist(), ans_in
     (end, cr_i) = type_check_stmt(ctx, ss[0], gen_types)
-    constraints += ilist(Eq(ans_in, cr_i.ans_in)) + cr_i.constraints
+    constraints = ilist(Eq(ans_in, cr_i.ans_in)) + cr_i.constraints
     if end:
         return (True, constraints, cr_i.ans_out)
     for s in ss[1:]:
@@ -264,11 +264,11 @@ def type_check_stmt(ctx: TCtx, s: Stmt, gen_types: tuple[Type, Type]) -> tuple[b
             ctx_body = ctx.copy()
             ctx_orelse = ctx.copy()
             ans_in = TVar(fresh_type_var())
-            rt_body = type_check_stmts(ctx_body, body, gen_types, ans_in)
-            rt_else = type_check_stmts(ctx_orelse, orelse, gen_types, ans_in)
-            constraints += rt_body[1] + rt_else[1] + ilist(Eq(cr_ttest.ans_in, rt_body[2]), Eq(cr_ttest.ans_in, rt_else[2]))
+            end_body, rt_body, body_ans_out = type_check_stmts(ctx_body, body, gen_types, ans_in)
+            end_orelse, rt_orelse, orelse_ans_out = type_check_stmts(ctx_orelse, orelse, gen_types, ans_in)
+            constraints += rt_body + rt_orelse + ilist(Eq(cr_ttest.ans_in, body_ans_out), Eq(cr_ttest.ans_in, orelse_ans_out))
             add_src(constraints, s)
-            return rt_body[0] and rt_else[0], CheckResult(TNone(), ans_in, cr_ttest.ans_out, constraints)
+            return end_body and end_orelse, CheckResult(TNone(), ans_in, cr_ttest.ans_out, constraints)
         case SWhile(test, body):
             cr_ttest = type_check_expr(ctx, test, gen_types)
             constraints = cr_ttest.constraints + ilist(Eq(cr_ttest.ty, TBool()))
@@ -667,7 +667,9 @@ def apply(subst: ATSubst, ty: Type) -> Type:
             return TCallable(IList([apply(subst, param) for param in params]), apply(subst, ret_ty), apply(subst, ans_in), apply(subst, ans_out))
 
 def apply_ctx(subst: ATSubst, ctx: TCtx) -> TCtx:
-    return {x : apply(subst, t) for x, t in ctx.items()}
+    for x, t in ctx.items():
+        ctx[x] = apply(subst, t)
+    # return {x : apply(subst, t) for x, t in ctx.items()}
 
 def apply_constraint(subst: ATSubst, constraint: Constraint) -> Constraint:
     match constraint:
@@ -790,7 +792,9 @@ def resolve_constraints(constraints: IList[Constraint], ctx: TCtx) -> ATSubst:
         for k,v in apply_ctx(subst, ctx).items():
             print(f"{k}: {v}")
         print_errors(errors)
-        raise TypeError("Quitting.")
+        raise SystemExit("Quitting.")
+    # print(work_queue)
+    # print(fuel)
     return subst
 
 def resolve_class_constraint(res_constraint: ClassConstraint, ctx: TCtx) -> ConstraintResult:
