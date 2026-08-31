@@ -160,7 +160,6 @@ def type_check(p: Program) -> None:
             main_fun = DFun(Id("___main___"), ilist(), TInt(), main_body + ilist(SReturn(EConst(0))), TNone(), TNone())
             type_declare_def(ctx, main_fun)
             type_check_def(ctx, main_fun)
-            print(ctx)
 
 def type_declare_def(ctx: TCtx, d: Decl) -> None:
     match d:
@@ -180,7 +179,7 @@ def type_declare_class(ctx: TCtx, c: SClass) -> None:
 
 def type_check_def(ctx: TCtx, d: Decl) -> None:
     match d:
-        case DFun(funcvar, parameters, result_type, body, ans_in, ans_out):
+        case DFun(funcvar, parameters, result_type, body, _, _):
             type_well_formed(ctx, result_type)
             types_well_formed(ctx, IList([t for _, t in parameters]))
             is_generator = isinstance(result_type, TGenerator)
@@ -189,15 +188,15 @@ def type_check_def(ctx: TCtx, d: Decl) -> None:
             local_ctx = ctx.copy()
             local_ctx.update(parameters)
             local_ctx[Id('@ret')] = result_type.out_ty if is_generator else result_type
-            local_ctx[Id("@ans_in")] = TVar(fresh_type_var()) 
-            local_ctx[Id("@ans_out")] = TVar(fresh_type_var()) 
+            local_ctx[Id("@ans_in")] = TVar(fresh_type_var())
+            local_ctx[Id("@ans_out")] = TVar(fresh_type_var())
             success, constraints, ans_out = type_check_stmts(local_ctx, body, gen_types, local_ctx[Id("@ans_in")])
             if not success:
                 raise TypeError(f"Function {funcvar} does not return {result_type} on all paths")
             constraints += ilist(Eq(ans_out, local_ctx[Id("@ans_out")]))
             subst = resolve_constraints(constraints, local_ctx)
             apply_ctx(subst, local_ctx)
-            # apply_ctx(subst, ctx)
+            apply_ctx(subst, ctx)
             if is_generator:
                 result_type.ans_in = local_ctx[Id("@ans_in")]
                 result_type.ans_out = local_ctx[Id("@ans_out")]
@@ -209,7 +208,7 @@ def type_check_def(ctx: TCtx, d: Decl) -> None:
 
 def type_check_stmts(ctx: TCtx, ss: IList[Stmt], gen_types: tuple[Type, Type], ans_in: Type) -> tuple[bool, IList[Constraint], Type]:
     if not ss:
-        return False, ilist(), ans_in
+        return False, ilist(), TVar(fresh_type_var())
     (end, cr_i) = type_check_stmt(ctx, ss[0], gen_types)
     constraints = ilist(Eq(ans_in, cr_i.ans_in)) + cr_i.constraints
     if end:
@@ -263,12 +262,17 @@ def type_check_stmt(ctx: TCtx, s: Stmt, gen_types: tuple[Type, Type]) -> tuple[b
             constraints = cr_ttest.constraints + ilist(Eq(cr_ttest.ty, TBool()))
             ctx_body = ctx.copy()
             ctx_orelse = ctx.copy()
-            ans_in = TVar(fresh_type_var())
-            end_body, rt_body, body_ans_out = type_check_stmts(ctx_body, body, gen_types, ans_in)
-            end_orelse, rt_orelse, orelse_ans_out = type_check_stmts(ctx_orelse, orelse, gen_types, ans_in)
-            constraints += rt_body + rt_orelse + ilist(Eq(cr_ttest.ans_in, body_ans_out), Eq(cr_ttest.ans_in, orelse_ans_out))
+            ans_in_body = TVar(fresh_type_var())
+            ans_in_orelse = TVar(fresh_type_var())
+            end_body, rt_body, body_ans_out = type_check_stmts(ctx_body, body, gen_types, ans_in_body)
+            end_orelse, rt_orelse, orelse_ans_out = type_check_stmts(ctx_orelse, orelse, gen_types, ans_in_orelse)
+            constraints += rt_body + rt_orelse + ilist(
+                Eq(cr_ttest.ans_in, body_ans_out),
+                Eq(cr_ttest.ans_in, orelse_ans_out),
+                Eq(ans_in_body, ans_in_orelse),
+                Eq(body_ans_out, orelse_ans_out))
             add_src(constraints, s)
-            return end_body and end_orelse, CheckResult(TNone(), ans_in, cr_ttest.ans_out, constraints)
+            return end_body and end_orelse, CheckResult(body_ans_out, ans_in_body, cr_ttest.ans_out, constraints)
         case SWhile(test, body):
             cr_ttest = type_check_expr(ctx, test, gen_types)
             constraints = cr_ttest.constraints + ilist(Eq(cr_ttest.ty, TBool()))
@@ -669,7 +673,6 @@ def apply(subst: ATSubst, ty: Type) -> Type:
 def apply_ctx(subst: ATSubst, ctx: TCtx) -> TCtx:
     for x, t in ctx.items():
         ctx[x] = apply(subst, t)
-    # return {x : apply(subst, t) for x, t in ctx.items()}
 
 def apply_constraint(subst: ATSubst, constraint: Constraint) -> Constraint:
     match constraint:
@@ -735,7 +738,7 @@ def unify(t1: Type, t2: Type, constraint: Constraint) -> ConstraintResult:
             if len(ts1) != len(ts2):
                 return ConstraintError(constraint, f"Cannot unify tuples of different lengths {t1} and {t2}")
             constraints = IList([Eq(t1, t2) for t1, t2 in zip(ts1, ts2)])
-            return ConstraintSolved({}, ilist())
+            return ConstraintReduced(constraints)
         case (TClass(_, fields1), TClass(_, fields2)):
             return ConstraintReduced(ilist())
             # if len(fields1) != len(fields2):
@@ -779,22 +782,17 @@ def resolve_constraints(constraints: IList[Constraint], ctx: TCtx) -> ATSubst:
             case ConstraintError():
                 errors += ilist(constr_res)
                 fuel -= 1
-        # print(len(work_queue))
-        # print(work_queue)
-    # if True:
-        # for el in work_queue:
-        #     print(el)
-        # print("SUBST")
-        # for k,v in subst.items():
-        #     print(f"{k}: {v}")
-        # raise TypeInferenceError("Work queue not empty")
+
     if errors:
-        for k,v in apply_ctx(subst, ctx).items():
-            print(f"{k}: {v}")
         print_errors(errors)
         raise TypeError("Quitting.")
     if fuel == 0 and work_queue:
-        raise TypeError("Failed to solve all constraints")
+        print("Failed to solve all constraints.")
+        for constraint in work_queue:
+            print(f"{constraint}: {constraint.source}")
+        apply_ctx(subst, ctx)
+        print_ctx(ctx)
+        raise TypeError("Quitting.")
     return subst
 
 def resolve_class_constraint(res_constraint: ClassConstraint, ctx: TCtx) -> ConstraintResult:
@@ -945,6 +943,10 @@ def print_errors(errors: IList[ConstraintError]):
             indent += indent
         src_str = pretty_stmt(err.constraint.source[-1]) if isinstance(err.constraint.source[-1], stmts) else pretty_expr(err.constraint.source[-1])
         print(f"{indent}{src_str}")
+
+def print_ctx(ctx: TCtx):
+    for k,v in ctx.items():
+        print(f"{k}: {v}")
 
 def test_tc():
     csts = ilist(

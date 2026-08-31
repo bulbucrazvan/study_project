@@ -3,6 +3,6 @@
 # print(reset(reset_handler))
 
 
-f: Callable[[int], int] = lambda x: x + 1
-tup: tuple[Callable[[int], int]] = (f,)
+f = lambda x: x + 1
+tup = (f,)
 print(tup[0](1))

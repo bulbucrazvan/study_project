@@ -12,11 +12,11 @@ def visit(lst: list[int]) -> list[int]:
         return r
     car = lst[0]
     cdr = tail(lst)
-    f: Callable[[Callable[[list[int]], list[int]]], list[int]] = lambda k: [car] + k(visit(cdr))#helper(k, car, cdr)
+    f = lambda k: [car] + k(visit(cdr))#helper(k, car, cdr)
     return shift(f)
 
 def reverse(lst: list[int]) -> list[int]:
-    f: Callable[[], list[int]] = lambda: visit(lst)
+    f = lambda: visit(lst)
     return reset(f)
 
 def mirror(lst: list[int]) -> list[int]:

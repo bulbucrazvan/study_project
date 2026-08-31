@@ -118,19 +118,23 @@ def alloc_expr(e: src.Expr) -> tgt.Expr:
             e_out = alloc_expr(e)
             
             v = Id.fresh("v")
+            e_var = Id.fresh("e")
+            i_var = Id.fresh("i")
 
             # Add runtime boundary checking
             body = ilist(
+                tgt.SAssign(tgt.LId(e_var), e_out),
+                tgt.SAssign(tgt.LId(i_var), i_out),
                 tgt.SIf(
                     tgt.EOp2(
-                        tgt.ETupleLen(e_out),
+                        tgt.ETupleLen(tgt.EVar(e_var)),
                         '>',
-                        i_out
+                        tgt.EVar(i_var)
                     ),
                     ilist(
                         tgt.SIf(
                             tgt.EOp2(
-                                i_out,
+                                tgt.EVar(i_var),
                                 '>=',
                                 tgt.EConst(0, '64bit')
                             ),
@@ -140,7 +144,7 @@ def alloc_expr(e: src.Expr) -> tgt.Expr:
                     ),
                     ilist(tgt.SExit())
                 ),
-                tgt.SAssign(tgt.LId(v), tgt.EListAccess(e_out, i_out))
+                tgt.SAssign(tgt.LId(v), tgt.EListAccess(tgt.EVar(e_var), tgt.EVar(i_var)))
             )
 
             return tgt.EBegin(body, tgt.EVar(v))
