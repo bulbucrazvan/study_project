@@ -189,8 +189,8 @@ def type_check_def(ctx: TCtx, d: Decl) -> None:
             local_ctx = ctx.copy()
             local_ctx.update(parameters)
             local_ctx[Id('@ret')] = result_type.out_ty if is_generator else result_type
-            local_ctx[Id("@ans_in")] = TVar(fresh_type_var())# if isinstance(ans_in, TNone) or ans_in is None else ans_in
-            local_ctx[Id("@ans_out")] = TVar(fresh_type_var())# if isinstance(ans_out, TNone) or ans_out is None else ans_out
+            local_ctx[Id("@ans_in")] = TVar(fresh_type_var()) 
+            local_ctx[Id("@ans_out")] = TVar(fresh_type_var()) 
             success, constraints, ans_out = type_check_stmts(local_ctx, body, gen_types, local_ctx[Id("@ans_in")])
             if not success:
                 raise TypeError(f"Function {funcvar} does not return {result_type} on all paths")
@@ -792,9 +792,9 @@ def resolve_constraints(constraints: IList[Constraint], ctx: TCtx) -> ATSubst:
         for k,v in apply_ctx(subst, ctx).items():
             print(f"{k}: {v}")
         print_errors(errors)
-        raise SystemExit("Quitting.")
-    # print(work_queue)
-    # print(fuel)
+        raise TypeError("Quitting.")
+    if fuel == 0 and work_queue:
+        raise TypeError("Failed to solve all constraints")
     return subst
 
 def resolve_class_constraint(res_constraint: ClassConstraint, ctx: TCtx) -> ConstraintResult:

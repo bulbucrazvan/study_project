@@ -41,4 +41,3 @@ def reset_handler() -> int:
     return 0
 
 reset(reset_handler)
-

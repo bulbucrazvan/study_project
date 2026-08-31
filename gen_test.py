@@ -35,4 +35,4 @@ def append(lst: list[int]) -> list[int]:
 
 append123 = reset(lambda: append([1,2,3]))
 
-print(append123((8,5,6)))
+print(append123([8,5,6]))

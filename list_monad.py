@@ -30,9 +30,9 @@ def reify(thunk: Callable[[], int]) -> list[int]:
     return reset(f)
 
 def test_handler() -> int:
-    x = reflect([1, 2, 3, 4, 5, 6, 7, 8])
-    y = reflect([1, 2, 3, 4, 5, 6, 7, 8])
-    z = reflect([1, 2, 3, 4, 5, 6, 7])
+    x = reflect([1, 2, 3, 4])
+    y = reflect([1, 2, 3, 4, 5])
+    z = reflect([1, 2, 3])
     r = x + y + z
     print([x, y, z])
 
