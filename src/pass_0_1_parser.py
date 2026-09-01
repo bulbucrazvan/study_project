@@ -94,7 +94,7 @@ def map_node(node: ast.AST) -> Any:
             return ETupleLen(map_node(arg))
         case ast.Expr(value):
             return SExpr(map_node(value))
-        case ast.FunctionDef(name, args, body, decorators, returns, _, _):
+        case ast.FunctionDef(name, args, body, _, returns, _, _):
             params: list[tuple[Id, Type]] = []
             for a in args.args:
                 if a.annotation is None:
@@ -105,17 +105,7 @@ def map_node(node: ast.AST) -> Any:
                 ret_ty: Type = TNone()
             else:
                 ret_ty = map_type_node(returns)
-            if decorators:
-                match decorators:
-                    case [ast.Call(ast.Name("answer_types"), [in_ty, out_ty])]:
-                        ans_in = map_type_node(in_ty)
-                        ans_out = map_type_node(out_ty)
-                    case _:
-                        raise UnsupportedFeature(node)
-            else:
-                ans_in = TNone()
-                ans_out = TNone()
-            return DFun(Id(name), IList(params), ret_ty, map_nodes(body), ans_in, ans_out)
+            return DFun(Id(name), IList(params), ret_ty, map_nodes(body))
         case ast.Return(e):
             match e:
                 case None:
@@ -173,15 +163,9 @@ def map_type_node(node: ast.AST) -> Type:
                     return TTuple(ilist(map_type_node(sl)))
         case ast.Subscript(ast.Name("list"), sl):
             return TList(map_type_node(sl))
-        case ast.Subscript(ast.Name("Callable"), ast.Tuple([ast.List(params), ret, ans_in, ans_out])):
-            return TCallable(map_type_nodes(params), map_type_node(ret), map_type_node(ans_in), map_type_node(ans_out))
         case ast.Subscript(ast.Name("Callable"), ast.Tuple([ast.List(params), ret])):
             ret_ty = map_type_node(ret)
             return TCallable(map_type_nodes(params), ret_ty, TVar(fresh_type_var()), TVar(fresh_type_var()))
-        case ast.Subscript(ast.Name("Cont"), inp):
-            return TCont(map_type_node(inp))
-        case ast.Subscript(ast.Name("DCont"), ast.Tuple([in_ty, out_ty])):
-            return TDelimCont(map_type_node(in_ty), map_type_node(out_ty), TVar(fresh_type_var()), TVar(fresh_type_var()))
         case ast.Subscript(ast.Name("Generator"), ast.Tuple([in_ty, out_ty])):
             return TGenerator(map_type_node(in_ty), map_type_node(out_ty), TVar(fresh_type_var()), TVar(fresh_type_var()))
         case _:
@@ -193,43 +177,3 @@ def map_type_nodes(nodes: Sequence[Any]) -> IList[Type]:
 def parse(src_str: str) -> Program:
     return Program(map_nodes(ast.parse(src_str).body))
 
-### TEST
-tst = """
-def tail(lst: list[int]) -> list[int]:
-    res: list[int] = []
-    i = 1
-    while i < len(lst):
-        res = res + [lst[i]]
-        i = i + 1
-    return res
-
-def flatten(l: list[list[int]]) -> list[int]:
-    res: list[int] = []
-    i = 0 
-    while i < len(l):
-        res = res + l[i]
-        i = i + 1
-    return res
-
-def loop(l: list[int], n: int) -> list[int]:
-    if len(l) == 0:
-        res: list[int] = []
-        return res
-    first = l[0]
-    rest = tail(l)
-    if n == 0:
-        f: Callable[[Callable[[list[int]], list[int]]], list[int]] = lambda k: [first] + k(rest)
-        return shift(f)
-    return [first] + loop(rest, n-1)
-
-def take(l: list[int], n: int) -> list[int]:
-    f: Callable[[], list[int]] = lambda: loop(l, n)
-    return reset(f)
-
-x = [0, 1, 2, 3, 4]
-y = take(x, 3)
-print(y)
-
-
-        
-"""

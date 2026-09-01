@@ -13,7 +13,7 @@ from identifier import Id
 class TypeError(Exception):
     msg: str
 
-# Typing context
+# Constraint Types
 
 @dataclass(kw_only = True)
 class Constraint:
@@ -95,14 +95,7 @@ class FunctionCall(ClassConstraint):
     res_ty: Type
     gen_types: tuple[Type, Type]
 
-# @dataclass
-# class ShiftCall(ClassConstraint):
-#     f: CheckResult
-#     fin_ans_in: Type
-#     fin_ans_out: Type
-#     arg: CheckResult
-#     res_ty: Type
-#     gen_types: tuple[Type, Type]
+# Typing context
 
 class TCtx:
     def __init__(self, parent=None):
@@ -135,8 +128,7 @@ class TCtx:
         else:
             raise KeyError(key)
 
-# type TCtx = dict[Id, Type]
-type ATSubst = dict[Id, Type]
+type TSubst = dict[Id, Type]
 
 # Type Checking
 
@@ -157,13 +149,13 @@ def type_check(p: Program) -> None:
                         type_check_def(ctx, s)
                     case _:
                         main_body += ilist(s)
-            main_fun = DFun(Id("___main___"), ilist(), TInt(), main_body + ilist(SReturn(EConst(0))), TNone(), TNone())
+            main_fun = DFun(Id("___main___"), ilist(), TInt(), main_body + ilist(SReturn(EConst(0))))
             type_declare_def(ctx, main_fun)
             type_check_def(ctx, main_fun)
 
 def type_declare_def(ctx: TCtx, d: Decl) -> None:
     match d:
-        case DFun(funcvar, parameters, result_type, _, _, _):
+        case DFun(funcvar, parameters, result_type, _):
             ftype = TCallable(IList([ty for (_, ty) in parameters]), result_type, TVar(fresh_type_var()), TVar(fresh_type_var()))
             if funcvar in ctx:
                 raise TypeError(f"Function {funcvar} defined twice")
@@ -179,7 +171,7 @@ def type_declare_class(ctx: TCtx, c: SClass) -> None:
 
 def type_check_def(ctx: TCtx, d: Decl) -> None:
     match d:
-        case DFun(funcvar, parameters, result_type, body, _, _):
+        case DFun(funcvar, parameters, result_type, body):
             type_well_formed(ctx, result_type)
             types_well_formed(ctx, IList([t for _, t in parameters]))
             is_generator = isinstance(result_type, TGenerator)
@@ -188,13 +180,15 @@ def type_check_def(ctx: TCtx, d: Decl) -> None:
             local_ctx = ctx.copy()
             local_ctx.update(parameters)
             local_ctx[Id('@ret')] = result_type.out_ty if is_generator else result_type
-            local_ctx[Id("@ans_in")] = TVar(fresh_type_var())
-            local_ctx[Id("@ans_out")] = TVar(fresh_type_var())
+            local_ctx[Id("@ans_in")] = local_ctx[funcvar].ans_in
+            local_ctx[Id("@ans_out")] = local_ctx[funcvar].ans_out
+
             success, constraints, ans_out = type_check_stmts(local_ctx, body, gen_types, local_ctx[Id("@ans_in")])
             if not success:
                 raise TypeError(f"Function {funcvar} does not return {result_type} on all paths")
             constraints += ilist(Eq(ans_out, local_ctx[Id("@ans_out")]))
             subst = resolve_constraints(constraints, local_ctx)
+
             apply_ctx(subst, local_ctx)
             apply_ctx(subst, ctx)
             if is_generator:
@@ -209,21 +203,20 @@ def type_check_def(ctx: TCtx, d: Decl) -> None:
 def type_check_stmts(ctx: TCtx, ss: IList[Stmt], gen_types: tuple[Type, Type], ans_in: Type) -> tuple[bool, IList[Constraint], Type]:
     if not ss:
         return False, ilist(), TVar(fresh_type_var())
+
     (end, cr_i) = type_check_stmt(ctx, ss[0], gen_types)
     constraints = ilist(Eq(ans_in, cr_i.ans_in)) + cr_i.constraints
     if end:
         return (True, constraints, cr_i.ans_out)
+    
     for s in ss[1:]:
         (end, cr_j) = type_check_stmt(ctx, s, gen_types)
         constraints += cr_j.constraints + ilist(Eq(cr_i.ans_out, cr_j.ans_in))
         cr_i = cr_j
         if end:
             return (True, constraints, cr_i.ans_out)
-    return (False, constraints, cr_i.ans_out)
 
-def add_src(constraints: IList[Constraint], src: Expr | Stmt):
-    for constr in constraints:
-        constr.source += ilist(src)
+    return (False, constraints, cr_i.ans_out)
 
 def type_check_stmt(ctx: TCtx, s: Stmt, gen_types: tuple[Type, Type]) -> tuple[bool, CheckResult]:
     match s:
@@ -242,8 +235,7 @@ def type_check_stmt(ctx: TCtx, s: Stmt, gen_types: tuple[Type, Type]) -> tuple[b
                 type_well_formed(ctx, t)
                 if x not in ctx:
                     ctx[x] = TVar(fresh_type_var())
-                cr.constraints += ilist(Eq(cr.ty, ctx[x]))
-                cr.constraints += ilist(Eq(cr.ty, t))
+                cr.constraints += ilist(Eq(cr.ty, ctx[x]), Eq(cr.ty, t))
             else:
                 if x not in ctx:
                     ctx[x] = TVar(fresh_type_var())
@@ -260,12 +252,14 @@ def type_check_stmt(ctx: TCtx, s: Stmt, gen_types: tuple[Type, Type]) -> tuple[b
         case SIf(test, body, orelse):
             cr_ttest = type_check_expr(ctx, test, gen_types)
             constraints = cr_ttest.constraints + ilist(Eq(cr_ttest.ty, TBool()))
+
             ctx_body = ctx.copy()
             ctx_orelse = ctx.copy()
             ans_in_body = TVar(fresh_type_var())
             ans_in_orelse = TVar(fresh_type_var())
             end_body, rt_body, body_ans_out = type_check_stmts(ctx_body, body, gen_types, ans_in_body)
             end_orelse, rt_orelse, orelse_ans_out = type_check_stmts(ctx_orelse, orelse, gen_types, ans_in_orelse)
+
             constraints += rt_body + rt_orelse + ilist(
                 Eq(cr_ttest.ans_in, body_ans_out),
                 Eq(cr_ttest.ans_in, orelse_ans_out),
@@ -381,8 +375,12 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> CheckRe
             crtest = type_check_expr(ctx, test, gen_types)
             crbody = type_check_expr(ctx, body, gen_types)
             crorelse = type_check_expr(ctx, orelse, gen_types)
-            constraints = crtest.constraints + crbody.constraints + crorelse.constraints + ilist(Eq(crtest.ty, TBool()), Eq(crbody.ty, crorelse.ty))
-            constraints += ilist(Eq(crbody.ans_in, crorelse.ans_in), Eq(crbody.ans_out, crorelse.ans_out), Eq(crtest.ans_in, crbody.ans_out))
+            constraints = crtest.constraints + crbody.constraints + crorelse.constraints + ilist(
+                Eq(crtest.ty, TBool()),
+                Eq(crbody.ty, crorelse.ty),
+                Eq(crbody.ans_in, crorelse.ans_in),
+                Eq(crbody.ans_out, crorelse.ans_out),
+                Eq(crtest.ans_in, crbody.ans_out))
             add_src(constraints, e)
             res = CheckResult(crbody.ty, crbody.ans_in, crtest.ans_out, constraints)
             return res
@@ -410,7 +408,7 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> CheckRe
             final_ans_out = cre_i.ans_out
             for el in es[1:]:
                 cre_j = type_check_expr(ctx, el, gen_types)
-                constraints += ilist(Eq(cre_i.ans_in, cre_j.ans_out), Eq(list_ty, cre_j.ty)) + cre_j.constraints
+                constraints += cre_j.constraints + ilist(Eq(cre_i.ans_in, cre_j.ans_out), Eq(list_ty, cre_j.ty))
                 cre_i = cre_j
             final_ans_in = cre_i.ans_in
             add_src(constraints, e)
@@ -446,9 +444,6 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> CheckRe
             add_src(constraints, e)
             return CheckResult(res_ty, cr_f.ans_in, cr_f.ans_out, constraints)
         case ECallCC(f):
-            # ctx; a1 |- f: (A/X -> C/Y)/S -> A/T; a2
-            # ----------------------------
-            # ctx; a1 |- callcc(f): A; a2
             cr_f = type_check_expr(ctx, f, gen_types)
             k_in_ty = TVar(fresh_type_var())
             k_out_ty = TVar(fresh_type_var())
@@ -471,7 +466,9 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> CheckRe
                 raise TypeError(f"Invoking yield in a non-generator function.")
             cr_e = type_check_expr(ctx, e_yield, gen_types)
             res_ty = TVar(fresh_type_var())
-            constraints = cr_e.constraints + ilist(Eq(cr_e.ty, gen_types[1]), Eq(res_ty, gen_types[0]))
+            constraints = cr_e.constraints + ilist(
+                Eq(cr_e.ty, gen_types[1]),
+                Eq(res_ty, gen_types[0]))
             add_src(constraints, e)
             return CheckResult(res_ty, cr_e.ans_in, cr_e.ans_out, constraints)
         case EReset(f):
@@ -503,55 +500,6 @@ def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> CheckRe
             add_src(constraints, e)
             return CheckResult(k_param_ty, k_res_ty, f_ans_out, constraints)
 
-# check expression against given type
-def check_expr(ctx: TCtx, e: Expr, ty: Type, gen_types: tuple[Type, Type]) -> None:
-    match e:
-        case ELambda(xs, body):
-            match ty:
-                # case TCallable(ilist(TCont(in_ty)), ret_ty):
-                case TCallable(arg_tys, ret_ty):
-                    if len(xs) != len(arg_tys):
-                        raise TypeError(f"Wrong number of arguments: {pretty_expr(e)} - {pretty_type(ty)}.")
-                    new_ctx = ctx.copy()
-                    new_ctx.update(zip(xs, arg_tys))
-                    check_expr(new_ctx, body, ret_ty, gen_types)
-                case _:
-                    raise TypeError(f"Lambda cannot have type {pretty_type(ty)}.")
-        case _:
-            te = type_check_expr(ctx, e, gen_types)
-            check_type_equal(te, ty, e)
-
-# Type Equality
-
-def check_type_equal(thave: Type, texpect: Type, es: Expr | Stmt) -> None:
-    match (thave, texpect):
-        case (TTuple(tshave), TTuple(tsexpect)) if len(tshave) == len(tsexpect):
-            for thave_i, texpect_i in zip(tshave, tsexpect):
-                check_type_equal(thave_i, texpect_i, es)
-        case (TList(tlhave), TList(tlexpect)):
-            check_type_equal(tlhave, tlexpect, es)
-        case (None, _) | (_, None):
-            return
-        case _:
-            if thave != texpect:
-                if (isinstance(thave, TInt) and isinstance(texpect, (TDelimCont, TCont))) or (isinstance(thave, (TDelimCont, TCont)) and isinstance(texpect, TInt)):
-                    return
-                raise TypeError(f"I got {repr(thave)} but I expected {repr(texpect)} in {repr(es)}.")
-
-    # if thave != texpect:
-    #     # if (isinstance(thave, TInt) and isinstance(texpect, TDelimCont)) or (isinstance(thave, TDelimCont) and isinstance(texpect, TInt)):
-    #     #     return
-    #     raise TypeError(f"I got {repr(thave)} but I expected {repr(texpect)} in {repr(es)}.")
-
-def check_ctx_equal(ctx1: TCtx, ctx2: TCtx, es: Expr | Stmt) -> None:
-    # return
-    ctx1_iter = ctx1.copy()
-    for x in ctx1_iter:
-        if x in ctx2:
-            check_type_equal(ctx1[x], ctx2[x], es)
-        else:
-            del ctx1[x]
-
 # Type Well Formed
 
 def types_well_formed(ctx: TCtx, ts: IList[Type]) -> None:
@@ -579,32 +527,18 @@ def type_well_formed(ctx: TCtx, t: Type) -> None:
             type_well_formed(ctx, in_ty)
             type_well_formed(ctx, out_ty)
 
+def add_src(constraints: IList[Constraint], src: Expr | Stmt):
+    for constr in constraints:
+        constr.source += ilist(src)
 
-# Core HM for Answer Types
+# Constraint Solver
+
 class TypeInferenceError(Exception):
     pass
 
-class PriorityQueue():
-    def __init__(self):
-        self._queue = []
-        self._index = 0
-    
-
-    def __bool__(self) -> bool:
-        return not self._queue
-
-    def push(self, item: Constraint):
-        priority = 1 if isinstance(item, Eq) else 2
-        heapq.heappush(self._queue, (priority, self._index, item))
-        self._index +=1
-
-    def pop(self):
-        return heapq.heappop(self._queue)[-1]
-
 @dataclass
 class ConstraintSolved:
-    subst: ATSubst
-    constraints: IList[Constraint]
+    subst: TSubst
 
 @dataclass
 class ConstraintReduced:
@@ -647,7 +581,7 @@ def ftv(t: Type, constraint: Constraint) -> set[Id]:
         case _:
             raise TypeError(f"Wrong argument to ftv: {t} in {constraint}")
 
-def apply(subst: ATSubst, ty: Type) -> Type:
+def apply(subst: TSubst, ty: Type) -> Type:
     match ty:
         case TVar(x):
             if x in subst:
@@ -664,17 +598,16 @@ def apply(subst: ATSubst, ty: Type) -> Type:
             return TList(apply(subst, tl))
         case TClass(x, fields):
             return TClass(x, fields)
-            # return TClass(x, IList([(field[0], apply(subst, field[1])) for field in fields]))
         case TGenerator(in_ty, out_ty, ans_in, ans_out):
             return TGenerator(apply(subst, in_ty), apply(subst, out_ty), apply(subst, ans_in), apply(subst, ans_out))
         case TCallable(params, ret_ty, ans_in, ans_out):
             return TCallable(IList([apply(subst, param) for param in params]), apply(subst, ret_ty), apply(subst, ans_in), apply(subst, ans_out))
 
-def apply_ctx(subst: ATSubst, ctx: TCtx) -> TCtx:
+def apply_ctx(subst: TSubst, ctx: TCtx) -> TCtx:
     for x, t in ctx.items():
         ctx[x] = apply(subst, t)
 
-def apply_constraint(subst: ATSubst, constraint: Constraint) -> Constraint:
+def apply_constraint(subst: TSubst, constraint: Constraint) -> Constraint:
     match constraint:
         case Eq(lhs, rhs, source=src):
             return Eq(apply(subst, lhs), apply(subst, rhs), source=src)
@@ -700,14 +633,14 @@ def apply_constraint(subst: ATSubst, constraint: Constraint) -> Constraint:
         case FieldRead(container, field, res_ty, src_expr):
             return FieldRead(apply(subst, container), field, apply(subst, res_ty), src_expr)
 
-def apply_cr(subst: ATSubst, cr: CheckResult) -> CheckResult:
+def apply_cr(subst: TSubst, cr: CheckResult) -> CheckResult:
     return CheckResult(apply(subst, cr.ty), apply(subst, cr.ans_in), apply(subst, cr.ans_out), cr.constraints)
 
-def compose(s1: ATSubst, s2: ATSubst) -> ATSubst:
+def compose(s1: TSubst, s2: TSubst) -> TSubst:
     result = {**{x: apply(s2, ty) for x, ty in s1.items()}, **s2}
     return result
 
-def bind(name: Id, ty: Type, constraint: Constraint) -> ATSubst:
+def bind(name: Id, ty: Type, constraint: Constraint) -> TSubst:
     if ty == TVar(name):
         return {}
 
@@ -716,16 +649,16 @@ def bind(name: Id, ty: Type, constraint: Constraint) -> ATSubst:
 
     return {name: ty}
 
-def unify(t1: Type, t2: Type, constraint: Constraint) -> ConstraintResult:
+def unify(t1: Type, t2: Type, constraint: Constraint, ctx: TCtx) -> ConstraintResult:
     match (t1, t2):
         case (TVar(name), _):
-            return ConstraintSolved(bind(name, t2, constraint), ilist())
+            return ConstraintSolved(bind(name, t2, constraint))
         case (_, TVar(name)):
-            return ConstraintSolved(bind(name, t1, constraint), ilist())
+            return ConstraintSolved(bind(name, t1, constraint))
         case (TInt(), TInt()):
-            return ConstraintSolved({}, ilist())
+            return ConstraintSolved({})
         case (TBool(), TBool()):
-            return ConstraintSolved({}, ilist())
+            return ConstraintSolved({})
         case (TCallable(params1, ret_ty1, ans_in1, ans_out1), TCallable(params2, ret_ty2, ans_in2, ans_out2)):
             constraints = IList([Eq(a, b) for a, b in zip(params1, params2)]) + ilist(
                 Eq(ret_ty1, ret_ty2),
@@ -733,18 +666,19 @@ def unify(t1: Type, t2: Type, constraint: Constraint) -> ConstraintResult:
                 Eq(ans_out1, ans_out2))
             return ConstraintReduced(constraints)
         case (TList(tl1), TList(tl2)):
-            return unify(tl1, tl2, constraint)
+            return unify(tl1, tl2, constraint, ctx)
         case (TTuple(ts1), TTuple(ts2)):
             if len(ts1) != len(ts2):
                 return ConstraintError(constraint, f"Cannot unify tuples of different lengths {t1} and {t2}")
             constraints = IList([Eq(t1, t2) for t1, t2 in zip(ts1, ts2)])
             return ConstraintReduced(constraints)
-        case (TClass(_, fields1), TClass(_, fields2)):
-            return ConstraintReduced(ilist())
-            # if len(fields1) != len(fields2):
-            #     return ConstraintError(constraint, f"Cannot unify tuples of different lengths {t1} and {t2}")
-            # constraints = IList([Eq(field1[1], field2[1]) for field1, field2 in zip(fields1, fields2)])
-            # return ConstraintReduced(constraints)
+        case (TClass(name1, _), TClass(name2, _)):
+            fields1 = ctx[Id(f"{name1}@type")]._fields
+            fields2 = ctx[Id(f"{name2}@type")]._fields
+            if len(fields1) != len(fields2):
+                return ConstraintError(constraint, f"Cannot unify classes of different lengths {t1} and {t2}")
+            constraints = IList([Eq(field1[1], field2[1]) for field1, field2 in zip(fields1, fields2)])
+            return ConstraintReduced(constraints)
         case (TGenerator(in_ty1, out_ty1, ans_in1, ans_out1), TGenerator(in_ty2, out_ty2, ans_in2, ans_out2)):
             constraints = ilist(Eq(in_ty1, in_ty2), Eq(out_ty1, out_ty2), Eq(ans_in1, ans_in2), Eq(ans_out1, ans_out2))
             return ConstraintReduced(constraints)
@@ -754,13 +688,13 @@ def unify(t1: Type, t2: Type, constraint: Constraint) -> ConstraintResult:
 def resolve_constraint(constraint: Constraint, ctx: TCtx) -> ConstraintResult:
     match constraint:
         case Eq(lhs, rhs):
-            return unify(lhs, rhs, constraint)
+            return unify(lhs, rhs, constraint, ctx)
         case _:
             return resolve_class_constraint(constraint, ctx)
 
-def resolve_constraints(constraints: IList[Constraint], ctx: TCtx) -> ATSubst:
+def resolve_constraints(constraints: IList[Constraint], ctx: TCtx) -> TSubst:
     work_queue = deque(constraints)
-    subst: ATSubst = {}
+    subst: TSubst = {}
     fuel = len(work_queue)
     errors: IList[ConstraintError] = ilist()
 
@@ -769,9 +703,8 @@ def resolve_constraints(constraints: IList[Constraint], ctx: TCtx) -> ATSubst:
         constr = apply_constraint(subst, constr)
         constr_res = resolve_constraint(constr, ctx)
         match constr_res:
-            case ConstraintSolved(r_subst, constraints):
+            case ConstraintSolved(r_subst):
                 subst = compose(subst, r_subst)
-                work_queue.extend(constraints)
                 fuel = len(work_queue)
             case ConstraintReduced(constraints):
                 work_queue.extend(constraints)
@@ -790,8 +723,6 @@ def resolve_constraints(constraints: IList[Constraint], ctx: TCtx) -> ATSubst:
         print("Failed to solve all constraints.")
         for constraint in work_queue:
             print(f"{constraint}: {constraint.source}")
-        apply_ctx(subst, ctx)
-        print_ctx(ctx)
         raise TypeError("Quitting.")
     return subst
 
@@ -803,10 +734,10 @@ def resolve_class_constraint(res_constraint: ClassConstraint, ctx: TCtx) -> Cons
                     return ConstraintStuck(ilist(res_constraint))
                 case TInt():
                     res_constraint.src_stmt.ty = TInt()
-                    return ConstraintSolved({}, ilist())
+                    return ConstraintSolved({})
                 case TList():
                     res_constraint.src_stmt.ty = TList(None)
-                    return ConstraintSolved({}, ilist())
+                    return ConstraintSolved({})
                 case _:
                     return ConstraintError(res_constraint, f"Type {pretty_type(ty)} is not printable.")
         case Indexable(ty):
@@ -814,7 +745,7 @@ def resolve_class_constraint(res_constraint: ClassConstraint, ctx: TCtx) -> Cons
                 case TVar(_):
                     return ConstraintStuck(ilist(res_constraint))
                 case TTuple() | TList():
-                    return ConstraintSolved({}, ilist())
+                    return ConstraintSolved({})
                 case _:
                     return ConstraintError(res_constraint, f"Type {pretty_type(ty)} is not indexable.")
         case IndexRead(container, index_e, index_ty, res_ty, src_expr):
@@ -872,7 +803,7 @@ def resolve_class_constraint(res_constraint: ClassConstraint, ctx: TCtx) -> Cons
                 case (TVar(_), _) | (_, TVar(_)):
                     return ConstraintStuck(ilist(res_constraint))
                 case (TTuple(_), TTuple(_)) | (TList(_), TList()):
-                    return ConstraintSolved({}, ilist())
+                    return ConstraintSolved({})
                 case _:
                     return ConstraintError(res_constraint, f"Is operator not compatible with types {pretty_type(e1)} and {pretty_type(e2)}")
         case FunctionCall(CheckResult(f_ty, ans_in, ans_out, _), fin_ans_in, fin_ans_out, es, res_ty):
@@ -914,17 +845,14 @@ def resolve_class_constraint(res_constraint: ClassConstraint, ctx: TCtx) -> Cons
                     )
                     return ConstraintReduced(constraints)
         case FieldRead(container, field, res_ty, src_expr):
-            # print(res_constraint)
             match container:
                 case TVar(_):
                     return ConstraintStuck(ilist(res_constraint))
                 case TClass(name, fields):
                     clas = ctx[Id(f"{name}@type")]
-                    # print(clas)
                     for fld, ty in clas._fields:
                         if fld == field:
                             res_constraint.src_expr.idx = [x for x, _ in clas._fields].index(field)
-                            # print(res_constraint)
                             return ConstraintReduced(ilist(Eq(res_ty, ty)))
                     return ConstraintError(res_constraint, f"Class {name} doesn't have field {field}")
                 case _:
@@ -947,21 +875,3 @@ def print_errors(errors: IList[ConstraintError]):
 def print_ctx(ctx: TCtx):
     for k,v in ctx.items():
         print(f"{k}: {v}")
-
-def test_tc():
-    csts = ilist(
-        Eq(TVar(Id("a1")), TVar(Id("a2"))),
-        Eq(TVar(Id("b1")), TVar(Id("b2"))),
-        Eq(TVar(Id("c2")), TVar(Id("b1"))),
-        Eq(TVar(Id("c3")), TVar(Id("c2"))),
-        Eq(TVar(Id("a1")), TVar(Id("b4"))),
-        Eq(TVar(Id("b4")), TVar(Id("b2"))),
-        Eq(TVar(Id("alph1")), TVar(Id("a2"))),
-        Eq(TVar(Id("alph2")), TVar(Id("b2")))
-        )
-
-    tst: ATCtx = {""}
-    res: ATSubst = unify_all(csts)
-    # for r in res.items():
-        # print(f"{r[0]}: {r[1]}")
-    # print(f"f: {apply(res, TVar(Id("alph1")))} -> {apply(res, TVar(Id("alph1")))}")

@@ -20,23 +20,10 @@ def add_continuation_helpers(p: ast.Program, reg_allocs: dict[Label, RegAllocOut
             case "___invoke_delimited_cont___":
                 adjust_invoke_cont(f, reg_allocs)
             case "___callcc___":
-                # out += ilist(
-                #     tgt.DAlign(8),
-                #     tgt.Label("___invoke_cont_cleanup___"), 
-                #     tgt.Load(Register("sp"), tgt.Offset(Register("a0"), 8)),
-                #     tgt.Load(Register("fp"), tgt.Offset(Register("a0"), 16)),
-                #     tgt.Load(Register("a0"), tgt.Offset(Register("a0"), 24)),
-                #     tgt.Jump(Label("___callcc____conclusion"))
-                # )
                 adjust_callcc(f)
-    # adjust_shift(p, reg_allocs)
-    # adjust_invoke_cont(p, reg_allocs)
-    # adjust_shift_handler_trampoline(p, reg_allocs)
-    # adjust_reset(p, reg_allocs)
     return (p, reg_allocs)
 
 def adjust_reset(f: ast.Function, reg_allocs):
-    # fn: ast.Function = next(fn for fn in p if fn.entry_label == "___reset___")
     main_body = f.body[f.start_label]
     main_body = ilist(
         # a1 - the function closure passed to reset()
@@ -62,28 +49,7 @@ def adjust_reset(f: ast.Function, reg_allocs):
     reg_allocs[f.entry_label].offset_sp = 32
 
 def adjust_shift_handler_trampoline(f: ast.Function, reg_allocs):
-    # fn: ast.Function = next(fn for fn in p if fn.entry_label == "___shift_handler_trampoline___")
     main_body = f.body[f.start_label]
-    # main_body = ilist(
-    #     ast.LoadAddress(t0, Label("rt_reset_context")),
-    #     # t0 now only contains the address, so we indirect once more to get the actual object
-    #     ast.Load(t0, ast.Offset(t0, 0)),
-    #     # load current boundary ra
-    #     ast.Load(t0, ast.Offset(t0, 16)),
-    #     # current boundary can either be pushed from reset() or invoke_cont()
-    #     # cur_bondary_ra then contains either the address to reset's or invoke_cont's cleanup label
-    #     # we store it in this frame's ra so we can return to the correct spot
-    #     ast.Store(t0, ast.Offset(fp, -8)),
-    #     # a0 gets the function closure given to shift()
-    #     ast.RInstr("add", a0, zero, a1),
-    #     # a1 gets the captured continuation
-    #     ast.RInstr("add", a1, zero, a2),
-    #     # extract the actual function address from the closure and call it as a normal function
-    #     # as it's a normal function, it expects a0 to be a function closure and a1... the actual arguments
-    #     ast.Load(a2, ast.Offset(a0, 7)),
-    #     ast.CallIndirect(a2),
-    #     ast.Jump(f.end_label)
-    # )
     main_body = ilist(
         ast.LoadAddress(t0, Label("rt_reset_context")),
         # t0 now only contains the address, so we indirect once more to get the actual object
@@ -96,10 +62,8 @@ def adjust_shift_handler_trampoline(f: ast.Function, reg_allocs):
         ast.Store(t0, ast.Offset(fp, -8)),
     ) + main_body
     f.body[f.start_label] = main_body
-    # reg_allocs[f.entry_label].offset_sp = 32
 
 def adjust_shift(f: ast.Function, reg_allocs):
-    # fn = next(fn for fn in p if fn.entry_label == "___shift___")
     store_callee_saved = ilist(
         # store callee-saved registers in pre-allocated space   
         ast.RInstr("addi", t0, a0, CONT_FIXED_SIZE - 1),
@@ -156,7 +120,6 @@ def adjust_shift(f: ast.Function, reg_allocs):
     reg_allocs[f.entry_label].offset_sp = 32
 
 def adjust_invoke_cont(f: ast.Function, reg_allocs):
-    # f = next(fn for fn in p if fn.entry_label == "___invoke_delimited_cont___")
     main_body = f.body[f.start_label]
     main_body = ilist(
         # -24(fp) - argument for handler

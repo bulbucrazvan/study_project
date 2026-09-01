@@ -106,8 +106,6 @@ int64_t* rt_create_stack_trampoline(int64_t* current_sp, int64_t* stored_sp);
 
 int64_t* rt_capture_delimited_cont(int64_t* shift_fp, int64_t* shift_sp, int64_t* shift_ra);
 
-// int64_t* rt_invoke_delimited_cont(int64_t* cont, int64_t* cur_sp);
-
 void rt_push_reset_delimiter(int64_t* reset_fp, int64_t* reset_sp, int64_t* ra);
 
 void rt_pop_reset_delimiter();
@@ -228,7 +226,6 @@ void gc_copy_if_heap_ptr(int64_t* p) {
       uint64_t word_len = 1 + (((uint64_t) *object_ptr) >> 1);
 
       printf_if_debug("    heap ptr: copying object of %" PRIu64 " words...\n", word_len);
-      /* printf_if_debug("    %d\n", (object_ptr < gc_fromspace_end && object_ptr >= gc_fromspace_begin)); */
       // Copy all the bytes of the object
       int64_t* new_object_ptr = gc_free_ptr;
       uint64_t num_bytes = word_len * 8;
@@ -249,7 +246,6 @@ void gc_copy_if_heap_ptr(int64_t* p) {
     }
   } else {
     printf_if_debug("    no heap ptr of value: %" PRIu64 " or %lu\n", *p >> 1, *p);
-      /* printf_if_debug("    %" PRIu64 "\n", (uint64_t) (gc_stack_begin - p)); */
   }
 }
 
@@ -297,13 +293,6 @@ void gc_copy_and_swap_spaces(
   for (int64_t* p = gc_fromspace_begin; p < gc_free_ptr; ++p) {
     printf_if_debug("  PTR: %" PRIu64 " --> %" PRIu64 "\n", (uint64_t) p, (uint64_t)*p);
   }
-  // size_t tospace_size = (char*)gc_tospace_end - (char*)gc_tospace_begin;
-  // memset((void*)gc_tospace_begin, 0, tospace_size);
-  // for (volatile int64_t* p = gc_tospace_begin; p <= gc_tospace_end; p++) {
-  //   *p = 0;
-  // };
-  // printf("gc: %lu %lu\n", (uint64_t)gc_tospace_begin, (uint64_t)gc_tospace_end);
-  // printf_if_debug("Zeroed out to_space of %lu bytes\n", tospace_size);
 }
 
 void gc_collect(
@@ -360,7 +349,6 @@ int64_t* rt_capture_cont(int64_t* sp, int64_t* fp) {
 
   printf_if_debug("sp: %lu  fp: %lu\n", sp, fp);
   printf_if_debug("gc_stack_begin: %lu  stack_size: %lu\n", (uint64_t)gc_stack_begin, stack_size);
-  // printf_if_debug("%lu")
   if (gc_free_ptr + req_words >= gc_fromspace_end) {
     gc_collect(sp, req_words);
   }
@@ -434,7 +422,6 @@ int64_t* rt_capture_delimited_cont(int64_t* shift_fp, int64_t* shift_sp, int64_t
     cur_fp = (int64_t*)*(prev_fp - 2);
   }
 
-  // uint64_t num_elements = stack_size + ((sizeof(delimited_continuation) - 1) >> 3) + nr_frames + NR_CALLEE_SAVED;
   uint64_t num_elements = stack_size + DELIM_CONT_SIZE + nr_frames + NR_CALLEE_SAVED;
   uint64_t req_words = num_elements + 1;
 
@@ -507,6 +494,7 @@ int64_t* rt_invoke_delimited_cont(int64_t* resume_loc, int64_t* cont, uint64_t a
   }
 
   printf_if_debug("STACK RESTORED\n");
+  
   // restore frame pointers
   uint64_t nr_frames = cont[1] >> 1;
   from_addr += stack_size;

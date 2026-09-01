@@ -160,8 +160,6 @@ class DFun:
     params: IList[tuple[Id, Type]]
     ret_ty: Type
     body: IList[Stmt]
-    ans_in: Type
-    ans_out: Type
 
 # Programs
 
