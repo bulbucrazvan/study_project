@@ -4,7 +4,6 @@ from collections import deque
 
 from ast_1_python import *
 from util.immutable_list import IList, ilist
-
 from identifier import Id
 
 # Error Type
@@ -17,21 +16,38 @@ class TypeError(Exception):
 
 @dataclass(kw_only = True)
 class Constraint:
+    """
+    Base class for constraints.
+
+    Attributes:
+        source: stack of (sub-)expressions that led to the constraint
+    """
     source: IList[Stmt | Expr] = field(default=ilist(), repr=False)
 
 @dataclass
-class ClassConstraint(Constraint):
-    pass
-
-@dataclass
 class CheckResult:
+    """
+    Return class during constraint generation.
+
+    Attributes:
+        ty: expected type of expression
+        ans_in: expected input answer type
+        ans_out: expected output answer type
+        constraints: list of generated constraints for the expression
+    """
     ty: Type
     ans_in: Type
     ans_out: Type
     constraints: IList[Constraint]
 
 @dataclass
+class ClassConstraint(Constraint):
+    """ Base class for class constraints. """
+    pass
+
+@dataclass
 class Eq(Constraint):
+    """ Equality constraint class. """
     lhs: Type
     rhs: Type
 
@@ -40,6 +56,13 @@ class Eq(Constraint):
 
 @dataclass
 class Printable(ClassConstraint):
+    """ 
+    Constraint whether a type is printable. 
+
+    Attributes:
+        ty: type to check constraint on
+        src_stmt: source SPrint node to mark with the input type(int or list), which gets split in separate nodes during resolve pass
+    """
     ty: Type
     src_stmt: SPrint
 
@@ -48,6 +71,7 @@ class Printable(ClassConstraint):
 
 @dataclass
 class Indexable(ClassConstraint):
+    """ Constraint whether a type is indexable. """
     ty: Type
 
     def __str__(self):
@@ -55,6 +79,16 @@ class Indexable(ClassConstraint):
 
 @dataclass
 class IndexRead(ClassConstraint):
+    """
+    Helper constraint to solve the reading of an index.
+    
+    Attributes:
+        container: type of container; has to resolve to tuple or list
+        index_e: integer index that gets filled and checked when the container is a tuple
+        index_ty: type of the index when container is a list; has to resolve to integer
+        res_ty: type of the indexed object
+        src_expr: source EObjectAccess node to mark with the input type(tuple or list), which gets split in separate nodes during resolve pass
+    """
     container: Type
     index_e: int | None
     index_ty: Type
@@ -63,12 +97,29 @@ class IndexRead(ClassConstraint):
 
 @dataclass
 class IndexWrite(ClassConstraint):
+    """
+    Helper constraint to solve the writing to an index.
+
+    Attributes:
+        container: type of container; has to resolve to list
+        index_ty: type of index: has to resolve to integer
+        res_ty: type of indexed object
+    """
     container: Type
     index_ty: Type
     res_ty: Type
 
 @dataclass
 class AddCt(ClassConstraint):
+    """
+    Helper constraint to check addition on integers or lists. 
+
+    Attributes:
+        e1: type of lhs expression
+        index_ty: type of rhs expression
+        res_ty: type of the result
+        src_expr: source EOp2 node to mark with the input type(int or list), which gets split in separate nodes during resolve pass
+    """
     e1: Type
     e2: Type
     res_ty: Type
@@ -76,11 +127,21 @@ class AddCt(ClassConstraint):
 
 @dataclass
 class IsCt(ClassConstraint):
+    """ Helper class to check `is` operator on tuples. """
     e1: Type
     e2: Type
 
 @dataclass
 class FieldRead(ClassConstraint):
+    """
+    Helper constraint for reading class fields. 
+
+    Attributes:
+        container: type of container object
+        field: field name
+        res_ty: type of the result
+        src_expr: source EField node to mark with the index of the field in the class
+    """
     container: Type
     field: Id
     res_ty: Type
@@ -88,6 +149,17 @@ class FieldRead(ClassConstraint):
 
 @dataclass
 class FunctionCall(ClassConstraint):
+    """
+    Helper constraint for function calls.
+
+    Attributes:
+        f: CheckResult of called expression required to access the inner answer types (i.e. in expressions as x[i]())
+        fin_ans_in: final input answer type after call
+        fin_ans_out: final output answer type after call
+        es: CheckResults of the arguments
+        res_ty: type of result
+        gen_types: input/output types in case expression called is a generator
+    """
     f: CheckResult
     fin_ans_in: Type
     fin_ans_out: Type
@@ -98,6 +170,7 @@ class FunctionCall(ClassConstraint):
 # Typing context
 
 class TCtx:
+    """ Wrapper class for type context that forms a stack on copying. """
     def __init__(self, parent=None):
         self._data = {}
         self._parent = parent
@@ -128,11 +201,13 @@ class TCtx:
         else:
             raise KeyError(key)
 
+# Substitution type 
 type TSubst = dict[Id, Type]
 
 # Type Checking
 
 def type_check(p: Program) -> None:
+    """ Entry function of the typechecker. """
     match p:
         case Program(body):
             ctx: TCtx = dict()
@@ -154,6 +229,7 @@ def type_check(p: Program) -> None:
             type_check_def(ctx, main_fun)
 
 def type_declare_def(ctx: TCtx, d: Decl) -> None:
+    """ Initialize functions in type context. """
     match d:
         case DFun(funcvar, parameters, result_type, _):
             ftype = TCallable(IList([ty for (_, ty) in parameters]), result_type, TVar(fresh_type_var()), TVar(fresh_type_var()))
@@ -162,6 +238,7 @@ def type_declare_def(ctx: TCtx, d: Decl) -> None:
             ctx[funcvar] = ftype
 
 def type_declare_class(ctx: TCtx, c: SClass) -> None:
+    """ Initialize classes in type context. """
     match c:
         case SClass(name, fields):
             if name in ctx:
@@ -170,12 +247,14 @@ def type_declare_class(ctx: TCtx, c: SClass) -> None:
             ctx[Id(f"{name}@type")] = TClass(name, fields)
 
 def type_check_def(ctx: TCtx, d: Decl) -> None:
+    """ Typecheck body of declaration. """
     match d:
         case DFun(funcvar, parameters, result_type, body):
             type_well_formed(ctx, result_type)
             types_well_formed(ctx, IList([t for _, t in parameters]))
             is_generator = isinstance(result_type, TGenerator)
 
+            # result_type is TGenerator(in_ty, out_ty) in case its a generator
             gen_types = (result_type.in_ty, result_type.out_ty) if is_generator else None
             local_ctx = ctx.copy()
             local_ctx.update(parameters)
@@ -187,9 +266,11 @@ def type_check_def(ctx: TCtx, d: Decl) -> None:
             if not success:
                 raise TypeError(f"Function {funcvar} does not return {result_type} on all paths")
             constraints += ilist(Eq(ans_out, local_ctx[Id("@ans_out")]))
+            # attempt to solve the constraints and get the corresponding substitution; call throws exception if unsuccessful
             subst = resolve_constraints(constraints, local_ctx)
 
             apply_ctx(subst, local_ctx)
+            # apply the resulting substitution to the global context to update the function's answer types
             apply_ctx(subst, ctx)
             if is_generator:
                 result_type.ans_in = local_ctx[Id("@ans_in")]
@@ -201,14 +282,31 @@ def type_check_def(ctx: TCtx, d: Decl) -> None:
                 ctx[funcvar].ans_out = local_ctx[Id("@ans_out")]
 
 def type_check_stmts(ctx: TCtx, ss: IList[Stmt], gen_types: tuple[Type, Type], ans_in: Type) -> tuple[bool, IList[Constraint], Type]:
+    """
+    Generates constraints for a givent sequence of statements.
+
+    Parameters:
+        ctx: type context
+        ss: statement sequence
+        gen_types: generator types to be passed down the callchain
+        ans_in: the starting answer type
+    
+    Returns:
+        val1 (bool): whether the sequence ends in a return statement
+        val2 (IList[Constraint]): generated constraints of each statement
+        val3 (Type): the output answer type
+    """
+
     if not ss:
         return False, ilist(), TVar(fresh_type_var())
 
     (end, cr_i) = type_check_stmt(ctx, ss[0], gen_types)
+    # input answer type of first statement has to be equal to the given answer type of the whole sequence
     constraints = ilist(Eq(ans_in, cr_i.ans_in)) + cr_i.constraints
     if end:
         return (True, constraints, cr_i.ans_out)
     
+    # loop through remaining stmts generating constraints of Eq(prev.ans_out, next.ans_in)
     for s in ss[1:]:
         (end, cr_j) = type_check_stmt(ctx, s, gen_types)
         constraints += cr_j.constraints + ilist(Eq(cr_i.ans_out, cr_j.ans_in))
@@ -219,6 +317,18 @@ def type_check_stmts(ctx: TCtx, ss: IList[Stmt], gen_types: tuple[Type, Type], a
     return (False, constraints, cr_i.ans_out)
 
 def type_check_stmt(ctx: TCtx, s: Stmt, gen_types: tuple[Type, Type]) -> tuple[bool, CheckResult]:
+    """
+    Generates constraints of a given statement.
+
+    Parameters:
+        ctx: type context
+        s: statement
+        gen_types: generator types to be passed down
+    
+    Returns:
+        val1 (bool): whether statement returned or not
+        val2 (CheckResult): CheckResult of statement
+    """
     match s:
         case SExpr(e):
             cr = type_check_expr(ctx, e, gen_types)
@@ -226,6 +336,7 @@ def type_check_stmt(ctx: TCtx, s: Stmt, gen_types: tuple[Type, Type]) -> tuple[b
             return (False, cr)
         case SPrint(e):
             cr = type_check_expr(ctx, e, gen_types)
+            # add Printable constraint on the resulting type
             cr.constraints += ilist(Printable(cr.ty, s))
             add_src(cr.constraints, s)
             return (False, cr)
@@ -246,7 +357,10 @@ def type_check_stmt(ctx: TCtx, s: Stmt, gen_types: tuple[Type, Type]) -> tuple[b
             cr_x = type_check_expr(ctx, x, gen_types)
             cr_offset = type_check_expr(ctx, offset, gen_types)
             cr_e = type_check_expr(ctx, e, gen_types)
-            constraints = cr_x.constraints + cr_offset.constraints + cr_e.constraints + ilist(Eq(cr_offset.ty, TInt()), IndexWrite(cr_x.ty, cr_offset.ty, cr_e.ty))
+            constraints = cr_x.constraints + cr_offset.constraints + cr_e.constraints + ilist(
+                Eq(cr_offset.ty, TInt()),
+                IndexWrite(cr_x.ty, cr_offset.ty, cr_e.ty)
+                )
             add_src(constraints, s)
             return False, CheckResult(TNone(), cr_x.ans_in, cr_offset.ans_out, constraints)
         case SIf(test, body, orelse):
@@ -270,9 +384,11 @@ def type_check_stmt(ctx: TCtx, s: Stmt, gen_types: tuple[Type, Type]) -> tuple[b
         case SWhile(test, body):
             cr_ttest = type_check_expr(ctx, test, gen_types)
             constraints = cr_ttest.constraints + ilist(Eq(cr_ttest.ty, TBool()))
+
             ctx_body = ctx.copy()
             ans_in = TVar(fresh_type_var())
             rt_body = type_check_stmts(ctx_body, body, gen_types, ans_in)
+
             constraints += rt_body[1] + ilist(Eq(cr_ttest.ans_in, rt_body[2]))
             add_src(constraints, s)
             return False, CheckResult(TNone(), ans_in, cr_ttest.ans_out, constraints)
@@ -280,8 +396,8 @@ def type_check_stmt(ctx: TCtx, s: Stmt, gen_types: tuple[Type, Type]) -> tuple[b
             # locally defined class are handled the same way as toplevel classes
             # no shadowing allowed (aligning with mypy and pylance)
             type_declare_class(ctx, s)
-            ans_out = TVar(fresh_type_var())
-            return False, CheckResult(TNone(), ans_out, ans_out, ilist())
+            ans_ty = TVar(fresh_type_var())
+            return False, CheckResult(TNone(), ans_ty, ans_ty, ilist())
         case SReturn(e):
             if Id('@ret') not in ctx:
                 raise TypeError(f"Unexpected return statement {s} on top-level of the program.")

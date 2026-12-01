@@ -1,326 +1,7 @@
 
-	.globl	tail
+	.globl	test
 	.align	8
-tail: 
-	addi	sp,sp,-80
-	sd	zero,56(sp)
-	sd	zero,48(sp)
-	sd	zero,40(sp)
-	sd	zero,32(sp)
-	sd	zero,24(sp)
-	sd	zero,16(sp)
-	sd	zero,8(sp)
-	sd	zero,0(sp)
-	sd	ra,72(sp)
-	sd	fp,64(sp)
-	addi	fp,sp,80
-	j	tail_start
-tail_start: 
-	add	t0,zero,a1
-	sd	t0,-24(fp)
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a0,a0,8
-	la	a1,gc_fromspace_end
-	ld	a1,0(a1)
-	blt	a0,a1,body_5
-	j	orelse_6
-body_5: 
-	j	cont_7
-cont_7: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,8
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,0
-	sd	t0,-1(a0)
-	add	a1,zero,a0
-	li	t0,2
-	sd	t0,-64(fp)
-	j	test_8
-test_8: 
-	ld	a0,-24(fp)
-	ld	a0,-1(a0)
-	ld	t0,-64(fp)
-	blt	t0,a0,body_9
-	j	cont_10
-body_9: 
-	add	t0,zero,a1
-	sd	t0,-56(fp)
-	ld	t0,-64(fp)
-	sd	t0,-32(fp)
-	ld	a0,-24(fp)
-	ld	a0,-1(a0)
-	ld	t0,-32(fp)
-	blt	t0,a0,body_11
-	j	orelse_12
-body_11: 
-	ld	t0,-32(fp)
-	li	t1,0
-	bge	t0,t1,body_14
-	j	orelse_15
-body_14: 
-	j	cont_16
-cont_16: 
-	j	cont_13
-cont_13: 
-	ld	t0,-32(fp)
-	addi	a0,t0,2
-	slli	a0,a0,2
-	ld	t1,-24(fp)
-	add	a0,a0,t1
-	ld	a0,-1(a0)
-	add	t0,zero,a0
-	sd	t0,-32(fp)
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a0,a0,16
-	la	a1,gc_fromspace_end
-	ld	a1,0(a1)
-	blt	a0,a1,body_17
-	j	orelse_18
-body_17: 
-	j	cont_19
-cont_19: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,16
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,2
-	sd	t0,-1(a0)
-	ld	t0,-32(fp)
-	sd	t0,7(a0)
-	add	t0,zero,a0
-	sd	t0,-32(fp)
-	ld	t0,-56(fp)
-	ld	t0,-1(t0)
-	sd	t0,-48(fp)
-	ld	t0,-32(fp)
-	ld	t0,-1(t0)
-	sd	t0,-40(fp)
-	ld	t0,-48(fp)
-	ld	t1,-40(fp)
-	add	t0,t0,t1
-	sd	t0,-72(fp)
-	ld	t0,-72(fp)
-	addi	a1,t0,2
-	srli	a1,a1,1
-	slli	a0,a1,3
-	la	a2,gc_free_ptr
-	ld	a2,0(a2)
-	add	a2,a2,a0
-	la	a0,gc_fromspace_end
-	ld	a0,0(a0)
-	blt	a2,a0,body_20
-	j	orelse_21
-body_20: 
-	j	cont_22
-cont_22: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	ld	t0,-72(fp)
-	addi	a1,t0,2
-	slli	a1,a1,2
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	add	t0,t0,a1
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	ld	t0,-72(fp)
-	sd	t0,-1(a0)
-	li	a3,0
-	li	a1,0
-	j	test_23
-test_23: 
-	ld	t1,-48(fp)
-	blt	a3,t1,body_24
-	j	cont_25
-body_24: 
-	addi	a4,a1,2
-	slli	a4,a4,2
-	add	a4,a4,a0
-	addi	a2,a3,2
-	slli	a2,a2,2
-	ld	t1,-56(fp)
-	add	a2,a2,t1
-	ld	t0,-1(a2)
-	sd	t0,-1(a4)
-	addi	a3,a3,2
-	addi	a1,a1,2
-	j	test_23
-cont_25: 
-	li	a3,0
-	j	test_26
-test_26: 
-	ld	t1,-40(fp)
-	blt	a3,t1,body_27
-	j	cont_28
-body_27: 
-	addi	a2,a1,2
-	slli	a2,a2,2
-	add	a2,a2,a0
-	addi	a4,a3,2
-	slli	a4,a4,2
-	ld	t1,-32(fp)
-	add	a4,a4,t1
-	ld	t0,-1(a4)
-	sd	t0,-1(a2)
-	addi	a3,a3,2
-	addi	a1,a1,2
-	j	test_26
-cont_28: 
-	add	a1,zero,a0
-	ld	t0,-64(fp)
-	addi	t0,t0,2
-	sd	t0,-64(fp)
-	j	test_8
-orelse_21: 
-	add	a0,zero,sp
-	call	gc_collect
-	j	cont_22
-orelse_18: 
-	add	a0,zero,sp
-	li	a1,2
-	call	gc_collect
-	j	cont_19
-orelse_15: 
-	call	rt_sys_exit
-	j	cont_16
-orelse_12: 
-	call	rt_sys_exit
-	j	cont_13
-cont_10: 
-	add	a0,zero,a1
-	j	tail_conclusion
-	j	tail_conclusion
-tail_conclusion: 
-	ld	ra,-8(fp)
-	ld	fp,-16(fp)
-	addi	sp,sp,80
-	ret
-orelse_6: 
-	add	a0,zero,sp
-	li	a1,1
-	call	gc_collect
-	j	cont_7
-
-	.globl	lambda_0
-	.align	8
-lambda_0: 
-	addi	sp,sp,-64
-	sd	zero,40(sp)
-	sd	zero,32(sp)
-	sd	zero,24(sp)
-	sd	zero,16(sp)
-	sd	zero,8(sp)
-	sd	zero,0(sp)
-	sd	ra,56(sp)
-	sd	fp,48(sp)
-	addi	fp,sp,64
-	j	lambda_0_start
-lambda_0_start: 
-	add	a2,zero,a0
-	add	t0,zero,a1
-	sd	t0,-24(fp)
-	ld	a0,15(a2)
-	ld	t0,23(a2)
-	sd	t0,-56(fp)
-	ld	t0,7(a0)
-	sd	t0,-40(fp)
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a1,a0,16
-	la	a0,gc_fromspace_end
-	ld	a0,0(a0)
-	blt	a1,a0,body_29
-	j	orelse_30
-body_29: 
-	j	cont_31
-cont_31: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,16
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,2
-	sd	t0,-1(a0)
-	add	t0,zero,a0
-	sd	t0,-32(fp)
-	ld	t0,-40(fp)
-	ld	t1,-32(fp)
-	sd	t0,7(t1)
-	ld	t0,-24(fp)
-	sd	t0,-48(fp)
-	ld	t0,-48(fp)
-	ld	t0,7(t0)
-	sd	t0,-40(fp)
-	la	t0,visit
-	sd	t0,-24(fp)
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a0,a0,16
-	la	a1,gc_fromspace_end
-	ld	a1,0(a1)
-	blt	a0,a1,body_32
-	j	orelse_33
-body_32: 
-	j	cont_34
-cont_34: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,16
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,2
-	sd	t0,-1(a0)
-	ld	t0,-24(fp)
-	sd	t0,7(a0)
-	ld	a2,7(a0)
-	ld	a1,-56(fp)
-	ld	a1,7(a1)
-	jalr	a2
-	add	a1,zero,a0
-	ld	a0,-48(fp)
-	ld	t0,-40(fp)
-	jalr	t0
-	ld	t0,-32(fp)
-	add	a0,t0,a0
-	j	lambda_0_conclusion
-	j	lambda_0_conclusion
-lambda_0_conclusion: 
-	ld	ra,-8(fp)
-	ld	fp,-16(fp)
-	addi	sp,sp,64
-	ret
-orelse_33: 
-	add	a0,zero,sp
-	li	a1,2
-	call	gc_collect
-	j	cont_34
-orelse_30: 
-	add	a0,zero,sp
-	li	a1,2
-	call	gc_collect
-	j	cont_31
-
-	.globl	visit
-	.align	8
-visit: 
+test: 
 	addi	sp,sp,-48
 	sd	zero,24(sp)
 	sd	zero,16(sp)
@@ -329,22 +10,20 @@ visit:
 	sd	ra,40(sp)
 	sd	fp,32(sp)
 	addi	fp,sp,48
-	j	visit_start
-visit_start: 
-	add	t0,zero,a1
-	sd	t0,-32(fp)
-	li	t0,0
+	j	test_start
+test_start: 
+	la	t0,___shift___
 	sd	t0,-24(fp)
 	la	a0,gc_free_ptr
 	ld	a0,0(a0)
-	addi	a1,a0,16
-	la	a0,gc_fromspace_end
-	ld	a0,0(a0)
-	blt	a1,a0,body_35
-	j	orelse_36
-body_35: 
-	j	cont_37
-cont_37: 
+	addi	a0,a0,16
+	la	a1,gc_fromspace_end
+	ld	a1,0(a1)
+	blt	a0,a1,body_4
+	j	orelse_5
+body_4: 
+	j	cont_6
+cont_6: 
 	la	t0,gc_free_ptr
 	ld	t0,0(t0)
 	addi	a0,t0,1
@@ -359,18 +38,21 @@ cont_37:
 	sd	t0,7(a0)
 	add	t0,zero,a0
 	sd	t0,-24(fp)
-	li	t0,0
+	ld	t0,-24(fp)
+	ld	t0,7(t0)
+	sd	t0,-32(fp)
+	la	t0,test2
 	sd	t0,-40(fp)
 	la	a0,gc_free_ptr
 	ld	a0,0(a0)
 	addi	a0,a0,16
 	la	a1,gc_fromspace_end
 	ld	a1,0(a1)
-	blt	a0,a1,body_38
-	j	orelse_39
-body_38: 
-	j	cont_40
-cont_40: 
+	blt	a0,a1,body_7
+	j	orelse_8
+body_7: 
+	j	cont_9
+cont_9: 
 	la	t0,gc_free_ptr
 	ld	t0,0(t0)
 	addi	a0,t0,1
@@ -381,55 +63,56 @@ cont_40:
 	sd	t0,0(t1)
 	li	t0,2
 	sd	t0,-1(a0)
+	add	a1,zero,a0
 	ld	t0,-40(fp)
-	sd	t0,7(a0)
-	add	t0,zero,a0
-	sd	t0,-40(fp)
-	ld	a0,-32(fp)
-	ld	a0,-1(a0)
-	li	t1,0
-	beq	a0,t1,body_41
-	j	orelse_42
-body_41: 
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a1,a0,8
-	la	a0,gc_fromspace_end
-	ld	a0,0(a0)
-	blt	a1,a0,body_44
-	j	orelse_45
-body_44: 
-	j	cont_46
-cont_46: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,8
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,0
-	sd	t0,-1(a0)
-	j	visit_conclusion
-	j	cont_43
-cont_43: 
+	sd	t0,7(a1)
+	ld	a0,-24(fp)
 	ld	t0,-32(fp)
-	ld	t0,7(t0)
-	ld	t1,-24(fp)
-	sd	t0,7(t1)
-	la	t0,tail
-	sd	t0,-48(fp)
+	jalr	t0
+	addi	a0,a0,20
+	j	test_conclusion
+	j	test_conclusion
+test_conclusion: 
+	ld	ra,-8(fp)
+	ld	fp,-16(fp)
+	addi	sp,sp,48
+	ret
+orelse_8: 
+	add	a0,zero,sp
+	li	a1,2
+	call	gc_collect
+	j	cont_9
+orelse_5: 
+	add	a0,zero,sp
+	li	a1,2
+	call	gc_collect
+	j	cont_6
+
+	.globl	test2
+	.align	8
+test2: 
+	addi	sp,sp,-32
+	sd	zero,8(sp)
+	sd	zero,0(sp)
+	sd	ra,24(sp)
+	sd	fp,16(sp)
+	addi	fp,sp,32
+	j	test2_start
+test2_start: 
+	add	t0,zero,a1
+	sd	t0,-32(fp)
+	la	t0,test3
+	sd	t0,-24(fp)
 	la	a0,gc_free_ptr
 	ld	a0,0(a0)
 	addi	a1,a0,16
 	la	a0,gc_fromspace_end
 	ld	a0,0(a0)
-	blt	a1,a0,body_47
-	j	orelse_48
-body_47: 
-	j	cont_49
-cont_49: 
+	blt	a1,a0,body_10
+	j	orelse_11
+body_10: 
+	j	cont_12
+cont_12: 
 	la	t0,gc_free_ptr
 	ld	t0,0(t0)
 	addi	a0,t0,1
@@ -440,56 +123,62 @@ cont_49:
 	sd	t0,0(t1)
 	li	t0,2
 	sd	t0,-1(a0)
-	ld	t0,-48(fp)
+	ld	t0,-24(fp)
 	sd	t0,7(a0)
 	ld	a2,7(a0)
 	ld	a1,-32(fp)
 	jalr	a2
 	add	t0,zero,a0
-	ld	t1,-40(fp)
-	sd	t0,7(t1)
-	la	t0,lambda_0
+	sd	t0,-24(fp)
+	ld	a0,-32(fp)
+	ld	a2,7(a0)
+	li	a1,10
+	jalr	a2
+	ld	t0,-24(fp)
+	add	a0,t0,a0
+	addi	a0,a0,20
+	j	test2_conclusion
+	j	test2_conclusion
+test2_conclusion: 
+	ld	ra,-8(fp)
+	ld	fp,-16(fp)
+	addi	sp,sp,32
+	ret
+orelse_11: 
+	add	a0,zero,sp
+	li	a1,2
+	call	gc_collect
+	j	cont_12
+
+	.globl	lambda_0
+	.align	8
+lambda_0: 
+	addi	sp,sp,-48
+	sd	zero,24(sp)
+	sd	zero,16(sp)
+	sd	zero,8(sp)
+	sd	zero,0(sp)
+	sd	ra,40(sp)
+	sd	fp,32(sp)
+	addi	fp,sp,48
+	j	lambda_0_start
+lambda_0_start: 
+	add	t0,zero,a1
+	sd	t0,-40(fp)
+	ld	t0,15(a0)
 	sd	t0,-32(fp)
+	la	t0,test4
+	sd	t0,-24(fp)
 	la	a0,gc_free_ptr
 	ld	a0,0(a0)
-	addi	a1,a0,32
+	addi	a1,a0,16
 	la	a0,gc_fromspace_end
 	ld	a0,0(a0)
-	blt	a1,a0,body_50
-	j	orelse_51
-body_50: 
-	j	cont_52
-cont_52: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,32
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,6
-	sd	t0,-1(a0)
-	ld	t0,-32(fp)
-	sd	t0,7(a0)
-	ld	t0,-24(fp)
-	sd	t0,15(a0)
-	ld	t0,-40(fp)
-	sd	t0,23(a0)
-	add	t0,zero,a0
-	sd	t0,-24(fp)
-	la	t0,___shift___
-	sd	t0,-32(fp)
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a0,a0,16
-	la	a1,gc_fromspace_end
-	ld	a1,0(a1)
-	blt	a0,a1,body_53
-	j	orelse_54
-body_53: 
-	j	cont_55
-cont_55: 
+	blt	a1,a0,body_13
+	j	orelse_14
+body_13: 
+	j	cont_15
+cont_15: 
 	la	t0,gc_free_ptr
 	ld	t0,0(t0)
 	addi	a0,t0,1
@@ -500,52 +189,150 @@ cont_55:
 	sd	t0,0(t1)
 	li	t0,2
 	sd	t0,-1(a0)
-	ld	t0,-32(fp)
+	ld	t0,-24(fp)
 	sd	t0,7(a0)
-	ld	a2,7(a0)
-	ld	a1,-24(fp)
+	ld	a3,7(a0)
+	ld	a1,-32(fp)
+	ld	a1,7(a1)
+	ld	a2,-40(fp)
 	ld	ra,-8(fp)
 	ld	fp,-16(fp)
 	addi	sp,sp,48
-	jr	a2, 0
-	j	visit_conclusion
-visit_conclusion: 
+	jr	a3, 0
+	j	lambda_0_conclusion
+lambda_0_conclusion: 
 	ld	ra,-8(fp)
 	ld	fp,-16(fp)
 	addi	sp,sp,48
 	ret
-orelse_54: 
+orelse_14: 
 	add	a0,zero,sp
 	li	a1,2
 	call	gc_collect
-	j	cont_55
-orelse_51: 
-	add	a0,zero,sp
-	li	a1,4
-	call	gc_collect
-	j	cont_52
-orelse_48: 
+	j	cont_15
+
+	.globl	test3
+	.align	8
+test3: 
+	addi	sp,sp,-48
+	sd	zero,24(sp)
+	sd	zero,16(sp)
+	sd	zero,8(sp)
+	sd	zero,0(sp)
+	sd	ra,40(sp)
+	sd	fp,32(sp)
+	addi	fp,sp,48
+	j	test3_start
+test3_start: 
+	add	a0,zero,a1
+	add	t0,zero,a0
+	sd	t0,-24(fp)
+	la	a0,gc_free_ptr
+	ld	a0,0(a0)
+	addi	a0,a0,16
+	la	a1,gc_fromspace_end
+	ld	a1,0(a1)
+	blt	a0,a1,body_16
+	j	orelse_17
+body_16: 
+	j	cont_18
+cont_18: 
+	la	t0,gc_free_ptr
+	ld	t0,0(t0)
+	addi	a0,t0,1
+	la	t0,gc_free_ptr
+	ld	t0,0(t0)
+	addi	t0,t0,16
+	la	t1,gc_free_ptr
+	sd	t0,0(t1)
+	li	t0,2
+	sd	t0,-1(a0)
+	ld	t0,-24(fp)
+	sd	t0,7(a0)
+	li	t0,40
+	sd	t0,-32(fp)
+	la	t0,lambda_0
+	sd	t0,-24(fp)
+	add	t0,zero,a0
+	sd	t0,-40(fp)
+	la	a0,gc_free_ptr
+	ld	a0,0(a0)
+	addi	a1,a0,24
+	la	a0,gc_fromspace_end
+	ld	a0,0(a0)
+	blt	a1,a0,body_19
+	j	orelse_20
+body_19: 
+	j	cont_21
+cont_21: 
+	la	t0,gc_free_ptr
+	ld	t0,0(t0)
+	addi	a0,t0,1
+	la	t0,gc_free_ptr
+	ld	t0,0(t0)
+	addi	t0,t0,24
+	la	t1,gc_free_ptr
+	sd	t0,0(t1)
+	li	t0,4
+	sd	t0,-1(a0)
+	ld	t0,-24(fp)
+	sd	t0,7(a0)
+	ld	t0,-40(fp)
+	sd	t0,15(a0)
+	add	t0,zero,a0
+	sd	t0,-40(fp)
+	la	t0,___shift___
+	sd	t0,-24(fp)
+	la	a0,gc_free_ptr
+	ld	a0,0(a0)
+	addi	a0,a0,16
+	la	a1,gc_fromspace_end
+	ld	a1,0(a1)
+	blt	a0,a1,body_22
+	j	orelse_23
+body_22: 
+	j	cont_24
+cont_24: 
+	la	t0,gc_free_ptr
+	ld	t0,0(t0)
+	addi	a0,t0,1
+	la	t0,gc_free_ptr
+	ld	t0,0(t0)
+	addi	t0,t0,16
+	la	t1,gc_free_ptr
+	sd	t0,0(t1)
+	li	t0,2
+	sd	t0,-1(a0)
+	ld	t0,-24(fp)
+	sd	t0,7(a0)
+	ld	a2,7(a0)
+	ld	a1,-40(fp)
+	jalr	a2
+	ld	t0,-32(fp)
+	add	a0,t0,a0
+	addi	a0,a0,2
+	j	test3_conclusion
+	j	test3_conclusion
+test3_conclusion: 
+	ld	ra,-8(fp)
+	ld	fp,-16(fp)
+	addi	sp,sp,48
+	ret
+orelse_23: 
 	add	a0,zero,sp
 	li	a1,2
 	call	gc_collect
-	j	cont_49
-orelse_45: 
+	j	cont_24
+orelse_20: 
 	add	a0,zero,sp
-	li	a1,1
+	li	a1,3
 	call	gc_collect
-	j	cont_46
-orelse_42: 
-	j	cont_43
-orelse_39: 
+	j	cont_21
+orelse_17: 
 	add	a0,zero,sp
 	li	a1,2
 	call	gc_collect
-	j	cont_40
-orelse_36: 
-	add	a0,zero,sp
-	li	a1,2
-	call	gc_collect
-	j	cont_37
+	j	cont_18
 
 	.globl	lambda_1
 	.align	8
@@ -560,18 +347,18 @@ lambda_1:
 lambda_1_start: 
 	ld	t0,15(a0)
 	sd	t0,-24(fp)
-	la	t0,visit
+	la	t0,test5
 	sd	t0,-32(fp)
 	la	a0,gc_free_ptr
 	ld	a0,0(a0)
-	addi	a0,a0,16
-	la	a1,gc_fromspace_end
-	ld	a1,0(a1)
-	blt	a0,a1,body_56
-	j	orelse_57
-body_56: 
-	j	cont_58
-cont_58: 
+	addi	a1,a0,16
+	la	a0,gc_fromspace_end
+	ld	a0,0(a0)
+	blt	a1,a0,body_25
+	j	orelse_26
+body_25: 
+	j	cont_27
+cont_27: 
 	la	t0,gc_free_ptr
 	ld	t0,0(t0)
 	addi	a0,t0,1
@@ -597,133 +384,15 @@ lambda_1_conclusion:
 	ld	fp,-16(fp)
 	addi	sp,sp,32
 	ret
-orelse_57: 
+orelse_26: 
 	add	a0,zero,sp
 	li	a1,2
 	call	gc_collect
-	j	cont_58
+	j	cont_27
 
-	.globl	reverse
+	.globl	test4
 	.align	8
-reverse: 
-	addi	sp,sp,-32
-	sd	zero,8(sp)
-	sd	zero,0(sp)
-	sd	ra,24(sp)
-	sd	fp,16(sp)
-	addi	fp,sp,32
-	j	reverse_start
-reverse_start: 
-	add	a0,zero,a1
-	add	t0,zero,a0
-	sd	t0,-24(fp)
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a0,a0,16
-	la	a1,gc_fromspace_end
-	ld	a1,0(a1)
-	blt	a0,a1,body_59
-	j	orelse_60
-body_59: 
-	j	cont_61
-cont_61: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,16
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,2
-	sd	t0,-1(a0)
-	ld	t0,-24(fp)
-	sd	t0,7(a0)
-	la	t0,lambda_1
-	sd	t0,-24(fp)
-	add	t0,zero,a0
-	sd	t0,-32(fp)
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a0,a0,24
-	la	a1,gc_fromspace_end
-	ld	a1,0(a1)
-	blt	a0,a1,body_62
-	j	orelse_63
-body_62: 
-	j	cont_64
-cont_64: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,24
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,4
-	sd	t0,-1(a0)
-	ld	t0,-24(fp)
-	sd	t0,7(a0)
-	ld	t0,-32(fp)
-	sd	t0,15(a0)
-	add	t0,zero,a0
-	sd	t0,-24(fp)
-	la	t0,___reset___
-	sd	t0,-32(fp)
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a0,a0,16
-	la	a1,gc_fromspace_end
-	ld	a1,0(a1)
-	blt	a0,a1,body_65
-	j	orelse_66
-body_65: 
-	j	cont_67
-cont_67: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,16
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,2
-	sd	t0,-1(a0)
-	ld	t0,-32(fp)
-	sd	t0,7(a0)
-	ld	a2,7(a0)
-	ld	a1,-24(fp)
-	ld	ra,-8(fp)
-	ld	fp,-16(fp)
-	addi	sp,sp,32
-	jr	a2, 0
-	j	reverse_conclusion
-reverse_conclusion: 
-	ld	ra,-8(fp)
-	ld	fp,-16(fp)
-	addi	sp,sp,32
-	ret
-orelse_66: 
-	add	a0,zero,sp
-	li	a1,2
-	call	gc_collect
-	j	cont_67
-orelse_63: 
-	add	a0,zero,sp
-	li	a1,3
-	call	gc_collect
-	j	cont_64
-orelse_60: 
-	add	a0,zero,sp
-	li	a1,2
-	call	gc_collect
-	j	cont_61
-
-	.globl	lambda_2
-	.align	8
-lambda_2: 
+test4: 
 	addi	sp,sp,-64
 	sd	zero,40(sp)
 	sd	zero,32(sp)
@@ -734,27 +403,22 @@ lambda_2:
 	sd	ra,56(sp)
 	sd	fp,48(sp)
 	addi	fp,sp,64
-	j	lambda_2_start
-lambda_2_start: 
+	j	test4_start
+test4_start: 
 	add	t0,zero,a1
+	sd	t0,-32(fp)
+	add	t0,zero,a2
 	sd	t0,-24(fp)
-	ld	t0,15(a0)
-	sd	t0,-40(fp)
-	ld	t0,23(a0)
-	sd	t0,-56(fp)
-	ld	t0,-40(fp)
-	ld	t0,7(t0)
-	sd	t0,-32(fp)
 	la	a0,gc_free_ptr
 	ld	a0,0(a0)
 	addi	a1,a0,16
 	la	a0,gc_fromspace_end
 	ld	a0,0(a0)
-	blt	a1,a0,body_68
-	j	orelse_69
-body_68: 
-	j	cont_70
-cont_70: 
+	blt	a1,a0,body_28
+	j	orelse_29
+body_28: 
+	j	cont_30
+cont_30: 
 	la	t0,gc_free_ptr
 	ld	t0,0(t0)
 	addi	a0,t0,1
@@ -765,272 +429,36 @@ cont_70:
 	sd	t0,0(t1)
 	li	t0,2
 	sd	t0,-1(a0)
-	add	t0,zero,a0
-	sd	t0,-64(fp)
-	ld	t0,-32(fp)
-	ld	t1,-64(fp)
-	sd	t0,7(t1)
 	ld	t0,-24(fp)
-	ld	t0,7(t0)
-	sd	t0,-32(fp)
-	ld	t0,-40(fp)
-	ld	t0,7(t0)
-	sd	t0,-40(fp)
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a1,a0,16
-	la	a0,gc_fromspace_end
-	ld	a0,0(a0)
-	blt	a1,a0,body_71
-	j	orelse_72
-body_71: 
-	j	cont_73
-cont_73: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,16
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,2
-	sd	t0,-1(a0)
-	add	t0,zero,a0
-	sd	t0,-48(fp)
-	ld	t0,-40(fp)
-	ld	t1,-48(fp)
-	sd	t0,7(t1)
-	la	t0,mirror
-	sd	t0,-40(fp)
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a0,a0,16
-	la	a1,gc_fromspace_end
-	ld	a1,0(a1)
-	blt	a0,a1,body_74
-	j	orelse_75
-body_74: 
-	j	cont_76
-cont_76: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,16
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,2
-	sd	t0,-1(a0)
-	ld	t0,-40(fp)
 	sd	t0,7(a0)
+	add	t0,zero,a0
+	sd	t0,-24(fp)
+	ld	a0,-32(fp)
 	ld	a2,7(a0)
-	ld	a1,-56(fp)
-	ld	a1,7(a1)
+	li	a1,10
 	jalr	a2
-	ld	t0,-48(fp)
-	add	a1,t0,a0
+	add	t0,zero,a0
+	sd	t0,-32(fp)
 	ld	a0,-24(fp)
+	ld	a0,7(a0)
+	ld	a2,7(a0)
+	li	a1,20
+	jalr	a2
 	ld	t0,-32(fp)
-	jalr	t0
-	ld	t0,-64(fp)
-	add	a0,t0,a0
-	j	lambda_2_conclusion
-	j	lambda_2_conclusion
-lambda_2_conclusion: 
-	ld	ra,-8(fp)
-	ld	fp,-16(fp)
-	addi	sp,sp,64
-	ret
-orelse_75: 
-	add	a0,zero,sp
-	li	a1,2
-	call	gc_collect
-	j	cont_76
-orelse_72: 
-	add	a0,zero,sp
-	li	a1,2
-	call	gc_collect
-	j	cont_73
-orelse_69: 
-	add	a0,zero,sp
-	li	a1,2
-	call	gc_collect
-	j	cont_70
-
-	.globl	mirror
-	.align	8
-mirror: 
-	addi	sp,sp,-48
-	sd	zero,24(sp)
-	sd	zero,16(sp)
-	sd	zero,8(sp)
-	sd	zero,0(sp)
-	sd	ra,40(sp)
-	sd	fp,32(sp)
-	addi	fp,sp,48
-	j	mirror_start
-mirror_start: 
-	add	t0,zero,a1
-	sd	t0,-48(fp)
-	li	t0,0
-	sd	t0,-24(fp)
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a1,a0,16
-	la	a0,gc_fromspace_end
-	ld	a0,0(a0)
-	blt	a1,a0,body_77
-	j	orelse_78
-body_77: 
-	j	cont_79
-cont_79: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,16
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,2
-	sd	t0,-1(a0)
-	ld	t0,-24(fp)
-	sd	t0,7(a0)
-	add	t0,zero,a0
-	sd	t0,-40(fp)
-	li	t0,0
-	sd	t0,-24(fp)
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a1,a0,16
-	la	a0,gc_fromspace_end
-	ld	a0,0(a0)
-	blt	a1,a0,body_80
-	j	orelse_81
-body_80: 
-	j	cont_82
-cont_82: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,16
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,2
-	sd	t0,-1(a0)
-	ld	t0,-24(fp)
-	sd	t0,7(a0)
-	add	t0,zero,a0
+	add	t0,t0,a0
+	sd	t0,-56(fp)
+	la	t0,___reset___
 	sd	t0,-32(fp)
-	ld	a0,-48(fp)
-	ld	a0,-1(a0)
-	li	t1,0
-	beq	a0,t1,body_83
-	j	orelse_84
-body_83: 
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a0,a0,8
-	la	a1,gc_fromspace_end
-	ld	a1,0(a1)
-	blt	a0,a1,body_86
-	j	orelse_87
-body_86: 
-	j	cont_88
-cont_88: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,8
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,0
-	sd	t0,-1(a0)
-	j	mirror_conclusion
-	j	cont_85
-cont_85: 
-	ld	t0,-48(fp)
-	ld	t0,7(t0)
-	ld	t1,-40(fp)
-	sd	t0,7(t1)
-	la	t0,tail
-	sd	t0,-24(fp)
 	la	a0,gc_free_ptr
 	ld	a0,0(a0)
 	addi	a0,a0,16
 	la	a1,gc_fromspace_end
 	ld	a1,0(a1)
-	blt	a0,a1,body_89
-	j	orelse_90
-body_89: 
-	j	cont_91
-cont_91: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,16
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,2
-	sd	t0,-1(a0)
-	ld	t0,-24(fp)
-	sd	t0,7(a0)
-	ld	a2,7(a0)
-	ld	a1,-48(fp)
-	jalr	a2
-	add	t0,zero,a0
-	ld	t1,-32(fp)
-	sd	t0,7(t1)
-	la	t0,lambda_2
-	sd	t0,-24(fp)
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a1,a0,32
-	la	a0,gc_fromspace_end
-	ld	a0,0(a0)
-	blt	a1,a0,body_92
-	j	orelse_93
-body_92: 
-	j	cont_94
-cont_94: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,32
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,6
-	sd	t0,-1(a0)
-	ld	t0,-24(fp)
-	sd	t0,7(a0)
-	ld	t0,-40(fp)
-	sd	t0,15(a0)
-	ld	t0,-32(fp)
-	sd	t0,23(a0)
-	add	t0,zero,a0
-	sd	t0,-24(fp)
-	la	t0,___shift___
-	sd	t0,-32(fp)
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a1,a0,16
-	la	a0,gc_fromspace_end
-	ld	a0,0(a0)
-	blt	a1,a0,body_95
-	j	orelse_96
-body_95: 
-	j	cont_97
-cont_97: 
+	blt	a0,a1,body_31
+	j	orelse_32
+body_31: 
+	j	cont_33
+cont_33: 
 	la	t0,gc_free_ptr
 	ld	t0,0(t0)
 	addi	a0,t0,1
@@ -1043,157 +471,23 @@ cont_97:
 	sd	t0,-1(a0)
 	ld	t0,-32(fp)
 	sd	t0,7(a0)
-	ld	a2,7(a0)
-	ld	a1,-24(fp)
-	ld	ra,-8(fp)
-	ld	fp,-16(fp)
-	addi	sp,sp,48
-	jr	a2, 0
-	j	mirror_conclusion
-mirror_conclusion: 
-	ld	ra,-8(fp)
-	ld	fp,-16(fp)
-	addi	sp,sp,48
-	ret
-orelse_96: 
-	add	a0,zero,sp
-	li	a1,2
-	call	gc_collect
-	j	cont_97
-orelse_93: 
-	add	a0,zero,sp
-	li	a1,4
-	call	gc_collect
-	j	cont_94
-orelse_90: 
-	add	a0,zero,sp
-	li	a1,2
-	call	gc_collect
-	j	cont_91
-orelse_87: 
-	add	a0,zero,sp
-	li	a1,1
-	call	gc_collect
-	j	cont_88
-orelse_84: 
-	j	cont_85
-orelse_81: 
-	add	a0,zero,sp
-	li	a1,2
-	call	gc_collect
-	j	cont_82
-orelse_78: 
-	add	a0,zero,sp
-	li	a1,2
-	call	gc_collect
-	j	cont_79
-
-	.globl	lambda_3
-	.align	8
-lambda_3: 
-	addi	sp,sp,-32
-	sd	zero,8(sp)
-	sd	zero,0(sp)
-	sd	ra,24(sp)
-	sd	fp,16(sp)
-	addi	fp,sp,32
-	j	lambda_3_start
-lambda_3_start: 
-	ld	t0,15(a0)
-	sd	t0,-32(fp)
-	la	t0,mirror
-	sd	t0,-24(fp)
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a1,a0,16
-	la	a0,gc_fromspace_end
-	ld	a0,0(a0)
-	blt	a1,a0,body_98
-	j	orelse_99
-body_98: 
-	j	cont_100
-cont_100: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,16
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,2
-	sd	t0,-1(a0)
-	ld	t0,-24(fp)
-	sd	t0,7(a0)
-	ld	a2,7(a0)
-	ld	a1,-32(fp)
-	ld	a1,7(a1)
-	ld	ra,-8(fp)
-	ld	fp,-16(fp)
-	addi	sp,sp,32
-	jr	a2, 0
-	j	lambda_3_conclusion
-lambda_3_conclusion: 
-	ld	ra,-8(fp)
-	ld	fp,-16(fp)
-	addi	sp,sp,32
-	ret
-orelse_99: 
-	add	a0,zero,sp
-	li	a1,2
-	call	gc_collect
-	j	cont_100
-
-	.globl	palindrome
-	.align	8
-palindrome: 
-	addi	sp,sp,-32
-	sd	zero,8(sp)
-	sd	zero,0(sp)
-	sd	ra,24(sp)
-	sd	fp,16(sp)
-	addi	fp,sp,32
-	j	palindrome_start
-palindrome_start: 
-	add	a0,zero,a1
 	add	t0,zero,a0
-	sd	t0,-24(fp)
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a1,a0,16
-	la	a0,gc_fromspace_end
-	ld	a0,0(a0)
-	blt	a1,a0,body_101
-	j	orelse_102
-body_101: 
-	j	cont_103
-cont_103: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,16
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,2
-	sd	t0,-1(a0)
-	ld	t0,-24(fp)
-	sd	t0,7(a0)
-	la	t0,lambda_3
-	sd	t0,-24(fp)
-	add	t0,zero,a0
+	sd	t0,-48(fp)
+	ld	t0,-48(fp)
+	ld	t0,7(t0)
+	sd	t0,-40(fp)
+	la	t0,lambda_1
 	sd	t0,-32(fp)
 	la	a0,gc_free_ptr
 	ld	a0,0(a0)
 	addi	a1,a0,24
 	la	a0,gc_fromspace_end
 	ld	a0,0(a0)
-	blt	a1,a0,body_104
-	j	orelse_105
-body_104: 
-	j	cont_106
-cont_106: 
+	blt	a1,a0,body_34
+	j	orelse_35
+body_34: 
+	j	cont_36
+cont_36: 
 	la	t0,gc_free_ptr
 	ld	t0,0(t0)
 	addi	a0,t0,1
@@ -1204,24 +498,115 @@ cont_106:
 	sd	t0,0(t1)
 	li	t0,4
 	sd	t0,-1(a0)
+	add	a1,zero,a0
+	ld	t0,-32(fp)
+	sd	t0,7(a1)
+	ld	t0,-24(fp)
+	sd	t0,15(a1)
+	ld	a0,-48(fp)
+	ld	t0,-40(fp)
+	jalr	t0
+	ld	t0,-56(fp)
+	add	a0,t0,a0
+	j	test4_conclusion
+	j	test4_conclusion
+test4_conclusion: 
+	ld	ra,-8(fp)
+	ld	fp,-16(fp)
+	addi	sp,sp,64
+	ret
+orelse_35: 
+	add	a0,zero,sp
+	li	a1,3
+	call	gc_collect
+	j	cont_36
+orelse_32: 
+	add	a0,zero,sp
+	li	a1,2
+	call	gc_collect
+	j	cont_33
+orelse_29: 
+	add	a0,zero,sp
+	li	a1,2
+	call	gc_collect
+	j	cont_30
+
+	.globl	lambda_2
+	.align	8
+lambda_2: 
+	addi	sp,sp,-16
+	sd	ra,8(sp)
+	sd	fp,0(sp)
+	addi	fp,sp,16
+	j	lambda_2_start
+lambda_2_start: 
+	add	a0,zero,a1
+	ld	a2,7(a0)
+	li	a1,20
+	jalr	a2
+	li	t0,10
+	add	a0,t0,a0
+	j	lambda_2_conclusion
+	j	lambda_2_conclusion
+lambda_2_conclusion: 
+	ld	ra,-8(fp)
+	ld	fp,-16(fp)
+	addi	sp,sp,16
+	ret
+
+	.globl	test5
+	.align	8
+test5: 
+	addi	sp,sp,-48
+	sd	zero,24(sp)
+	sd	zero,16(sp)
+	sd	zero,8(sp)
+	sd	zero,0(sp)
+	sd	ra,40(sp)
+	sd	fp,32(sp)
+	addi	fp,sp,48
+	j	test5_start
+test5_start: 
+	add	t0,zero,a1
+	sd	t0,-40(fp)
+	la	t0,lambda_2
+	sd	t0,-24(fp)
+	la	a0,gc_free_ptr
+	ld	a0,0(a0)
+	addi	a1,a0,16
+	la	a0,gc_fromspace_end
+	ld	a0,0(a0)
+	blt	a1,a0,body_37
+	j	orelse_38
+body_37: 
+	j	cont_39
+cont_39: 
+	la	t0,gc_free_ptr
+	ld	t0,0(t0)
+	addi	a0,t0,1
+	la	t0,gc_free_ptr
+	ld	t0,0(t0)
+	addi	t0,t0,16
+	la	t1,gc_free_ptr
+	sd	t0,0(t1)
+	li	t0,2
+	sd	t0,-1(a0)
 	ld	t0,-24(fp)
 	sd	t0,7(a0)
-	ld	t0,-32(fp)
-	sd	t0,15(a0)
 	add	t0,zero,a0
 	sd	t0,-32(fp)
-	la	t0,___reset___
+	la	t0,___shift___
 	sd	t0,-24(fp)
 	la	a0,gc_free_ptr
 	ld	a0,0(a0)
 	addi	a0,a0,16
 	la	a1,gc_fromspace_end
 	ld	a1,0(a1)
-	blt	a0,a1,body_107
-	j	orelse_108
-body_107: 
-	j	cont_109
-cont_109: 
+	blt	a0,a1,body_40
+	j	orelse_41
+body_40: 
+	j	cont_42
+cont_42: 
 	la	t0,gc_free_ptr
 	ld	t0,0(t0)
 	addi	a0,t0,1
@@ -1236,31 +621,32 @@ cont_109:
 	sd	t0,7(a0)
 	ld	a2,7(a0)
 	ld	a1,-32(fp)
+	jalr	a2
+	add	t0,zero,a0
+	sd	t0,-24(fp)
+	ld	a0,-40(fp)
+	ld	a2,7(a0)
+	li	a1,20
+	jalr	a2
+	ld	t0,-24(fp)
+	add	a0,t0,a0
+	j	test5_conclusion
+	j	test5_conclusion
+test5_conclusion: 
 	ld	ra,-8(fp)
 	ld	fp,-16(fp)
-	addi	sp,sp,32
-	jr	a2, 0
-	j	palindrome_conclusion
-palindrome_conclusion: 
-	ld	ra,-8(fp)
-	ld	fp,-16(fp)
-	addi	sp,sp,32
+	addi	sp,sp,48
 	ret
-orelse_108: 
+orelse_41: 
 	add	a0,zero,sp
 	li	a1,2
 	call	gc_collect
-	j	cont_109
-orelse_105: 
-	add	a0,zero,sp
-	li	a1,3
-	call	gc_collect
-	j	cont_106
-orelse_102: 
+	j	cont_42
+orelse_38: 
 	add	a0,zero,sp
 	li	a1,2
 	call	gc_collect
-	j	cont_103
+	j	cont_39
 
 	.globl	___reset___
 	.align	8
@@ -1345,9 +731,9 @@ ___shift____conclusion:
 	addi	sp,sp,32
 	ret
 
-	.globl	lambda_4
+	.globl	lambda_3
 	.align	8
-lambda_4: 
+lambda_3: 
 	addi	sp,sp,-48
 	sd	zero,24(sp)
 	sd	zero,16(sp)
@@ -1356,8 +742,8 @@ lambda_4:
 	sd	ra,40(sp)
 	sd	fp,32(sp)
 	addi	fp,sp,48
-	j	lambda_4_start
-lambda_4_start: 
+	j	lambda_3_start
+lambda_3_start: 
 	add	t0,zero,a1
 	sd	t0,-24(fp)
 	ld	t0,15(a0)
@@ -1369,11 +755,11 @@ lambda_4_start:
 	addi	a1,a0,16
 	la	a0,gc_fromspace_end
 	ld	a0,0(a0)
-	blt	a1,a0,body_110
-	j	orelse_111
-body_110: 
-	j	cont_112
-cont_112: 
+	blt	a1,a0,body_43
+	j	orelse_44
+body_43: 
+	j	cont_45
+cont_45: 
 	la	t0,gc_free_ptr
 	ld	t0,0(t0)
 	addi	a0,t0,1
@@ -1394,17 +780,17 @@ cont_112:
 	ld	fp,-16(fp)
 	addi	sp,sp,48
 	jr	a3, 0
-	j	lambda_4_conclusion
-lambda_4_conclusion: 
+	j	lambda_3_conclusion
+lambda_3_conclusion: 
 	ld	ra,-8(fp)
 	ld	fp,-16(fp)
 	addi	sp,sp,48
 	ret
-orelse_111: 
+orelse_44: 
 	add	a0,zero,sp
 	li	a1,2
 	call	gc_collect
-	j	cont_112
+	j	cont_45
 
 	.globl	___shift_handler_trampoline___
 	.align	8
@@ -1424,7 +810,7 @@ ___shift_handler_trampoline____start:
 	ld	t0,16(t0)
 	sd	t0,-8(fp)
 	add	t0,zero,a1
-	sd	t0,-40(fp)
+	sd	t0,-32(fp)
 	add	a0,zero,a2
 	add	t0,zero,a0
 	sd	t0,-24(fp)
@@ -1433,11 +819,11 @@ ___shift_handler_trampoline____start:
 	addi	a1,a0,16
 	la	a0,gc_fromspace_end
 	ld	a0,0(a0)
-	blt	a1,a0,body_113
-	j	orelse_114
-body_113: 
-	j	cont_115
-cont_115: 
+	blt	a1,a0,body_46
+	j	orelse_47
+body_46: 
+	j	cont_48
+cont_48: 
 	la	t0,gc_free_ptr
 	ld	t0,0(t0)
 	addi	a0,t0,1
@@ -1450,20 +836,20 @@ cont_115:
 	sd	t0,-1(a0)
 	ld	t0,-24(fp)
 	sd	t0,7(a0)
-	la	t0,lambda_4
-	sd	t0,-32(fp)
+	la	t0,lambda_3
+	sd	t0,-40(fp)
 	add	t0,zero,a0
 	sd	t0,-24(fp)
 	la	a0,gc_free_ptr
 	ld	a0,0(a0)
-	addi	a0,a0,24
-	la	a1,gc_fromspace_end
-	ld	a1,0(a1)
-	blt	a0,a1,body_116
-	j	orelse_117
-body_116: 
-	j	cont_118
-cont_118: 
+	addi	a1,a0,24
+	la	a0,gc_fromspace_end
+	ld	a0,0(a0)
+	blt	a1,a0,body_49
+	j	orelse_50
+body_49: 
+	j	cont_51
+cont_51: 
 	la	t0,gc_free_ptr
 	ld	t0,0(t0)
 	addi	a0,t0,1
@@ -1474,12 +860,12 @@ cont_118:
 	sd	t0,0(t1)
 	li	t0,4
 	sd	t0,-1(a0)
-	ld	t0,-32(fp)
+	ld	t0,-40(fp)
 	sd	t0,7(a0)
 	ld	t0,-24(fp)
 	sd	t0,15(a0)
 	add	a1,zero,a0
-	ld	a0,-40(fp)
+	ld	a0,-32(fp)
 	ld	a2,7(a0)
 	jalr	a2
 	j	___shift_handler_trampoline____conclusion
@@ -1489,16 +875,16 @@ ___shift_handler_trampoline____conclusion:
 	ld	fp,-16(fp)
 	addi	sp,sp,48
 	ret
-orelse_117: 
+orelse_50: 
 	add	a0,zero,sp
 	li	a1,3
 	call	gc_collect
-	j	cont_118
-orelse_114: 
+	j	cont_51
+orelse_47: 
 	add	a0,zero,sp
 	li	a1,2
 	call	gc_collect
-	j	cont_115
+	j	cont_48
 
 	.globl	___invoke_delimited_cont___
 	.align	8
@@ -1600,98 +986,81 @@ ___invoke_delimited_cont___resume:
 	.globl	main
 	.align	8
 main: 
-	addi	sp,sp,-144
-	sd	zero,32(sp)
-	sd	zero,24(sp)
+	addi	sp,sp,-128
 	sd	zero,16(sp)
 	sd	zero,8(sp)
 	sd	zero,0(sp)
-	sd	ra,136(sp)
-	sd	fp,128(sp)
-	addi	fp,sp,144
-	sd	s11,-24(fp)
-	sd	s4,-32(fp)
-	sd	s8,-40(fp)
-	sd	s2,-48(fp)
-	sd	s9,-56(fp)
-	sd	s6,-64(fp)
-	sd	s7,-72(fp)
-	sd	s10,-80(fp)
+	sd	ra,120(sp)
+	sd	fp,112(sp)
+	addi	fp,sp,128
+	sd	s5,-24(fp)
+	sd	s2,-32(fp)
+	sd	s1,-40(fp)
+	sd	s6,-48(fp)
+	sd	s4,-56(fp)
+	sd	s9,-64(fp)
+	sd	s10,-72(fp)
+	sd	s7,-80(fp)
 	sd	s3,-88(fp)
-	sd	s1,-96(fp)
-	sd	s5,-104(fp)
-	add	s11,zero,zero
-	add	s4,zero,zero
-	add	s8,zero,zero
-	add	s2,zero,zero
-	add	s9,zero,zero
-	add	s6,zero,zero
-	add	s7,zero,zero
-	add	s10,zero,zero
-	add	s3,zero,zero
-	add	s1,zero,zero
+	sd	s11,-96(fp)
+	sd	s8,-104(fp)
 	add	s5,zero,zero
+	add	s2,zero,zero
+	add	s1,zero,zero
+	add	s6,zero,zero
+	add	s4,zero,zero
+	add	s9,zero,zero
+	add	s10,zero,zero
+	add	s7,zero,zero
+	add	s3,zero,zero
+	add	s11,zero,zero
+	add	s8,zero,zero
 	addi	a0,fp,-104
 	li	a1,16
 	call	gc_init
 	j	main_start
 main_start: 
-	li	t0,2
-	sd	t0,-128(fp)
-	li	t0,4
-	sd	t0,-144(fp)
-	li	t0,6
-	sd	t0,-136(fp)
-	li	t0,8
-	sd	t0,-120(fp)
-	li	t0,10
+	la	t0,___reset___
 	sd	t0,-112(fp)
 	la	a0,gc_free_ptr
 	ld	a0,0(a0)
-	addi	a0,a0,48
-	la	a1,gc_fromspace_end
-	ld	a1,0(a1)
-	blt	a0,a1,body_119
-	j	orelse_120
-body_119: 
-	j	cont_121
-cont_121: 
+	addi	a1,a0,16
+	la	a0,gc_fromspace_end
+	ld	a0,0(a0)
+	blt	a1,a0,body_52
+	j	orelse_53
+body_52: 
+	j	cont_54
+cont_54: 
 	la	t0,gc_free_ptr
 	ld	t0,0(t0)
 	addi	a0,t0,1
 	la	t0,gc_free_ptr
 	ld	t0,0(t0)
-	addi	t0,t0,48
+	addi	t0,t0,16
 	la	t1,gc_free_ptr
 	sd	t0,0(t1)
-	li	t0,10
+	li	t0,2
 	sd	t0,-1(a0)
-	ld	t0,-128(fp)
-	sd	t0,7(a0)
-	ld	t0,-144(fp)
-	sd	t0,15(a0)
-	ld	t0,-136(fp)
-	sd	t0,23(a0)
-	ld	t0,-120(fp)
-	sd	t0,31(a0)
 	ld	t0,-112(fp)
-	sd	t0,39(a0)
+	sd	t0,7(a0)
 	add	t0,zero,a0
 	sd	t0,-120(fp)
-	addi	a0,a0,-1
-	call	rt_print_list
-	la	t0,reverse
+	ld	t0,-120(fp)
+	ld	t0,7(t0)
+	sd	t0,-128(fp)
+	la	t0,test
 	sd	t0,-112(fp)
 	la	a0,gc_free_ptr
 	ld	a0,0(a0)
 	addi	a1,a0,16
 	la	a0,gc_fromspace_end
 	ld	a0,0(a0)
-	blt	a1,a0,body_122
-	j	orelse_123
-body_122: 
-	j	cont_124
-cont_124: 
+	blt	a1,a0,body_55
+	j	orelse_56
+body_55: 
+	j	cont_57
+cont_57: 
 	la	t0,gc_free_ptr
 	ld	t0,0(t0)
 	addi	a0,t0,1
@@ -1702,72 +1071,40 @@ cont_124:
 	sd	t0,0(t1)
 	li	t0,2
 	sd	t0,-1(a0)
+	add	a1,zero,a0
 	ld	t0,-112(fp)
-	sd	t0,7(a0)
-	ld	a2,7(a0)
-	ld	a1,-120(fp)
-	jalr	a2
-	addi	a0,a0,-1
-	call	rt_print_list
-	la	t0,palindrome
-	sd	t0,-112(fp)
-	la	a0,gc_free_ptr
-	ld	a0,0(a0)
-	addi	a1,a0,16
-	la	a0,gc_fromspace_end
-	ld	a0,0(a0)
-	blt	a1,a0,body_125
-	j	orelse_126
-body_125: 
-	j	cont_127
-cont_127: 
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	a0,t0,1
-	la	t0,gc_free_ptr
-	ld	t0,0(t0)
-	addi	t0,t0,16
-	la	t1,gc_free_ptr
-	sd	t0,0(t1)
-	li	t0,2
-	sd	t0,-1(a0)
-	ld	t0,-112(fp)
-	sd	t0,7(a0)
-	ld	a2,7(a0)
-	ld	a1,-120(fp)
-	jalr	a2
-	addi	a0,a0,-1
-	call	rt_print_list
+	sd	t0,7(a1)
+	ld	a0,-120(fp)
+	ld	t0,-128(fp)
+	jalr	t0
+	li	t1,2
+	div	a0,a0,t1
+	call	print_int64
 	j	main_conclusion
 main_conclusion: 
-	ld	s11,-24(fp)
-	ld	s4,-32(fp)
-	ld	s8,-40(fp)
-	ld	s2,-48(fp)
-	ld	s9,-56(fp)
-	ld	s6,-64(fp)
-	ld	s7,-72(fp)
-	ld	s10,-80(fp)
+	ld	s5,-24(fp)
+	ld	s2,-32(fp)
+	ld	s1,-40(fp)
+	ld	s6,-48(fp)
+	ld	s4,-56(fp)
+	ld	s9,-64(fp)
+	ld	s10,-72(fp)
+	ld	s7,-80(fp)
 	ld	s3,-88(fp)
-	ld	s1,-96(fp)
-	ld	s5,-104(fp)
+	ld	s11,-96(fp)
+	ld	s8,-104(fp)
 	ld	ra,-8(fp)
 	ld	fp,-16(fp)
-	addi	sp,sp,144
+	addi	sp,sp,128
 	addi	a0,zero,0
 	ret
-orelse_126: 
+orelse_56: 
 	add	a0,zero,sp
 	li	a1,2
 	call	gc_collect
-	j	cont_127
-orelse_123: 
+	j	cont_57
+orelse_53: 
 	add	a0,zero,sp
 	li	a1,2
 	call	gc_collect
-	j	cont_124
-orelse_120: 
-	add	a0,zero,sp
-	li	a1,6
-	call	gc_collect
-	j	cont_121
+	j	cont_54

@@ -1,0 +1,4009 @@
+%----------------------------------------------------------------------------------------
+%    PACKAGES AND THEMES
+%----------------------------------------------------------------------------------------
+
+\documentclass[aspectratio=169,xcolor=dvipsnames]{beamer}
+\usetheme{SimplePlus}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{positioning, calc, automata, arrows.meta, decorations.pathmorphing, shapes.geometric, decorations.pathreplacing}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins}
+\usepackage[only,llbracket,rrbracket]{stmaryrd}
+
+\newtcbox{\hlbox}[1]{
+  on line,
+  colback=#1!50,
+  colframe=#1!50,
+  boxrule=0pt,
+  arc=1mm,
+  left=2pt,right=2pt,top=2pt,bottom=2pt,
+  boxsep=0pt
+}
+
+\newtcbox{\hlboxtikz}[1]{%
+  on line,
+  colback=#1!50,
+  colframe=#1!50,
+  boxrule=0pt,
+  arc=1mm,
+  height=1.35em,
+  left=2pt, right=2pt,bottom=1pt,
+  boxsep=1pt,
+  % halign=center, % center the text inside the box
+  valign=center, % ensure vertical centering
+}
+
+%----------------------------------------------------------------------------------------
+%    TITLE PAGE
+%----------------------------------------------------------------------------------------
+
+\title{Stratified Commutativity in Verification Algorithms for Concurrent Programs}
+\subtitle{Azadeh Farzan, Dominik Klumpp, Andreas Podelski}
+
+\author{Razvan Bulbuc}
+
+% \institute
+% {
+%     Department of Computer Science and Information Engineering \\
+%     National Taiwan University % Your institution for the title page
+% }
+\date{\today} % Date, can be changed to a custom date
+
+%----------------------------------------------------------------------------------------
+%    PRESENTATION SLIDES
+%----------------------------------------------------------------------------------------
+
+\begin{document}
+
+\begin{frame}
+    % Print the title page as the first slide
+    \titlepage
+\end{frame}
+
+% \begin{frame}{Overview}
+%     % Throughout your presentation, if you choose to use \section{} and \subsection{} commands, these will automatically be printed on this slide as an overview of your presentation
+%     \tableofcontents
+% \end{frame}
+
+%----------------------------------------------------------------------------------------
+%    SLIDE 1
+%----------------------------------------------------------------------------------------
+
+\begin{frame}[fragile]{Introduction}
+\begin{block}{}
+\centering
+    Verifying concurrent programs is difficult...
+    \pause
+    \\ especially when you want to automate the process.
+\end{block}
+\end{frame}
+% \pause
+
+%------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------
+
+
+\begin{frame}{Introduction - Example Program}
+\begin{block}{}
+    Suppose we have the following program:
+\end{block}
+\begin{tikzpicture}[node distance=1cm]
+\node[] (code1) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $i := 0$
+  \While{$i < N$}
+    \State $x := x + A[i]$
+    \State $i := i + 1$
+    \State \textbf{print}$(i)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\coordinate (refy) at ($(code1.south)+(0,-0.5cm)$);
+\node (ann1) at ($(code1 |- refy)$) {Thread 1};
+\pause
+\node[right=0.2cm of code1] (code2) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $j := 0$
+  \While{$j < N$}
+    \State $y := y + A[j]$
+    \State $j := j + 1$
+    \State \textbf{print}$(j)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann2) at ($(code2 |- refy)$) {Thread 2};
+
+\node[right=0.2cm of code2] (code3) {
+\begin{minipage}{0.2\textwidth}
+\end{minipage}
+};
+%\node (ann3) at ($(code3 |- refy)$) {Thread 3};
+
+\node[right=0.2cm of code3] (code4) {
+\begin{minipage}{0.3\textwidth}
+\end{minipage}
+};
+
+\draw ($(code1.east) + (0.25,-1.75)$) --
+      ($(code1.east) + (0.25, 1.75)$);
+
+
+\end{tikzpicture}
+\end{frame}
+
+%------------------------------------------------------------------------------
+%------------------------------------------------------------------------------
+%------------------------------------------------------------------------------
+
+\begin{frame}{Introduction - Example Program}
+\begin{block}{}
+    Suppose we have the following program:
+\end{block}
+\begin{tikzpicture}[node distance=1cm]
+\node[] (code1) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $i := 0$
+  \While{$i < N$}
+    \State $x := x + A[i]$
+    \State $i := i + 1$
+    \State \textbf{print}$(i)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\coordinate (refy) at ($(code1.south)+(0,-0.5cm)$);
+\node (ann1) at ($(code1 |- refy)$) {Thread 1};
+
+\node[right=0.2cm of code1] (code2) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $j := 0$
+  \While{$j < N$}
+    \State $y := y + A[j]$
+    \State $j := j + 1$
+    \State \textbf{print}$(j)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann2) at ($(code2 |- refy)$) {Thread 2};
+
+\node[right=0.2cm of code2] (code3) {
+\begin{minipage}{0.2\textwidth}
+\begin{algorithmic}
+  \While{$*$}
+    \State $x := x + 1$
+    \State $y := y - 1$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann3) at ($(code3 |- refy)$) {Thread 3};
+
+\node[right=0.2cm of code3] (code4) {
+\begin{minipage}{0.3\textwidth}
+\end{minipage}
+};
+
+\draw ($(code1.east) + (0.25,-1.75)$) --
+      ($(code1.east) + (0.25, 1.75)$);
+\draw ($(code2.east) + (0.25,-1.75)$) --
+      ($(code2.east) + (0.25, 1.75)$);
+
+
+\end{tikzpicture}
+\end{frame}
+
+%------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------
+
+
+\begin{frame}{Introduction - Example Program}
+\begin{block}{}
+    Suppose we have the following program:
+\end{block}
+
+\begin{tikzpicture}[node distance=1cm]
+\node[] (code1) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $i := 0$
+  \While{$i < N$}
+    \State $x := x + A[i]$
+    \State $i := i + 1$
+    \State \textbf{print}$(i)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\coordinate (refy) at ($(code1.south)+(0,-0.5cm)$);
+\node (ann1) at ($(code1 |- refy)$) {Thread 1};
+
+
+\node[right=0.2cm of code1] (code2) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $j := 0$
+  \While{$j < N$}
+    \State $y := y + A[j]$
+    \State $j := j + 1$
+    \State \textbf{print}$(j)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann2) at ($(code2 |- refy)$) {Thread 2};
+
+\node[right=0.2cm of code2] (code3) {
+\begin{minipage}{0.2\textwidth}
+\begin{algorithmic}
+  \While{$*$}
+    \State $x := x + 1$
+    \State $y := y - 1$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann3) at ($(code3 |- refy)$) {Thread 3};
+
+\node[right=0.2cm of code3] (code4) {
+\begin{minipage}{0.3\textwidth}
+\begin{algorithmic}
+  \Function{print}{val}
+    \State $buf[ptr] := val$
+    \State $ptr := ptr + 1$
+  \EndFunction
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann4) at ($(code4 |- refy)$) {Print};
+
+\draw ($(code1.east) + (0.25,-1.75)$) --
+      ($(code1.east) + (0.25, 1.75)$);
+
+\draw ($(code2.east) + (0.25,-1.75)$) --
+      ($(code2.east) + (0.25, 1.75)$);
+
+\draw ($(code3.east) + (0.25,-1.75)$) --
+      ($(code3.east) + (0.25, 1.75)$);
+\end{tikzpicture}
+\pause
+\begin{block}{}
+And we want to verify the following correctness property:\\
+\vspace{1em}
+\begin{columns}
+    \column{0.5\textwidth}
+        \centering
+        \textbf{Precondition:} $x=0 \; \land \; y = 0$
+      \pause
+    \column{0.5\textwidth}
+        \centering
+        \textbf{Postcondition:} $x \ge y$
+    \end{columns}
+\end{block}
+\end{frame}
+
+
+%------------------------------------------------------------------------------
+%------------------------------------------------------------------------------
+%------------------------------------------------------------------------------
+
+\begin{frame}{Introduction - Example Program}
+\begin{block}{}
+    \begin{columns}
+    \column{0.5\textwidth}
+        \centering
+        \textbf{Precondition:} $x=0 \; \land \; y = 0$
+    \column{0.5\textwidth}
+        \centering
+        \textbf{Postcondition:} $x \ge y$
+    \end{columns}
+\end{block}
+
+\begin{tikzpicture}[node distance=1cm]
+\node[] (code1) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $i := 0$
+  \While{$i < N$}
+    \State $x := x + A[i]$
+    \State $i := i + 1$
+    \State \textbf{print}$(i)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\coordinate (refy) at ($(code1.south)+(0,-0.5cm)$);
+\node (ann1) at ($(code1 |- refy)$) {Thread 1};
+
+
+\node[right=0.2cm of code1] (code2) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $j := 0$
+  \While{$j < N$}
+    \State $y := y + A[j]$
+    \State $j := j + 1$
+    \State \textbf{print}$(j)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann2) at ($(code2 |- refy)$) {Thread 2};
+
+\node[right=0.2cm of code2] (code3) {
+\begin{minipage}{0.2\textwidth}
+\begin{algorithmic}
+  \While{$*$}
+    \State $x := x + 1$
+    \State $y := y - 1$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann3) at ($(code3 |- refy)$) {Thread 3};
+
+\node[right=0.2cm of code3] (code4) {
+\begin{minipage}{0.3\textwidth}
+\begin{algorithmic}
+  \Function{print}{val}
+    \State $buf[ptr] := val$
+    \State $ptr := ptr + 1$
+  \EndFunction
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann4) at ($(code4 |- refy)$) {Print};
+
+\draw ($(code1.east) + (0.25,-1.75)$) --
+      ($(code1.east) + (0.25, 1.75)$);
+
+\draw ($(code2.east) + (0.25,-1.75)$) --
+      ($(code2.east) + (0.25, 1.75)$);
+
+\draw ($(code3.east) + (0.25,-1.75)$) --
+      ($(code3.east) + (0.25, 1.75)$);
+
+\end{tikzpicture}
+% \pause
+% \begin{block}{}
+%     \centering
+%     \begin{columns}
+%     \column{0.5\textwidth}
+%     \[ x = \sum_{i=1}^{N-1} A[i] \; + \; z  \]
+%     \column{0.5\textwidth}
+%         \[ y = \sum_{j=1}^{N-1} A[j] \; - \; z  \]
+%     \end{columns}
+% \end{block}
+\end{frame}
+
+%---------------------------------------------------------------------------------------------------------
+%---------------------------------------------------------------------------------------------------------
+%---------------------------------------------------------------------------------------------------------
+
+
+\begin{frame}{Introduction - Example Program}
+\begin{block}{}
+    \begin{columns}
+    \column{0.5\textwidth}
+        \centering
+        \textbf{Precondition:} $x=0 \; \land \; y = 0$
+    \column{0.5\textwidth}
+        \centering
+        \textbf{Postcondition:} $x \ge y$
+    \end{columns}
+\end{block}
+
+\begin{tikzpicture}[node distance=1cm]
+\node[] (code1) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $i := 0$
+  \While{$i < N$}
+    \State \hlbox{green}{$x := x + A[i]$}
+    \State $i := i + 1$
+    \State \textbf{print}$(i)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\coordinate (refy) at ($(code1.south)+(0,-0.5cm)$);
+\node (ann1) at ($(code1 |- refy)$) {Thread 1};
+
+
+\node[right=0.2cm of code1] (code2) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $j := 0$
+  \While{$j < N$}
+    \State \hlbox{yellow}{$y := y + A[j]$}
+    \State $j := j + 1$
+    \State \textbf{print}$(j)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann2) at ($(code2 |- refy)$) {Thread 2};
+
+\node[right=0.2cm of code2] (code3) {
+\begin{minipage}{0.2\textwidth}
+\begin{algorithmic}
+  \While{$*$}
+    \State \hlbox{green}{$x := x + 1$}
+    \State \hlbox{yellow}{$y := y - 1$}
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann3) at ($(code3 |- refy)$) {Thread 3};
+
+\node[right=0.2cm of code3] (code4) {
+\begin{minipage}{0.3\textwidth}
+\begin{algorithmic}
+  \Function{print}{val}
+    \State $buf[ptr] := val$
+    \State $ptr := ptr + 1$
+  \EndFunction
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann4) at ($(code4 |- refy)$) {Print};
+
+\draw ($(code1.east) + (0.25,-1.75)$) --
+      ($(code1.east) + (0.25, 1.75)$);
+
+\draw ($(code2.east) + (0.25,-1.75)$) --
+      ($(code2.east) + (0.25, 1.75)$);
+
+\draw ($(code3.east) + (0.25,-1.75)$) --
+      ($(code3.east) + (0.25, 1.75)$);
+
+\end{tikzpicture}
+\pause
+\begin{block}{}
+    \centering
+    \begin{columns}
+    \column{0.5\textwidth}
+    \[ x = \sum_{i=1}^{N-1} A[i] \; + \; z  \]
+    \column{0.5\textwidth}
+        \[ y = \sum_{j=1}^{N-1} A[j] \; - \; z  \]
+    \end{columns}
+\end{block}
+\end{frame}
+
+%-----------------------------------------------------------------------------------------------------------------------------
+%-----------------------------------------------------------------------------------------------------------------------------
+%-----------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Introduction - Example Program}
+
+\begin{block}{}
+    \begin{columns}
+    \column{0.5\textwidth}
+        \centering
+        {\small \textbf{Precondition:} $x=0 \; \land \; y = 0$}
+    \column{0.5\textwidth}
+        \centering
+        {\small \textbf{Postcondition:} $x \ge y$}
+    \end{columns}
+\end{block}
+
+\begin{tikzpicture}[node distance=1cm]
+\node[] (code1) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $i := 0$
+  \While{$i < N$}
+    \State $x := x + A[i]$
+    \State $i := i + 1$
+    \State \textbf{print}$(i)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\coordinate (refy) at ($(code1.south)+(0,-0.5cm)$);
+\node (ann1) at ($(code1 |- refy)$) {Thread 1};
+
+
+\node[right=0.2cm of code1] (code2) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $j := 0$
+  \While{$j < N$}
+    \State $y := y + A[j]$
+    \State $j := j + 1$
+    \State \textbf{print}$(j)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann2) at ($(code2 |- refy)$) {Thread 2};
+
+\node[right=0.2cm of code2] (code3) {
+\begin{minipage}{0.2\textwidth}
+\begin{algorithmic}
+  \While{$*$}
+    \State $x := x + 1$
+    \State $y := y - 1$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann3) at ($(code3 |- refy)$) {Thread 3};
+
+\node[right=0.2cm of code3] (code4) {
+\begin{minipage}{0.3\textwidth}
+\begin{algorithmic}
+  \Function{print}{val}
+    \State $buf[ptr] := val$
+    \State $ptr := ptr + 1$
+  \EndFunction
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann4) at ($(code4 |- refy)$) {Print};
+
+\draw ($(code1.east) + (0.25,-1.75)$) --
+      ($(code1.east) + (0.25, 1.75)$);
+
+\draw ($(code2.east) + (0.25,-1.75)$) --
+      ($(code2.east) + (0.25, 1.75)$);
+
+\draw ($(code3.east) + (0.25,-1.75)$) --
+      ($(code3.east) + (0.25, 1.75)$);
+
+\end{tikzpicture}
+
+\begin{block}{}
+    \centering
+    {\small Necessary invariants:}
+    \begin{columns}
+    \column{0.5\textwidth} 
+    \[ x \ge \sum_{i=1}^{N-1} A[i] \]
+    \column{0.5\textwidth}
+    \[ y \le \sum_{j=1}^{N-1} A[j]  \]
+    \end{columns}
+    \pause
+    {\small How to proceed?}
+\end{block}
+\end{frame}
+
+%---------------------- SLIDE 2 ---------------------------------%
+%----------------------------------------------------------------------
+%----------------------------------------------------------------------
+
+\begin{frame}{Applying Concrete Commutativity}
+    \begin{tikzpicture}[node distance=1cm]
+
+\node[] (code1) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $i := 0$
+  \While{$i < N$}
+    \State $x := x + A[i]$
+    \State $i := i + 1$
+    \State \textbf{print}$(i)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\coordinate (refy) at ($(code1.south)+(0,-0.5cm)$);
+\node (ann1) at ($(code1 |- refy)$) {Thread 1};
+
+
+\node[right=0.2cm of code1] (code2) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $j := 0$
+  \While{$j < N$}
+    \State $y := y + A[j]$
+    \State $j := j + 1$
+    \State \textbf{print}$(j)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann2) at ($(code2 |- refy)$) {Thread 2};
+
+\node[right=0.2cm of code2] (code3) {
+\begin{minipage}{0.2\textwidth}
+\begin{algorithmic}
+  \While{$*$}
+    \State $x := x + 1$
+    \State $y := y - 1$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann3) at ($(code3 |- refy)$) {Thread 3};
+
+\node[right=0.2cm of code3] (code4) {
+\begin{minipage}{0.3\textwidth}
+\begin{algorithmic}
+  \Function{print}{val}
+    \State $buf[ptr] := val$
+    \State $ptr := ptr + 1$
+  \EndFunction
+\end{algorithmic}
+\end{minipage}
+};
+\node[] (ann4) at ($(code4 |- refy)$) {Print};
+
+\draw ($(code1.east) + (0.25,-1.75)$) --
+      ($(code1.east) + (0.25, 1.75)$);
+
+\draw ($(code2.east) + (0.25,-1.75)$) --
+      ($(code2.east) + (0.25, 1.75)$);
+
+\draw ($(code3.east) + (0.25,-1.75)$) --
+      ($(code3.east) + (0.25, 1.75)$);
+
+\end{tikzpicture}
+\vspace{0.5em}
+\begin{block}{Concrete Commutativity}
+    \uncover<2->{Two statements commute if executing them in either order produces the same outcome.}
+\end{block}
+\end{frame}
+
+%----------------------------------------------------------------------
+%----------------------------------------------------------------------
+%----------------------------------------------------------------------
+
+\begin{frame}{Applying Concrete Commutativity}
+    \begin{tikzpicture}[node distance=1cm]
+
+\node[] (code1) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $i := 0$
+  \While{$i < N$}
+    \State $x := x + A[i]$
+    \State $i := i + 1$
+    \State \textbf{print}$(i)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\coordinate (refy) at ($(code1.south)+(0,-0.5cm)$);
+\node (ann1) at ($(code1 |- refy)$) {\hlbox{green}{Thread 1}};
+
+
+\node[right=0.2cm of code1] (code2) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $j := 0$
+  \While{$j < N$}
+    \State $y := y + A[j]$
+    \State $j := j + 1$
+    \State \textbf{print}$(j)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann2) at ($(code2 |- refy)$) {Thread 2};
+
+\node[right=0.2cm of code2] (code3) {
+\begin{minipage}{0.2\textwidth}
+\begin{algorithmic}
+  \While{$*$}
+    \State $x := x + 1$
+    \State $y := y - 1$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann3) at ($(code3 |- refy)$) {\hlbox{yellow}{Thread 3}};
+
+\node[right=0.2cm of code3] (code4) {
+\begin{minipage}{0.3\textwidth}
+\begin{algorithmic}
+  \Function{print}{val}
+    \State $buf[ptr] := val$
+    \State $ptr := ptr + 1$
+  \EndFunction
+\end{algorithmic}
+\end{minipage}
+};
+\node[] (ann4) at ($(code4 |- refy)$) {Print};
+
+\draw ($(code1.east) + (0.25,-1.75)$) --
+      ($(code1.east) + (0.25, 1.75)$);
+
+\draw ($(code2.east) + (0.25,-1.75)$) --
+      ($(code2.east) + (0.25, 1.75)$);
+
+\draw ($(code3.east) + (0.25,-1.75)$) --
+      ($(code3.east) + (0.25, 1.75)$);
+
+\end{tikzpicture}
+
+\begin{block}{}
+    {Do \hlbox{green}{Thread 1} and \hlbox{yellow}{Thread 3} commute?}\\
+    % \pause
+    % {\small The highlighted statements commute with end result being:} {\small \[ x = \sum_{i=1}^{N-1} A[i] \; + \; z  \]}
+    % {\small Therefore, \hlbox{green}{Thread 1} and  \hlbox{yellow}{Thread 3} commute.}
+\end{block}
+\end{frame}
+
+%----------------------------------------------------------------------------------------------------
+%----------------------------------------------------------------------------------------------------
+%----------------------------------------------------------------------------------------------------
+
+\begin{frame}{Applying Concrete Commutativity}
+    \begin{tikzpicture}[node distance=1cm]
+
+\node[] (code1) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $i := 0$
+  \While{$i < N$}
+    \State \hlbox{green}{$x := x + A[i]$}
+    \State $i := i + 1$
+    \State \textbf{print}$(i)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\coordinate (refy) at ($(code1.south)+(0,-0.5cm)$);
+\node (ann1) at ($(code1 |- refy)$) {\hlbox{green}{Thread 1}};
+
+
+\node[right=0.2cm of code1] (code2) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $j := 0$
+  \While{$j < N$}
+    \State $y := y + A[j]$
+    \State $j := j + 1$
+    \State \textbf{print}$(j)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann2) at ($(code2 |- refy)$) {Thread 2};
+
+\node[right=0.2cm of code2] (code3) {
+\begin{minipage}{0.2\textwidth}
+\begin{algorithmic}
+  \While{$*$}
+    \State \hlbox{yellow}{$x := x + 1$}
+    \State $y := y - 1$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann3) at ($(code3 |- refy)$) {\hlbox{yellow}{Thread 3}};
+
+\node[right=0.2cm of code3] (code4) {
+\begin{minipage}{0.3\textwidth}
+\begin{algorithmic}
+  \Function{print}{val}
+    \State $buf[ptr] := val$
+    \State $ptr := ptr + 1$
+  \EndFunction
+\end{algorithmic}
+\end{minipage}
+};
+\node[] (ann4) at ($(code4 |- refy)$) {Print};
+
+\draw ($(code1.east) + (0.25,-1.75)$) --
+      ($(code1.east) + (0.25, 1.75)$);
+
+\draw ($(code2.east) + (0.25,-1.75)$) --
+      ($(code2.east) + (0.25, 1.75)$);
+
+\draw ($(code3.east) + (0.25,-1.75)$) --
+      ($(code3.east) + (0.25, 1.75)$);
+
+\end{tikzpicture}
+\pause
+\begin{block}{}
+    % {\small Do \hlbox{green}{Thread 1} and \hlbox{yellow}{Thread 3} commute?}\\
+    % \pause
+    {\[ x = \sum_{i=1}^{N-1} A[i] \; + \; z  \]}
+    \pause
+    \centering
+    {\hlbox{green}{Thread 1} and  \hlbox{yellow}{Thread 3} commute.}
+\end{block}
+\end{frame}
+
+%--------------------------------------------------------------------------
+%-------------------------  THREAD 2 AND 3   --------------------------------------------------------------------------------
+%---------------------------------------------------------------%---------------------------------------------------------------
+
+\begin{frame}{Applying Concrete Commutativity}
+\begin{tikzpicture}[node distance=1cm]
+\node[] (code1) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $i := 0$
+  \While{$i < N$}
+    \State $x := x + A[i]$
+    \State $i := i + 1$
+    \State \textbf{print}$(i)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\coordinate (refy) at ($(code1.south)+(0,-0.5cm)$);
+\node (ann1) at ($(code1 |- refy)$) {Thread 1};
+
+
+\node[right=0.2cm of code1] (code2) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $j := 0$
+  \While{$j < N$}
+    \State $y := y + A[j]$
+    \State $j := j + 1$
+    \State \textbf{print}$(j)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann2) at ($(code2 |- refy)$) {\hlbox{blue}{Thread 2}};
+
+\node[right=0.2cm of code2] (code3) {
+\begin{minipage}{0.2\textwidth}
+\begin{algorithmic}
+  \While{$*$}
+    \State $x := x + 1$
+    \State $y := y - 1$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann3) at ($(code3 |- refy)$) {\hlbox{yellow}{Thread 3}};
+
+\node[right=0.2cm of code3] (code4) {
+\begin{minipage}{0.3\textwidth}
+\begin{algorithmic}
+  \Function{print}{val}
+    \State $buf[ptr] := val$
+    \State $ptr := ptr + 1$
+  \EndFunction
+\end{algorithmic}
+\end{minipage}
+};
+\node[] (ann4) at ($(code4 |- refy)$) {Print};
+
+\draw ($(code1.east) + (0.25,-1.75)$) --
+      ($(code1.east) + (0.25, 1.75)$);
+
+\draw ($(code2.east) + (0.25,-1.75)$) --
+      ($(code2.east) + (0.25, 1.75)$);
+
+\draw ($(code3.east) + (0.25,-1.75)$) --
+      ($(code3.east) + (0.25, 1.75)$);
+
+\end{tikzpicture}
+
+\begin{block}{}
+    {Do \hlbox{blue}{Thread 2} and \hlbox{yellow}{Thread 3} commute?}\\
+\end{block}
+\end{frame}
+
+%--------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------
+
+\begin{frame}{Applying Concrete Commutativity}
+\begin{tikzpicture}[node distance=1cm]
+\node[] (code1) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $i := 0$
+  \While{$i < N$}
+    \State $x := x + A[i]$
+    \State $i := i + 1$
+    \State \textbf{print}$(i)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\coordinate (refy) at ($(code1.south)+(0,-0.5cm)$);
+\node (ann1) at ($(code1 |- refy)$) {Thread 1};
+
+
+\node[right=0.2cm of code1] (code2) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $j := 0$
+  \While{$j < N$}
+    \State \hlbox{blue}{$y := y + A[j]$}
+    \State $j := j + 1$
+    \State \textbf{print}$(j)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann2) at ($(code2 |- refy)$) {\hlbox{blue}{Thread 2}};
+
+\node[right=0.2cm of code2] (code3) {
+\begin{minipage}{0.2\textwidth}
+\begin{algorithmic}
+  \While{$*$}
+    \State $x := x + 1$
+    \State \hlbox{yellow}{$y := y - 1$}
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann3) at ($(code3 |- refy)$) {\hlbox{yellow}{Thread 3}};
+
+\node[right=0.2cm of code3] (code4) {
+\begin{minipage}{0.3\textwidth}
+\begin{algorithmic}
+  \Function{print}{val}
+    \State $buf[ptr] := val$
+    \State $ptr := ptr + 1$
+  \EndFunction
+\end{algorithmic}
+\end{minipage}
+};
+\node[] (ann4) at ($(code4 |- refy)$) {Print};
+
+\draw ($(code1.east) + (0.25,-1.75)$) --
+      ($(code1.east) + (0.25, 1.75)$);
+
+\draw ($(code2.east) + (0.25,-1.75)$) --
+      ($(code2.east) + (0.25, 1.75)$);
+
+\draw ($(code3.east) + (0.25,-1.75)$) --
+      ($(code3.east) + (0.25, 1.75)$);
+
+\end{tikzpicture}
+\pause
+\begin{block}{}
+    {\[ y = \sum_{j=1}^{N-1} A[j] \; - \; z  \]}
+    \centering
+    {\hlbox{blue}{Thread 2} and  \hlbox{yellow}{Thread 3} commute.}
+\end{block}
+\end{frame}
+
+%------------------------------------------------------------------------------------------------------------------------------------
+%-------------------------  THREAD 1 AND 2  -----------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Applying Concrete Commutativity}
+\begin{tikzpicture}[node distance=1cm]
+\node[] (code1) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $i := 0$
+  \While{$i < N$}
+    \State $x := x + A[i]$
+    \State $i := i + 1$
+    \State \textbf{print}$(i)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\coordinate (refy) at ($(code1.south)+(0,-0.5cm)$);
+\node (ann1) at ($(code1 |- refy)$) {\hlbox{green}{Thread 1}};
+
+
+\node[right=0.2cm of code1] (code2) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $j := 0$
+  \While{$j < N$}
+    \State $y := y + A[j]$
+    \State $j := j + 1$
+    \State \textbf{print}$(j)$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann2) at ($(code2 |- refy)$) {\hlbox{blue}{Thread 2}};
+
+\node[right=0.2cm of code2] (code3) {
+\begin{minipage}{0.2\textwidth}
+\begin{algorithmic}
+  \While{$*$}
+    \State $x := x + 1$
+    \State $y := y - 1$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann3) at ($(code3 |- refy)$) {Thread 3};
+
+\node[right=0.2cm of code3] (code4) {
+\begin{minipage}{0.3\textwidth}
+\begin{algorithmic}
+  \Function{print}{val}
+    \State $buf[ptr] := val$
+    \State $ptr := ptr + 1$
+  \EndFunction
+\end{algorithmic}
+\end{minipage}
+};
+\node[] (ann4) at ($(code4 |- refy)$) {Print};
+
+\draw ($(code1.east) + (0.25,-1.75)$) --
+      ($(code1.east) + (0.25, 1.75)$);
+
+\draw ($(code2.east) + (0.25,-1.75)$) --
+      ($(code2.east) + (0.25, 1.75)$);
+
+\draw ($(code3.east) + (0.25,-1.75)$) --
+      ($(code3.east) + (0.25, 1.75)$);
+
+\end{tikzpicture}
+\vspace{1em}
+\begin{block}{}
+    {What about \hlbox{green}{Thread 1} and \hlbox{blue}{Thread 2}?}
+\end{block}
+\end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Applying Concrete Commutativity}
+\begin{tikzpicture}[node distance=1cm]
+\node[] (code1) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $i := 0$
+  \While{$i < N$}
+    \State $x := x + A[i]$
+    \State $i := i + 1$
+    \State \hlbox{green}{\textbf{print}$(i)$}
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\coordinate (refy) at ($(code1.south)+(0,-0.5cm)$);
+\node (ann1) at ($(code1 |- refy)$) {\hlbox{green}{Thread 1}};
+
+
+\node[right=0.2cm of code1] (code2) {
+\begin{minipage}{0.23\textwidth}
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $j := 0$
+  \While{$j < N$}
+    \State $y := y + A[j]$
+    \State $j := j + 1$
+    \State \hlbox{blue}{\textbf{print}$(j)$}
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann2) at ($(code2 |- refy)$) {\hlbox{blue}{Thread 2}};
+
+\node[right=0.2cm of code2] (code3) {
+\begin{minipage}{0.2\textwidth}
+\begin{algorithmic}
+  \While{$*$}
+    \State $x := x + 1$
+    \State $y := y - 1$
+  \EndWhile
+\end{algorithmic}
+\end{minipage}
+};
+\node (ann3) at ($(code3 |- refy)$) {Thread 3};
+
+\node[right=0.2cm of code3] (code4) {
+\begin{minipage}{0.3\textwidth}
+\begin{algorithmic}
+  \Function{print}{val}
+    \State \hlbox{red}{$buf[ptr] := val$}
+    \State $ptr := ptr + 1$
+  \EndFunction
+\end{algorithmic}
+\end{minipage}
+};
+\node[] (ann4) at ($(code4 |- refy)$) {Print};
+
+\draw ($(code1.east) + (0.25,-1.75)$) --
+      ($(code1.east) + (0.25, 1.75)$);
+
+\draw ($(code2.east) + (0.25,-1.75)$) --
+      ($(code2.east) + (0.25, 1.75)$);
+
+\draw ($(code3.east) + (0.25,-1.75)$) --
+      ($(code3.east) + (0.25, 1.75)$);
+
+\end{tikzpicture}
+\vspace{1em}
+\begin{block}{}
+    {What about \hlbox{green}{Thread 1} and \hlbox{blue}{Thread 2}?}\\
+    \pause
+    {Both modify the variable \hlbox{red}{$buf$} $\implies$ they do not commute}\\
+    \pause
+    {But, \hlbox{green}{Thread 1} and \hlbox{yellow}{Thread 3}, \hlbox{blue}{Thread 2} and \hlbox{yellow}{Thread 3} do.}
+\end{block}
+\end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[fragile]{Applying Concrete Commutativity - Resulting Reduction}
+\centering
+\begin{tikzpicture}
+\node (center) at (0,0) {};
+\node[draw, rounded corners, label=below:Thread 1] (code1) at ([xshift=-3cm]center){
+\begin{minipage}{0.23\textwidth}
+% \begin{algorithm}[H]
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $i := 0$
+  \While{$i < N$}
+    \State $x := x + A[i]$
+    \State $i := i + 1$
+    \State \textbf{print}$(i)$
+  \EndWhile
+\end{algorithmic}
+% \end{algorithm}
+\end{minipage}
+};
+
+\node[draw, rounded corners, label=below:Thread 2] (code2) at ([xshift=3cm]center) {
+\begin{minipage}{0.23\textwidth}
+% \begin{algorithm}[H]
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $j := 0$
+  \While{$j < N$}
+    \State $y := y + A[j]$
+    \State $j := j + 1$
+    \State \textbf{print}$(j)$
+  \EndWhile
+\end{algorithmic}
+% \end{algorithm}
+\end{minipage}
+};
+\coordinate (midAB) at ($(code1)!0.5!(code2)$);
+\node[draw, rounded corners, label=below:Thread 3, inner sep = 1.5mm] (code3) at ([yshift=-4cm]center) {
+\begin{minipage}{0.2\textwidth}
+%\begin{algorithm}[H]
+\begin{algorithmic}
+  \While{$*$}
+    \State $x := x + 1$
+    \State $y := y - 1$
+  \EndWhile
+\end{algorithmic}
+%\end{algorithm}
+\end{minipage}
+};
+
+\node[draw, rounded corners, label=below:Print, right=1.5cm of code3, text width = 0.3\linewidth, inner sep=1.5mm, overlay] (print) {
+\begin{minipage}{0.9\linewidth}
+\begin{algorithmic}
+  \Function{print}{val}
+    \State $buf[ptr] := val$
+    \State $ptr := ptr + 1$
+  \EndFunction
+\end{algorithmic}
+\end{minipage}
+};
+
+\node[draw=none, rounded corners, left=1.5cm of code3, text width = 0.25\linewidth] (comment) {
+};
+
+\draw[<->, very thick] (code1) -- (code2);
+\draw[->, very thick] (code1) -- (code3);
+\draw[->, very thick] (code2) -- (code3);
+
+\node[draw=none, rounded corners, left=1.5cm of code3, text width = 0.25\linewidth] (comment_after) {
+\begin{block}{}
+\textbf{Precondition:}\\
+\centering
+  {\large $x=0 \; \land \; y=0$}\\
+\raggedright 
+\textbf{Postcondition:}\\
+\centering
+{\large $x \ge y$}
+\end{block}
+};
+
+\end{tikzpicture}
+\end{frame}
+
+%----------------------------------------------------------------------------------------------------------------------------
+%----------------------------------------------------------------------------------------------------------------------------
+%----------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[fragile]{Applying Concrete Commutativity - Resulting Reduction}
+\centering
+\begin{tikzpicture}
+\node (center) at (0,0) {};
+\node[draw, rounded corners, label=below:Thread 1] (code1) at ([xshift=-3cm]center){
+\begin{minipage}{0.23\textwidth}
+% \begin{algorithm}[H]
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $i := 0$
+  \While{$i < N$}
+    \State $x := x + A[i]$
+    \State $i := i + 1$
+    \State \hlbox{yellow}{\textbf{print}$(i)$}
+  \EndWhile
+\end{algorithmic}
+% \end{algorithm}
+\end{minipage}
+};
+
+\node[draw, rounded corners, label=below:Thread 2] (code2) at ([xshift=3cm]center) {
+\begin{minipage}{0.23\textwidth}
+% \begin{algorithm}[H]
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $j := 0$
+  \While{$j < N$}
+    \State $y := y + A[j]$
+    \State $j := j + 1$
+    \State \hlbox{blue}{\textbf{print}$(j)$}
+  \EndWhile
+\end{algorithmic}
+% \end{algorithm}
+\end{minipage}
+};
+\coordinate (midAB) at ($(code1)!0.5!(code2)$);
+\node[draw, rounded corners, label=below:Thread 3, inner sep = 1.5mm] (code3) at ([yshift=-4cm]center) {
+\begin{minipage}{0.2\textwidth}
+%\begin{algorithm}[H]
+\begin{algorithmic}
+  \While{$*$}
+    \State $x := x + 1$
+    \State $y := y - 1$
+  \EndWhile
+\end{algorithmic}
+%\end{algorithm}
+\end{minipage}
+};
+
+\node[draw, rounded corners, label=below:Print, right=1.5cm of code3, text width = 0.3\linewidth, inner sep=1.5mm, overlay] (print) {
+\begin{minipage}{0.9\linewidth}
+\begin{algorithmic}
+  \Function{print}{val}
+    \State \hlbox{red}{$buf[ptr] := val$}
+    \State $ptr := ptr + 1$
+  \EndFunction
+\end{algorithmic}
+\end{minipage}
+};
+
+\node[draw=none, left=1.5cm of code3, text width = 0.25\linewidth] (comment) {
+% Postcondition is fulfilled
+};
+
+\draw[<->, very thick] (code1) -- (code2);
+\draw[->, very thick] (code1) -- (code3);
+\draw[->, very thick] (code2) -- (code3);
+
+\node[left=1.5cm of code3, text width=0.25\linewidth] (comment_after){
+\begin{block}{}
+  The \textbf{print} statements do not commute..
+\end{block}
+};
+\end{tikzpicture}
+\end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[fragile]{Applying Concrete Commutativity - Resulting Reduction}
+\centering
+\begin{tikzpicture}
+\node (center) at (0,0) {};
+\node[draw, rounded corners, label=below:Thread 1] (code1) at ([xshift=-3cm]center){
+\begin{minipage}{0.23\textwidth}
+% \begin{algorithm}[H]
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $i := 0$
+  \While{$i < N$}
+    \State $x := x + A[i]$
+    \State $i := i + 1$
+    \State \hlbox{yellow}{\textbf{print}$(i)$}
+  \EndWhile
+\end{algorithmic}
+% \end{algorithm}
+\end{minipage}
+};
+
+\node[draw, rounded corners, label=below:Thread 2] (code2) at ([xshift=3cm]center) {
+\begin{minipage}{0.23\textwidth}
+% \begin{algorithm}[H]
+\begin{algorithmic}[0]  % [1] enables line numbers; remove if you want no numbering
+  \State $j := 0$
+  \While{$j < N$}
+    \State $y := y + A[j]$
+    \State $j := j + 1$
+    \State \hlbox{blue}{\textbf{print}$(j)$}
+  \EndWhile
+\end{algorithmic}
+% \end{algorithm}
+\end{minipage}
+};
+\coordinate (midAB) at ($(code1)!0.5!(code2)$);
+\node[draw, rounded corners, label=below:Thread 3, inner sep = 1.5mm] (code3) at ([yshift=-4cm]center) {
+\begin{minipage}{0.2\textwidth}
+%\begin{algorithm}[H]
+\begin{algorithmic}
+  \While{$*$}
+    \State $x := x + 1$
+    \State $y := y - 1$
+  \EndWhile
+\end{algorithmic}
+%\end{algorithm}
+\end{minipage}
+};
+
+\node[draw, rounded corners, label=below:Print, right=1.5cm of code3, text width = 0.3\linewidth, inner sep=1.5mm, overlay] (print) {
+\begin{minipage}{0.9\linewidth}
+\begin{algorithmic}
+  \Function{print}{val}
+    \State \hlbox{red}{$buf[ptr] := val$}
+    \State $ptr := ptr + 1$
+  \EndFunction
+\end{algorithmic}
+\end{minipage}
+};
+
+\draw[<->, very thick] (code1) -- (code2);
+\draw[->, very thick] (code1) -- (code3);
+\draw[->, very thick] (code2) -- (code3);
+
+\node[left=1.5cm of code3, text width=0.25\linewidth] (comment_after){
+\begin{block}{}
+\textbf{Precondition:}\\
+\centering
+  {\large $x=0 \; \land \; y=0$}\\
+\raggedright 
+\textbf{Postcondition:}\\
+\centering
+{\large $x \ge y$}
+\end{block}
+};
+\end{tikzpicture}
+\end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------------------------------
+%-----------------  SLIDE 3   --------------------------------------------------------------------------
+%---------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[fragile]{Final Reduction}
+\begin{columns}[t]
+\column{0.5\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.7, every node/.style={transform shape}, baseline=(current bounding box.north)]
+\node[draw, rounded corners, inner sep = 1mm] (init) {
+    \begin{minipage}{0.5\linewidth}
+    \begin{algorithmic}
+        \State $i := 0$
+        \State $j := 0$
+    \end{algorithmic}
+    \end{minipage}
+};
+\node[draw, rounded corners, inner sep=1.5mm, below=0.25cm of init] (code1) {
+    \begin{minipage}{0.5\linewidth}
+        \begin{algorithmic}
+            \If{$i < N$}
+                \State $x := x + A[i]$
+                \State $i := i + 1$
+                \State \textbf{print}$(i)$
+            \EndIf
+        \end{algorithmic}
+    \end{minipage}  
+};
+\node[draw, rounded corners, inner sep=1.5mm, below=0.25cm of code1] (code2) {
+    \begin{minipage}{0.5\linewidth}
+        \begin{algorithmic}
+            \If{$j < N$}
+                \State $y := y + A[j]$
+                \State $j := j + 1$
+                \State \textbf{print}$(j)$
+            \EndIf
+        \end{algorithmic}
+    \end{minipage}  
+};
+\node[draw, rounded corners, inner sep=1.5mm, below=0.25cm of code2] (code3) {
+    \begin{minipage}{0.5\linewidth}
+        \begin{algorithmic}
+            \If{$*$}
+                \State $x := x + 1$
+                \State $y := y + 1$
+            \EndIf
+        \end{algorithmic}
+    \end{minipage}  
+};
+\node[draw, rounded corners, inner sep = 1mm, below=0.25cm of code3] (assume) {
+    \begin{minipage}{0.5\linewidth}
+    \begin{algorithmic}
+        \State \textbf{assume} $i \ge N$
+        \State \textbf{assume} $j \ge N$
+    \end{algorithmic}
+    \end{minipage}
+};
+
+\draw[->, very thick] (init) -- (code1);
+\draw[->, very thick] (code1) -- (code2);
+\draw[->, very thick] (code2) -- (code3);
+\draw[->, very thick] (code3) -- (assume);
+% define intermediate coordinates
+\coordinate (left3) at ($(code3.west) + (-1,0)$);  % move 1cm left of code3
+\coordinate (up) at ($(left3 |- code1.west)$);      % same x as left3, y of code1.west
+
+% draw the arrow
+\draw[->, thick, rounded corners] 
+    (code3.west) -- (left3) -- (up) -- (code1.west);
+
+
+\end{tikzpicture}
+\column{0.5\textwidth}
+\begin{block}{}
+  The end reduction is a single trace which can be easily proven.
+\end{block}
+\pause
+\begin{block}{Paper Contributions}
+  % \textbf{Paper contributions:}\\
+  \begin{enumerate}
+    \item A sound, automated method to derive abstract commutativity relations \pause
+    \item A sound method to combine multiple commutativity relations \pause
+    \item An algorithm to bring the findings into practice
+  \end{enumerate}
+\end{block}
+\end{columns}
+\end{frame}
+
+%---------------------------------------------------------------------------------------------------------------------------------------
+%----------------------   SLIDE 4 ------------------------------------------------------------------------------------------------------
+%---------------------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Programs}
+ \begin{tikzpicture}[
+  ->,
+    >=Stealth,
+    node distance=1cm,
+    every state/.style={circle, draw, minimum size=1mm, overlay},
+    baseline=(current bounding box.north)
+ ]
+ \coordinate (O) at (0,0);
+ \node[align=left, anchor=north west, inner sep=0pt] (prog) at (0, 0) {%] (prog) at ($(O) + (-5cm, 2cm)$){
+    $\boldsymbol{st_0}: i := 0$\\
+    \hlbox{yellow}{$\boldsymbol{st_1}: A[i]:=3$}\\
+    \hlbox{green}{$\boldsymbol{st_2}: A[i+1]:=4$}\\[1em]
+};
+  % States
+ \end{tikzpicture}
+ \vspace{5em}
+ \pause
+ \begin{block}{Programs}
+  A program \textbf{P} can be represented as:
+  \vspace{2em}
+  
+ \end{block} 
+\end{frame}
+
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Programs}
+ \begin{tikzpicture}[
+  ->,
+    >=Stealth,
+    node distance=1cm,
+    every state/.style={circle, draw, minimum size=1mm, overlay},
+    baseline=(current bounding box.north)
+ ]
+ \coordinate (O) at (0,0);
+ \node[align=left,anchor=north west, inner sep=0pt] (prog) at (0, 0) {%] (prog) at ($(O) + (-5cm, 2cm)$){
+    $\boldsymbol{st_0}: i := 0$\\
+    \hlbox{yellow}{$\boldsymbol{st_1}: A[i]:=3$}\\
+    \hlbox{green}{$\boldsymbol{st_2}: A[i+1]:=4$}\\[1em]
+};
+\begin{scope}[overlay]
+  \node[state, overlay] (q0) at ($(prog) + (7cm, 0.5cm)$){$q_0$};
+\node[state, overlay, below left=of q0] (q1) {$q_1$};
+\node[state, overlay, below right=of q0] (q2) {$q_2$};
+\node[state, overlay, below right=of q1] (q3) {$q_3$};
+
+
+\draw[->] ($(q0.north)+(0,0.75)$) -- (q0.north) node[midway, right] {$i:=0;$};
+\draw[<-] ($(q3.south)-(0,0.25)$) -- (q3.south);
+% Transitions
+\path
+    (q0) edge node[left]  {$st_1$} (q1)
+    (q0) edge node[right]  {$st_2$} (q2)
+    (q1) edge node[left] {$st_2$} (q3)
+    (q2) edge node[right] {$st_1$} (q3);
+\end{scope}
+  % States
+
+ \end{tikzpicture}
+ \vspace{5em}
+ \begin{block}{Programs}
+  A program \textbf{P} can be represented as:
+  \begin{itemize}
+    \item a Deterministic Finite Automaton
+    \pause
+    \item a set of all its traces
+  \end{itemize}
+  
+ \end{block} 
+\end{frame}
+
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Programs}
+ \begin{tikzpicture}[
+  ->,
+    >=Stealth,
+    node distance=1cm,
+    every state/.style={circle, draw, minimum size=1mm, overlay},
+    baseline=(current bounding box.north)
+ ]
+ \coordinate (O) at (0,0);
+ \node[align=left, anchor=north west, inner sep=0pt] (prog) at (0, 0) {%] (prog) at ($(O) + (-5cm, 2cm)$){
+    $\boldsymbol{st_0}: i := 0$\\
+    \hlbox{yellow}{$\boldsymbol{st_1}: A[i]:=3$}\\
+    \hlbox{green}{$\boldsymbol{st_2}: A[i+1]:=4$}\\[1em]
+    $\boldsymbol{\textcolor{red}{\sigma_1}} = [st_0, st_1, st_2]$
+};
+\begin{scope}[overlay]
+  \node[state, overlay] (q0) at ($(prog) + (7cm, 0.5cm)$){$q_0$};
+\node[state, overlay, below left=of q0] (q1) {$q_1$};
+\node[state, overlay, below right=of q0] (q2) {$q_2$};
+\node[state, overlay, below right=of q1] (q3) {$q_3$};
+
+
+\draw[->] ($(q0.north)+(0,0.75)$) -- (q0.north) node[midway, right] {$i:=0;$};
+\draw[<-] ($(q3.south)-(0,0.25)$) -- (q3.south);
+% Transitions
+\path
+    (q0) edge[red, thick] node[left]  {$st_1$} (q1)
+    (q0) edge node[right]  {$st_2$} (q2)
+    (q1) edge[red, thick] node[left] {$st_2$} (q3)
+    (q2) edge node[right] {$st_1$} (q3);
+\end{scope}
+  % States
+
+ \end{tikzpicture}
+ \vspace{4em}
+ \begin{block}{Programs}
+  A program \textbf{P} can be represented as:
+  \begin{itemize}
+    \item a Deterministic Finite Automaton
+    \item a set of all its traces
+  \end{itemize}
+  
+ \end{block} 
+\end{frame}
+
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Programs}
+ \begin{tikzpicture}[
+  ->,
+    >=Stealth,
+    node distance=1cm,
+    every state/.style={circle, draw, minimum size=1mm, overlay},
+    baseline=(current bounding box.north)
+ ]
+ \coordinate (O) at (0,0);
+ \node[align=left, anchor=north west, inner sep=0pt] (prog) at (0, 0) {%($(O) + (-5cm, 2cm)$){
+    $\boldsymbol{st_0}: i := 0$\\
+    \hlbox{yellow}{$\boldsymbol{st_1}: A[i]:=3$}\\
+    \hlbox{green}{$\boldsymbol{st_2}: A[i+1]:=4$}\\[1em]
+    $\boldsymbol{\textcolor{red}{\sigma_1}} = [st_0, st_1, st_2]$\\
+    $\boldsymbol{\textcolor{blue}{\sigma_2}} = [st_0, st_2, st_1]$
+};
+\begin{scope}[overlay]
+  \node[state, overlay] (q0) at ($(prog) + (7cm, 0.8cm)$){$q_0$};
+\node[state, overlay, below left=of q0] (q1) {$q_1$};
+\node[state, overlay, below right=of q0] (q2) {$q_2$};
+\node[state, overlay, below right=of q1] (q3) {$q_3$};
+
+
+\draw[->] ($(q0.north)+(0,0.75)$) -- (q0.north) node[midway, right] {$i:=0;$};
+\draw[<-] ($(q3.south)-(0,0.25)$) -- (q3.south);
+% Transitions
+\path
+    (q0) edge[red, thick] node[left]  {$st_1$} (q1)
+    (q0) edge[blue, thick] node[right]  {$st_2$} (q2)
+    (q1) edge[red, thick] node[left] {$st_2$} (q3)
+    (q2) edge[blue, thick] node[right] {$st_1$} (q3);
+\end{scope}
+  % States
+
+ \end{tikzpicture}
+ \vspace{3em}
+ \begin{block}{Programs}
+  A program \textbf{P} can be represented as:
+  \begin{itemize}
+    \item a Deterministic Finite Automaton
+    \item a set of all its traces
+  \end{itemize}
+  
+ \end{block} 
+\end{frame}
+
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Concrete Commutativity}
+ \begin{tikzpicture}[
+  ->,
+    >=Stealth,
+    node distance=1cm,
+    every state/.style={circle, draw, minimum size=1mm, overlay},
+    baseline=(current bounding box.north)
+ ]
+ \coordinate (O) at (0,0);
+ \node[align=left, anchor=north west, inner sep=0pt] (prog) at (0, 0) {%($(O) + (-5cm, 2cm)$){
+    $\boldsymbol{st_0}: i := 0$\\
+    \hlbox{yellow}{$\boldsymbol{st_1}: A[i]:=3$}\\
+    \hlbox{green}{$\boldsymbol{st_2}: A[i+1]:=4$}\\[1em]
+    $\boldsymbol{\textcolor{red}{\sigma_1}} = [st_0, st_1, st_2]$\\
+    $\boldsymbol{\textcolor{blue}{\sigma_2}} = [st_0, st_2, st_1]$\\
+    $\boldsymbol{P} = \{\sigma_1, \sigma_2 \}$
+};
+\begin{scope}[overlay]
+  \node[state, overlay] (q0) at ($(prog) + (7cm, 0.8cm)$){$q_0$};
+\node[state, overlay, below left=of q0] (q1) {$q_1$};
+\node[state, overlay, below right=of q0] (q2) {$q_2$};
+\only<1>{\node[state, overlay, below right=of q1] (q3) {$q_3$};}
+\only<2->{\node[state, overlay, below right=of q1, thick] (q3) {$\boldsymbol{q_3}$};}
+
+\draw[->] ($(q0.north)+(0,0.75)$) -- (q0.north) node[midway, right] {$i:=0;$};
+\draw[<-] ($(q3.south)-(0,0.25)$) -- (q3.south);
+% Transitions
+\path
+    (q0) edge[red, thick] node[left]  {$st_1$} (q1)
+    (q0) edge[blue, thick] node[right]  {$st_2$} (q2)
+    (q1) edge[red, thick] node[left] {$st_2$} (q3)
+    (q2) edge[blue, thick] node[right] {$st_1$} (q3);
+\end{scope}
+  % States
+
+ \end{tikzpicture}
+ \vspace{3em}
+ \begin{block}{Concrete Commutativity}\vspace{0.5em}
+  \centering
+  {$\boldsymbol{I_c} := \left\{ (st_1, st_2) \in \textnormal{\textbf{Stmt}} \times \textnormal{ \textbf{Stmt}} \mid \llbracket st_1 st_2 \rrbracket = \llbracket st_2 st_1 \rrbracket \right\}$}
+  \vspace{0.5em}
+ \end{block} 
+\end{frame}
+
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Concrete Commutativity}
+ \begin{tikzpicture}[
+  ->,
+    >=Stealth,
+    node distance=1cm,
+    every state/.style={circle, draw, minimum size=1mm, overlay},
+    baseline=(current bounding box.north)
+ ]
+ \coordinate (O) at (0,0);
+ \node[align=left, anchor=north west, inner sep=0pt] (prog) at (0, 0) {%($(O) + (-5cm, 2cm)$){
+    $\boldsymbol{st_0}: i := 0$\\
+    \hlbox{yellow}{$\boldsymbol{st_1}: A[i]:=3$}\\
+    \hlbox{green}{$\boldsymbol{st_2}: A[i+1]:=4$}\\[1em]
+    $\boldsymbol{\textcolor{red}{\sigma_1}} = [st_0, st_1, st_2]$\\
+    $\boldsymbol{\textcolor{blue}{\sigma_2}} = [st_0, st_2, st_1]$\\
+    $\boldsymbol{P} = \{\sigma_1, \sigma_2 \}$\\
+    $\boldsymbol{I_C} =\{(st_1, st_2)\}$
+};
+\begin{scope}[overlay]
+  \node[state, overlay] (q0) at ($(prog) + (7cm, 1.2cm)$){$q_0$};
+\node[state, overlay, below left=of q0] (q1) {$q_1$};
+\node[state, overlay, below right=of q0] (q2) {$q_2$};
+\node[state, overlay, below right=of q1] (q3) {$q_3$};
+
+
+\draw[->] ($(q0.north)+(0,0.75)$) -- (q0.north) node[midway, right] {$i:=0;$};
+\draw[<-] ($(q3.south)-(0,0.25)$) -- (q3.south);
+% Transitions
+\path
+    (q0) edge[red, thick] node[left]  {$st_1$} (q1)
+    (q0) edge[blue, thick] node[right]  {$st_2$} (q2)
+    (q1) edge[red, thick] node[left] {$st_2$} (q3)
+    (q2) edge[blue, thick] node[right] {$st_1$} (q3);
+\end{scope}
+  % States
+
+ \end{tikzpicture}
+ \vspace{3em}
+ \begin{block}{}
+  \centering
+  How to apply this?
+ \end{block} 
+\end{frame}
+
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Proof Rule - Preliminaries}
+\begin{columns}
+\column[]{0.3\linewidth}
+ \begin{tikzpicture}[
+  ->,
+    >=Stealth,
+    node distance=1cm,
+    every state/.style={circle, draw, minimum size=1mm, overlay},
+    baseline=(current bounding box.north)
+ ]
+ \coordinate (O) at (0,0);
+ \node[align=left, anchor=north west, inner sep=0pt] (prog) at (0, 0) {%($(O) + (-5cm, 2cm)$){
+    $\boldsymbol{st_0}: i := 0$\\
+    \hlbox{yellow}{$\boldsymbol{st_1}: A[i]:=3$}\\
+    \hlbox{green}{$\boldsymbol{st_2}: A[i+1]:=4$}\\[1em]
+    $\boldsymbol{\textcolor{red}{\sigma_1}} = [st_0, st_1, st_2]$\\
+    $\boldsymbol{\textcolor{blue}{\sigma_2}} = [st_0, st_2, st_1]$\\
+    $\boldsymbol{P} = \{\sigma_1, \sigma_2 \}$\\
+    $\boldsymbol{I_C} =\{(st_1, st_2)\}$\\[1em]
+};
+\end{tikzpicture}
+\column[]{0.6\linewidth}
+\end{columns}
+\end{frame}
+
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Proof Rule - Preliminaries}
+\begin{columns}
+\column[]{0.3\linewidth}
+ \begin{tikzpicture}[
+  ->,
+    >=Stealth,
+    node distance=1cm,
+    every state/.style={circle, draw, minimum size=1mm, overlay},
+    baseline=(current bounding box.north)
+ ]
+ \coordinate (O) at (0,0);
+ \node[align=left, anchor=north west, inner sep=0pt] (prog) at (0, 0) {%($(O) + (-5cm, 2cm)$){
+    $\boldsymbol{st_0}: i := 0$\\
+    \hlbox{yellow}{$\boldsymbol{st_1}: A[i]:=3$}\\
+    \hlbox{green}{$\boldsymbol{st_2}: A[i+1]:=4$}\\[1em]
+    $\boldsymbol{\textcolor{red}{\sigma_1}} = [st_0, st_1, st_2]$\\
+    $\boldsymbol{\textcolor{blue}{\sigma_2}} = [st_0, st_2, st_1]$\\
+    $\boldsymbol{P} = \{\sigma_1, \sigma_2 \}$\\
+    $\boldsymbol{I_C} =\{(st_1, st_2)\}$\\[1em]
+    $\boldsymbol{\alpha_{pre}}: sum(A) = 0$\\
+    $\boldsymbol{\alpha_{post}}: sum(A) > 0$\\
+};
+\end{tikzpicture}
+\pause
+\column{0.6\linewidth}
+\begin{block}{Proofs}
+  A proof $\boldsymbol{\Pi}$ can be:
+  \vspace{2em}
+\end{block}
+\end{columns}
+\end{frame}
+
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Proof Rule - Preliminaries}
+\begin{columns}
+\column[]{0.3\linewidth}
+ \begin{tikzpicture}[
+  ->,
+    >=Stealth,
+    node distance=1cm,
+    every state/.style={circle, draw, minimum size=1mm, overlay},
+    baseline=(current bounding box.north)
+ ]
+ \coordinate (O) at (0,0);
+ \node[align=left, anchor=north west, inner sep=0pt] (prog) at (0, 0) {%($(O) + (-5cm, 2cm)$){
+    $\boldsymbol{st_0}: i := 0$\\
+    \hlbox{yellow}{$\boldsymbol{st_1}: A[i]:=3$}\\
+    \hlbox{green}{$\boldsymbol{st_2}: A[i+1]:=4$}\\[1em]
+    $\boldsymbol{\textcolor{red}{\sigma_1}} = [st_0, st_1, st_2]$\\
+    $\boldsymbol{\textcolor{blue}{\sigma_2}} = [st_0, st_2, st_1]$\\
+    $\boldsymbol{P} = \{\sigma_1, \sigma_2 \}$\\
+    $\boldsymbol{I_C} =\{(st_1, st_2)\}$\\[1em]
+    $\boldsymbol{\alpha_{pre}}: sum(A) = 0$\\
+    $\boldsymbol{\alpha_{post}}: sum(A) > 0$\\
+    $\boldsymbol{\Pi} = \boldsymbol{\{} \{ \top \}\; st_2\; \{\alpha_{post}\} \boldsymbol{\}}$
+};
+\end{tikzpicture}
+\column{0.6\linewidth}
+\begin{block}{Proofs}
+  A proof $\boldsymbol{\Pi}$ can be:
+  \begin{itemize}
+    \item A set of valid Hoare triples
+    \pause
+    \item The set of traces that can be proved correct by said triples
+  \end{itemize}
+\end{block}
+\end{columns}
+\end{frame}
+
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Proof Rule - Preliminaries}
+\begin{columns}
+\column[]{0.3\linewidth}
+ \begin{tikzpicture}[
+  ->,
+    >=Stealth,
+    node distance=1cm,
+    every state/.style={circle, draw, minimum size=1mm, overlay},
+    baseline=(current bounding box.north)
+ ]
+ \coordinate (O) at (0,0);
+ \node[align=left, anchor=north west, inner sep=0pt] (prog) at (0, 0) {%($(O) + (-5cm, 2cm)$){
+    $\boldsymbol{st_0}: i := 0$\\
+    \hlbox{yellow}{$\boldsymbol{st_1}: A[i]:=3$}\\
+    \hlbox{green}{$\boldsymbol{st_2}: A[i+1]:=4$}\\[1em]
+    $\boldsymbol{\textcolor{red}{\sigma_1}} = [st_0, st_1, st_2]$\\
+    $\boldsymbol{\textcolor{blue}{\sigma_2}} = [st_0, st_2, st_1]$\\
+    $\boldsymbol{P} = \{\sigma_1, \sigma_2 \}$\\
+    $\boldsymbol{I_C} =\{(st_1, st_2)\}$\\[1em]
+    $\boldsymbol{\alpha_{pre}}: sum(A) = 0$\\
+    $\boldsymbol{\alpha_{post}}: sum(A) > 0$\\
+    $\boldsymbol{\Pi} = \boldsymbol{\{} \{ \top \}\; st_2\; \{\alpha_{post}\} \boldsymbol{\}}$
+};
+\end{tikzpicture}
+\column{0.7\linewidth}
+\begin{block}{Mazurkiewicz Equivalence}
+  \pause
+  Given commutativity relation $\boldsymbol{I}$, 2 traces are \textit{Mazurkiewicz-equivalent} if either can be obtained
+  by swaps of statements commuting under $\boldsymbol{I}$.
+\end{block}
+\pause
+\begin{block}{}
+  \textbf{Here:}\\
+  \centering
+  \begin{tikzpicture}
+    \node (n1) {
+      {\large $(st_1, st_2) \in \boldsymbol{I_C}$}
+    };
+    \pause
+    \node[below=0.75cm of n1] (n2) {
+      {\large $\boldsymbol{\textcolor{red}{\sigma_1}} = [st_0, \boldsymbol{st_1, st_2}] \sim_{\boldsymbol{I_C}} [st_0, \boldsymbol{st_2, st_1}] = \boldsymbol{\textcolor{blue}{\sigma_2}}$}
+    };
+    \draw[double, ->, thick, >=latex] (n1.south) -- (n2.north);
+  \end{tikzpicture}
+\end{block}
+\end{columns}
+\end{frame}
+
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Proof Rule - Preliminaries}
+\begin{columns}
+\column[]{0.3\linewidth}
+ \begin{tikzpicture}[
+  ->,
+    >=Stealth,
+    node distance=1cm,
+    every state/.style={circle, draw, minimum size=1mm, overlay},
+    baseline=(current bounding box.north)
+ ]
+ \coordinate (O) at (0,0);
+ \node[align=left, anchor=north west, inner sep=0pt] (prog) at (0, 0) {%($(O) + (-5cm, 2cm)$){
+    $\boldsymbol{st_0}: i := 0$\\
+    \hlbox{yellow}{$\boldsymbol{st_1}: A[i]:=3$}\\
+    \hlbox{green}{$\boldsymbol{st_2}: A[i+1]:=4$}\\[1em]
+    $\boldsymbol{\textcolor{red}{\sigma_1}} = [st_0, st_1, st_2]$\\
+    $\boldsymbol{\textcolor{blue}{\sigma_2}} = [st_0, st_2, st_1]$\\
+    $\boldsymbol{P} = \{\sigma_1, \sigma_2 \}$\\
+    $\boldsymbol{I_C} =\{(st_1, st_2)\}$\\
+    $\boldsymbol{\textcolor{red}{\sigma_1}} \sim_{\boldsymbol{I_C}} \boldsymbol{\textcolor{blue}{\sigma_2}}$\\[1em]
+    $\boldsymbol{\alpha_{pre}}: sum(A) = 0$\\
+    $\boldsymbol{\alpha_{post}}: sum(A) > 0$\\
+    $\boldsymbol{\Pi} = \boldsymbol{\{} \{ \top \}\; st_2\; \{\alpha_{post}\} \boldsymbol{\}}$\\
+
+};
+\end{tikzpicture}
+\column{0.7\linewidth}
+\begin{block}{Closures}
+Given proof $\boldsymbol{\Pi}$ and commutativity relation $\boldsymbol{I}$: \\[0.5em]
+\pause
+\centering
+{\large $cl_{\boldsymbol{I}}(\boldsymbol{\Pi}) = \bigl\{\, \sigma \;\big|\; \boldsymbol{\exists} \sigma'\in \boldsymbol{\Pi}.\, \sigma \boldsymbol{\sim_I} \sigma' \,\bigr\}$}\\[2em]
+\end{block}
+\pause
+\begin{block}{}
+\textbf{Here:}\\[0.5em]
+\centering
+\begin{tikzpicture}
+    \node (n1) {
+      {\large $\boldsymbol{\textcolor{red}{\sigma_1}} \sim_{\boldsymbol{I_C}} \boldsymbol{\textcolor{blue}{\sigma_2}}$}
+    };
+    \pause
+    \node[below=0.75cm of n1] (n2) {
+      {\large $cl_{\boldsymbol{I_C}}(\boldsymbol{\Pi}) = \{\boldsymbol{\sigma_1}, \boldsymbol{\sigma_2}\}$}      
+    };
+    \draw[double, ->, thick, >=latex] (n1.south) -- (n2.north);
+  \end{tikzpicture}
+
+\end{block}
+
+\end{columns}
+\end{frame}
+
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Proof Rule}
+\begin{columns}
+\column[]{0.3\linewidth}
+ \begin{tikzpicture}[
+  ->,
+    >=Stealth,
+    node distance=1cm,
+    every state/.style={circle, draw, minimum size=1mm, overlay},
+    baseline=(current bounding box.north)
+ ]
+ \coordinate (O) at (0,0);
+ \node[align=left, anchor=north west, inner sep=0pt] (prog) at (0, 0) {%($(O) + (-5cm, 2cm)$){
+    $\boldsymbol{st_0}: i := 0$\\
+    \hlbox{yellow}{$\boldsymbol{st_1}: A[i]:=3$}\\
+    \hlbox{green}{$\boldsymbol{st_2}: A[i+1]:=4$}\\[1em]
+    $\boldsymbol{\textcolor{red}{\sigma_1}} = [st_0, st_1, st_2]$\\
+    $\boldsymbol{\textcolor{blue}{\sigma_2}} = [st_0, st_2, st_1]$\\
+    $\boldsymbol{P} = \{\sigma_1, \sigma_2 \}$\\
+    $\boldsymbol{I_C} =\{(st_1, st_2)\}$\\
+    $\boldsymbol{\textcolor{red}{\sigma_1}} \sim_{\boldsymbol{I_C}} \boldsymbol{\textcolor{blue}{\sigma_2}}$\\[1em]
+    $\boldsymbol{\alpha_{pre}}: sum(A) = 0$\\
+    $\boldsymbol{\alpha_{post}}: sum(A) > 0$\\
+    $\boldsymbol{\Pi} = \boldsymbol{\{} \{ \top \}\; st_2\; \{\alpha_{post}\} \boldsymbol{\}}$\\
+    $cl_{\boldsymbol{I_C}}(\boldsymbol{\Pi}) = \{\boldsymbol{\sigma_1}, \boldsymbol{\sigma_2}\}$
+
+};
+\end{tikzpicture}
+\column{0.7\linewidth}
+\begin{minipage}{\linewidth}
+\centering
+\begin{tikzpicture}
+  \node[draw, rectangle, text width=7cm, align=center] (start) {Begin with initial proof $\boldsymbol{\Pi_0} = \boldsymbol{\emptyset}$};
+  \pause
+    \node[draw, rectangle, text width=7cm, align=center, below of=start, yshift=-0.5cm] (construct) {Iteratively construct proof $\boldsymbol{\Pi_i}$\\ (via e.g. \textbf{CEGAR})};
+    \node[draw, diamond, aspect=2, below of=construct,yshift=-1cm, align=center] (condition) {$\boldsymbol{P \subseteq cl_{I}(\Pi_i)}$?};
+    \node[draw, rectangle, text width=7cm, align=center, below of=condition, yshift=-1cm] (correct) {Program is correct};
+    
+    % Arrows
+    \draw[thick, ->] (start) -- (construct);
+    \draw[thick, ->] (construct) -- (condition);
+    \draw[thick, ->] (condition) -- node[right] {yes} (correct);
+    \draw[thick, -] (condition.east) -- ++(3cm, 0) node[midway, above] {no};
+    \draw[thick, ->] (condition.east) -- ++(3cm, 0) |- (construct.east);
+\end{tikzpicture}
+\end{minipage}
+\end{columns}
+\end{frame}
+
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Proof Rule}
+\begin{columns}
+\column[]{0.3\linewidth}
+ \begin{tikzpicture}[
+  ->,
+    >=Stealth,
+    node distance=1cm,
+    every state/.style={circle, draw, minimum size=1mm, overlay},
+    baseline=(current bounding box.north)
+ ]
+ \coordinate (O) at (0,0);
+ \node[align=left, anchor=north west, inner sep=0pt] (prog) at (0, 0) {%($(O) + (-5cm, 2cm)$){
+    $\boldsymbol{st_0}: i := 0$\\
+    \hlbox{yellow}{$\boldsymbol{st_1}: A[i]:=3$}\\
+    \hlbox{green}{$\boldsymbol{st_2}: A[i+1]:=4$}\\[1em]
+    $\boldsymbol{\textcolor{red}{\sigma_1}} = [st_0, st_1, st_2]$\\
+    $\boldsymbol{\textcolor{blue}{\sigma_2}} = [st_0, st_2, st_1]$\\
+    \hlbox{red}{$\boldsymbol{P} = \{\boldsymbol{\sigma_1}, \boldsymbol{\sigma_2} \}$}\\
+    $\boldsymbol{I_C} =\{(st_1, st_2)\}$\\
+    $\boldsymbol{\textcolor{red}{\sigma_1}} \sim_{\boldsymbol{I_C}} \boldsymbol{\textcolor{blue}{\sigma_2}}$\\[1em]
+    $\boldsymbol{\alpha_{pre}}: sum(A) = 0$\\
+    $\boldsymbol{\alpha_{post}}: sum(A) > 0$\\
+    $\boldsymbol{\Pi} = \boldsymbol{\{} \{ \top \}\; st_2\; \{\alpha_{post}\} \boldsymbol{\}}$\\
+    \hlbox{red}{$cl_{\boldsymbol{I_C}}(\boldsymbol{\Pi}) = \{\boldsymbol{\sigma_1}, \boldsymbol{\sigma_2}\}$}
+
+};
+\end{tikzpicture}
+\column{0.7\linewidth}
+\begin{minipage}{\linewidth}
+\centering
+\begin{tikzpicture}
+  \node[draw, rectangle, text width=7cm, align=center] (start) {Begin with initial proof $\boldsymbol{\Pi_0} = \boldsymbol{\emptyset}$};
+    \node[draw, rectangle, text width=7cm, align=center, below of=start, yshift=-0.5cm] (construct) {Iteratively construct proof $\boldsymbol{\Pi_i}$\\ (via e.g. \textbf{CEGAR})};
+    \node[draw, diamond, aspect=2, below of=construct,yshift=-1cm, align=center] (condition) {$\boldsymbol{P \subseteq cl_{I}(\Pi_i)}$?};
+    \node[draw, rectangle, text width=7cm, align=center, below of=condition, yshift=-1cm] (correct) {Program is correct};
+    
+    % Arrows
+    \draw[thick, ->] (start) -- (construct);
+    \draw[thick, ->] (construct) -- (condition);
+    \draw[thick, ->] (condition) -- node[right] {yes} (correct);
+    \draw[thick, -] (condition.east) -- ++(3cm, 0) node[midway, above] {no};
+    \draw[thick, ->] (condition.east) -- ++(3cm, 0) |- (construct.east);
+\end{tikzpicture}
+\end{minipage}
+\end{columns}
+\end{frame}
+
+%------------------------------------------------------------------------------------------------------------------------
+%-------------------------------------OLD ONES ----------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+
+% \begin{frame}{Concrete Commutativity}
+% \begin{columns}[t]
+% \column{0.45\textwidth}
+% % \begin{minipage}[t]{\linewidth}
+% \begin{tikzpicture}[
+%     scale=0.85,
+%     every node/.style={transform shape},
+%     ->,
+%     >=Stealth,
+%     node distance=1.2cm,
+%     every state/.style={circle, draw, minimum size=5mm},
+%     squiggly/.style={
+%         decorate,
+%         decoration={snake, amplitude=1mm, segment length=4mm}},
+%     baseline=(current bounding box.north)
+% ]
+
+% % States
+% \node[state] (q0) {$q_0$};
+% \node[state, below left=of q0] (q1) {$q_1$};
+% \node[state, below right=of q0] (q2) {$q_2$};
+% \node[state, below right=of q1] (q3) {$q_3$};
+
+
+% \draw[->] ($(q0.north)+(0,1)$) -- (q0.north) node[midway, right] {$i:=0;$};
+% \draw[<-] ($(q3.south)-(0,0.5)$) -- (q3.south);
+% % \draw[->, red] ($(q0.north west)+(-0.6,0.6)$) -- (q0.north west);
+% % \draw[squiggly, -] (q1) -- ($(q1)!0.7!(r1)$);
+% % \draw[->] ($(q1)!0.7!(r1)$) -- (r1) node[midway, right] {$z$};
+% % \draw[squiggly, -] (q2) -- ($(q2)!0.7!(r2)$);
+% % \draw[->] ($(q2)!0.7!(r2)$) -- (r2) node[midway, right] {$z$};
+% % \draw[squiggly, -] (q3) -- ($(q3)!0.7!(r3)$);
+% % \draw[->] ($(q3)!0.7!(r3)$) -- (r3) node[midway, right] {$z$};
+% % Transitions
+% \path
+%     (q0) edge node[left]  {$st_1$} (q1)
+%     (q0) edge node[right]  {$st_2$} (q2)
+%     (q1) edge node[left] {$st_2$} (q3)
+%     (q2) edge node[right] {$st_1$} (q3);
+
+% \node[left=0.2cm of q1, align=left] {
+%     $st_0: i := 0$\\
+%     \hlbox{yellow}{$st_1: A[i]:=3$}\\
+%     \hlbox{green}{$st_2: A[i+1]:=4$}\\[2em]
+%     $\alpha_{pre}: sum(A) = 0$\\
+%     $\alpha_{post}: sum(A) > 0$
+% };
+% \end{tikzpicture}
+% % \end{minipage}
+
+% \column{0.05\textwidth} {}
+
+% \column{0.55\textwidth}
+% \begin{block}{Programs}
+%   A program $\textbf{P}$ can be represented as:
+%     \begin{itemize}
+%         \item a Deterministic Finite Automaton
+%         \pause
+%         \item a set of all its traces
+%     \end{itemize}
+% \end{block}
+% \end{columns}
+% \end{frame}
+
+% %------------------------------------------------------------------------------------------------------------------------
+% %------------------------------------------------------------------------------------------------------------------------
+% %------------------------------------------------------------------------------------------------------------------------
+
+% \begin{frame}{Concrete Commutativity}
+% \begin{columns}[t]
+% \column{0.45\textwidth}
+% % \begin{minipage}[t]{\linewidth}
+% \begin{tikzpicture}[
+%     scale=0.85,
+%     every node/.style={transform shape},
+%     ->,
+%     >=Stealth,
+%     node distance=1.2cm,
+%     every state/.style={circle, draw, minimum size=5mm},
+%     squiggly/.style={
+%         decorate,
+%         decoration={snake, amplitude=1mm, segment length=4mm}},
+%     baseline=(current bounding box.north)
+% ]
+
+% % States
+% \node[state] (q0) {$q_0$};
+% \node[state, below left=of q0] (q1) {$q_1$};
+% \node[state, below right=of q0] (q2) {$q_2$};
+% \node[state, below right=of q1] (q3) {$q_3$};
+
+
+% \draw[->] ($(q0.north)+(0,1)$) -- (q0.north) node[midway, right] {$i:=0;$};
+% \draw[<-] ($(q3.south)-(0,0.5)$) -- (q3.south);
+% % \draw[->, red] ($(q0.north west)+(-0.6,0.6)$) -- (q0.north west);
+% % \draw[squiggly, -] (q1) -- ($(q1)!0.7!(r1)$);
+% % \draw[->] ($(q1)!0.7!(r1)$) -- (r1) node[midway, right] {$z$};
+% % \draw[squiggly, -] (q2) -- ($(q2)!0.7!(r2)$);
+% % \draw[->] ($(q2)!0.7!(r2)$) -- (r2) node[midway, right] {$z$};
+% % \draw[squiggly, -] (q3) -- ($(q3)!0.7!(r3)$);
+% % \draw[->] ($(q3)!0.7!(r3)$) -- (r3) node[midway, right] {$z$};
+% % Transitions
+% \path
+%     (q0) edge[red, thick] node[left]  {$st_1$} (q1)
+%     (q0) edge node[right]  {$st_2$} (q2)
+%     (q1) edge[red, thick] node[left] {$st_2$} (q3)
+%     (q2) edge node[right] {$st_1$} (q3);
+
+% \node[left=0.2cm of q1, align=left] {
+%     $st_0: i := 0$\\
+%     \hlbox{yellow}{$st_1: A[i]:=3$}\\
+%     \hlbox{green}{$st_2: A[i+1]:=4$}\\[2em]
+%     $\alpha_{pre}: sum(A) = 0$\\
+%     $\alpha_{post}: sum(A) > 0$\\[2em]
+%     $\sigma_1=[st_0,\; st_1,\; st_2]$
+% };
+% \end{tikzpicture}
+% % \end{minipage}
+
+% \column{0.05\textwidth} {}
+
+% \column{0.55\textwidth}
+% \begin{block}{Programs}
+%     A program $\textbf{P}$ can be represented as:
+%     \begin{itemize}
+%         \item a Deterministic Finite Automaton
+%         \item a set of all its traces
+%     \end{itemize}
+% \end{block}
+% \end{columns}
+% \end{frame}
+
+% %----------------------------------------------------------------------------------------------------------------------------
+% %----------------------------------------------------------------------------------------------------------------------------
+% %----------------------------------------------------------------------------------------------------------------------------
+
+% \begin{frame}{Concrete Commutativity}
+% \begin{columns}[c]
+% \column{0.45\textwidth}
+% % \begin{minipage}[t]{\linewidth}
+% \begin{tikzpicture}[
+%     scale=0.85,
+%     every node/.style={transform shape},
+%     ->,
+%     >=Stealth,
+%     node distance=1.2cm,
+%     every state/.style={circle, draw, minimum size=5mm},
+%     squiggly/.style={
+%         decorate,
+%         decoration={snake, amplitude=1mm, segment length=4mm}},
+%     baseline=(current bounding box.north)
+% ]
+
+% % States
+% \node[state] (q0) {$q_0$};
+% \node[state, below left=of q0] (q1) {$q_1$};
+% \node[state, below right=of q0] (q2) {$q_2$};
+% \node[state, below right=of q1] (q3) {$q_3$};
+
+
+% \draw[->] ($(q0.north)+(0,1)$) -- (q0.north) node[midway, right] {$i:=0;$};
+% \draw[<-] ($(q3.south)-(0,0.5)$) -- (q3.south);
+% % \draw[->, red] ($(q0.north west)+(-0.6,0.6)$) -- (q0.north west);
+% % \draw[squiggly, -] (q1) -- ($(q1)!0.7!(r1)$);
+% % \draw[->] ($(q1)!0.7!(r1)$) -- (r1) node[midway, right] {$z$};
+% % \draw[squiggly, -] (q2) -- ($(q2)!0.7!(r2)$);
+% % \draw[->] ($(q2)!0.7!(r2)$) -- (r2) node[midway, right] {$z$};
+% % \draw[squiggly, -] (q3) -- ($(q3)!0.7!(r3)$);
+% % \draw[->] ($(q3)!0.7!(r3)$) -- (r3) node[midway, right] {$z$};
+% % Transitions
+% \path
+%     (q0) edge[red, thick] node[left]  {$st_1$} (q1)
+%     (q0) edge[blue, thick] node[right]  {$st_2$} (q2)
+%     (q1) edge[red, thick] node[left] {$st_2$} (q3)
+%     (q2) edge[blue, thick] node[right] {$st_1$} (q3);
+
+% \node[left=0.2cm of q1, align=left] (proprty) {
+%     $st_0: i := 0$\\
+%     \hlbox{yellow}{$st_1: A[i]:=3$}\\
+%     \hlbox{green}{$st_2: A[i+1]:=4$}\\[2em]
+%     $\alpha_{pre}: sum(A) = 0$\\
+%     $\alpha_{post}: sum(A) > 0$\\[2em]
+%     $\sigma_1=[st_0,\; st_1,\; st_2]$\\
+%     $\sigma_2=[st_0,\; st_2,\; st_1]$
+% };
+
+% \end{tikzpicture}
+% % \end{minipage}
+
+% \column{0.01\textwidth} {}
+
+% \column{0.59\textwidth}
+% \begin{block}{Programs}
+%     A program $\textbf{P}$ can be represented as:
+%     \begin{itemize}
+%         \item a Deterministic Finite Automaton
+%         \item a set of all its traces \\ here: $P = \{\sigma_1, \; \sigma_2\}$
+%     \end{itemize}
+% \end{block}
+% \pause
+% \begin{block}{Concrete commutativity}
+%     % Concrete commutativity is the set:\\
+%     {\small $\boldsymbol{I_c} := \left\{ (st_1, st_2) \in \textnormal{\textbf{Stmt}} \times \textnormal{ \textbf{Stmt}} \mid \llbracket st_1 st_2 \rrbracket = \llbracket st_2 st_1 \rrbracket \right\}$}
+% \end{block}
+% \pause
+% \begin{block}{}
+%     How to apply this?
+% \end{block}
+% \end{columns}
+% \end{frame}
+
+
+% %------------------------------------------------------------------------------------------------------------------------
+% %------------------------------------------------------------------------------------------------------------------------
+% %------------------------------------------------------------------------------------------------------------------------
+
+% \begin{frame}{Concrete Commutativity}
+% \begin{columns}[c]
+% \column{0.45\textwidth}
+% % \begin{minipage}[t]{\linewidth}
+% \begin{tikzpicture}[
+%     scale=0.85,
+%     every node/.style={transform shape},
+%     ->,
+%     >=Stealth,
+%     node distance=1.2cm,
+%     every state/.style={circle, draw, minimum size=5mm},
+%     squiggly/.style={
+%         decorate,
+%         decoration={snake, amplitude=1mm, segment length=4mm}},
+%     baseline=(current bounding box.north)
+% ]
+
+% % States
+% \node[state] (q0) {$q_0$};
+% \node[state, below left=of q0] (q1) {$q_1$};
+% \node[state, below right=of q0] (q2) {$q_2$};
+% \node[state, below right=of q1] (q3) {$q_3$};
+
+
+% \draw[->] ($(q0.north)+(0,1)$) -- (q0.north) node[midway, right] {$i:=0;$};
+% \draw[<-] ($(q3.south)-(0,0.5)$) -- (q3.south);
+% % Transitions
+% \path
+%     (q0) edge node[left]  {$st_1$} (q1)
+%     (q0) edge node[right]  {$st_2$} (q2)
+%     (q1) edge node[left] {$st_2$} (q3)
+%     (q2) edge node[right] {$st_1$} (q3);
+
+% \node[left=0.2cm of q1, align=left, font=\small] (proprty) {
+%     $st_0: i := 0$\\
+%     \hlbox{yellow}{$st_1: A[i]:=3$}\\
+%     \hlbox{green}{$st_2: A[i+1]:=4$}\\[2em]
+%     $\alpha_{pre}: sum(A) = 0$\\
+%     $\alpha_{post}: sum(A) > 0$\\[2em]
+%     $\sigma_1=[st_0,\; st_1,\; st_2]$\\
+%     $\sigma_2=[st_0,\; st_2,\; st_1]$\\
+%     $P=\{\sigma_1, \; \sigma_2\}$\\
+% };
+% \node[align=left, font=\small, overlay] (ovrl) at ($(proprty.south) + (1cm, -0.1cm)$){
+% $\Pi_c = \bigl\{ \{\top\} st_2 \{sum(A) > 0\}  \bigr\}$
+% };
+
+% \end{tikzpicture}
+% % \end{minipage}
+
+% \column{0.01\textwidth} {}
+
+% \column{0.59\textwidth}
+% {\small
+% \begin{block}{Proofs}
+%     A proof $\Pi$ can be:
+%     \begin{itemize}
+%         \item A set of valid Hoare triples
+%         \item The set of traces that can be proven correct by said triples 
+%     \end{itemize}
+%     % Example proof $\Pi_c = \bigl\{ \{\top\} st_2 \{sum(A) > 0\}  \bigr\}$ 
+% \end{block}}
+% \pause
+% \begin{block}{Mazurkiewicz-equivalence $\sim_I$}
+% {\small $\sigma_1 \sim_I \sigma_2$ if $\sigma_2$ can be obtained by $\ge1$ swaps of statements that commute under $I$}\\
+% {\small Here: $\sigma_1 \sim_{I_C} \sigma_2$}
+% \end{block}
+% \pause
+% \begin{block}{Closures}
+%   {\small $cl_I(\Pi) = \bigl\{\, \sigma \;\big|\; \exists \sigma'\in \Pi.\, \sigma \sim_I \sigma' \,\bigr\}$}\\
+%   Here: $cl_{I_C}(\Pi_c) = \{\sigma_1, \sigma_2\}$
+% \end{block}
+% \end{columns}
+% \end{frame}
+
+% %----------------------------------------------------------------------------------------------------------------------------------------
+% %----------------------------------------------------------------------------------------------------------------------------------------
+% %----------------------------------------------------------------------------------------------------------------------------------------
+
+% \begin{frame}{Concrete Commutativity}
+% \begin{columns}[c]
+% \column{0.45\textwidth}
+% % \begin{minipage}[t]{\linewidth}
+% \begin{tikzpicture}[
+%     scale=0.85,
+%     every node/.style={transform shape},
+%     ->,
+%     >=Stealth,
+%     node distance=1.2cm,
+%     every state/.style={circle, draw, minimum size=5mm},
+%     squiggly/.style={
+%         decorate,
+%         decoration={snake, amplitude=1mm, segment length=4mm}},
+%     baseline=(current bounding box.north)
+% ]
+
+% % States
+% \node[state] (q0) {$q_0$};
+% \node[state, below left=of q0] (q1) {$q_1$};
+% \node[state, below right=of q0] (q2) {$q_2$};
+% \node[state, below right=of q1] (q3) {$q_3$};
+
+
+% \draw[->] ($(q0.north)+(0,1)$) -- (q0.north) node[midway, right] {$i:=0;$};
+% \draw[<-] ($(q3.south)-(0,0.5)$) -- (q3.south);
+% % Transitions
+% \path
+%     (q0) edge node[left]  {$st_1$} (q1)
+%     (q0) edge node[right]  {$st_2$} (q2)
+%     (q1) edge node[left] {$st_2$} (q3)
+%     (q2) edge node[right] {$st_1$} (q3);
+
+% \node[left=0.2cm of q1, align=left] (proprty) {
+%     $st_0: i := 0$\\
+%     \hlbox{yellow}{$st_1: A[i]:=3$}\\
+%     \hlbox{green}{$st_2: A[i+1]:=4$}\\[2em]
+%     $\alpha_{pre}: sum(A) = 0$\\
+%     $\alpha_{post}: sum(A) > 0$\\[2em]
+%     $\sigma_1=[st_0,\; st_1,\; st_2]$\\
+%     $\sigma_2=[st_0,\; st_2,\; st_1]$\\
+%     $P=\{\sigma_1, \; \sigma_2\}$
+% };
+% \node[align=left, font=\small, overlay] (ovrl) at ($(proprty.south) + (0.5cm, -0.3cm)$){
+% $\Pi_c = \bigl\{ \{\top\} st_2 \{sum(A) > 0\}  \bigr\}$
+% };
+
+% \end{tikzpicture}
+% % \end{minipage}
+
+% \column{0.01\textwidth} {}
+
+% \column{0.59\textwidth}
+% \begin{block}{Proof Rule}
+% \begin{tikzpicture}
+% \node[draw=none, text width=\linewidth, font=\small] (step1) {
+%     1. Start with empty proof $\Pi_0 = \emptyset$
+% };
+% \node[draw=none, below=0.2cm of step1, text width=\linewidth, font=\small] (step2) {
+%     2. Construct proof $\Pi_i$ that covers increasingly more traces
+% };
+% \node[draw=none, below=0.2cm of step2, text width=\linewidth, font=\small] (step3) {
+%     3. Check if $P \subseteq cl_{I_C}(\Pi_i)$. If yes, program is correct
+% };
+
+% \draw[->, very thick] (step1.south) -- (step2.north);
+% \draw[->, very thick] (step2.south) -- (step3.north);
+% \end{tikzpicture}
+% \end{block}
+% \begin{block}{}
+% For $\Pi_c$, $cl_{I_C}(\Pi_c) = \{\sigma_1, \sigma_2\}$\\
+% Therefore, $P \subseteq cl_{I_C}(\Pi_i)$ and $P$ is correct.\\
+% Loop ended in one iteration and only one trace had to be verified.
+% \end{block}
+
+% \end{columns}
+% \end{frame}
+
+
+%------------------------------------------------------------------------------------------------------------
+%-----------------------------------------------    SLIDE 5     ------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Abstract Commutativity - Introduction}
+  \pause
+\begin{block}{}
+  While powerful, Concrete Commutativity has some limitations.\\
+  The \textbf{print} statements in the introduction was one example.\\[1em]
+  \pause
+  Next, consider the following program:
+\end{block}
+% \vspace{1em}
+% \begin{tikzpicture}
+%   \node[draw=none, rounded corners] (code) {
+%     \begin{minipage}{0.25\textwidth}
+%     \begin{algorithmic}
+%       \State $x := 17$
+%       \State $x := y$
+%       \State $y := 2x$
+%     \end{algorithmic}
+%     \end{minipage}
+%   }; 
+% \end{tikzpicture}
+\begin{columns}[c]
+\column{0.3\linewidth}
+    \begin{algorithmic}[1]
+      \State \hlbox{green}{\strut $x := 17$}
+      \State \hlbox{yellow}{\strut $x := y$}
+      \State \hlbox{blue}{\strut $y := 2x$}
+    \end{algorithmic}
+    \vspace{1em}
+    \pause
+    \begin{algorithmic}
+      \State $\boldsymbol{\alpha_{pre}}: x = 0 \; \land \; y = 0$
+      \State $\boldsymbol{\alpha_{post}}: y \ne 1$  
+    \end{algorithmic}
+\column{0.7\linewidth}
+\pause
+\begin{block}{}
+  No statements are currently commuting concretely.\\[1em]
+  \pause
+  However, assuming the variables are integers, $\boldsymbol{y}$ is always \textit{even} and thus the post-condition holds.\\[1em]
+  \pause
+  Solution: \textit{abstract commutativity.}
+\end{block}
+\end{columns}
+\end{frame}
+
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[fragile]{Abstract Commutativity - Statement Abstraction}
+\begin{minipage}{\textwidth}
+\begin{columns}[c]
+\column{0.3\linewidth}
+    \begin{algorithmic}[1]
+      \State \hlbox{green}{\strut $x := 17$}
+      \State \hlbox{yellow}{\strut $x := y$}
+      \State \hlbox{blue}{\strut $y := 2x$}
+    \end{algorithmic}
+    \vspace{1em}
+    \begin{algorithmic}
+      \State $\boldsymbol{\alpha_{pre}}: x = 0 \; \land \; y = 0$
+      \State $\boldsymbol{\alpha_{post}}: y \ne 1$  
+    \end{algorithmic}
+\column{0.7\linewidth}
+\pause
+\begin{block}{Statement Abstraction}
+A function $\boldsymbol{\alpha}: \textbf{Stmt} \to \textbf{Stmt}$, such that $\llbracket \boldsymbol{st} \rrbracket \subseteq \llbracket \boldsymbol{\alpha(st)} \rrbracket$
+\end{block}
+\end{columns}
+\end{minipage}
+\pause
+\vskip 0.5em
+\begin{minipage}{\linewidth}
+  \begin{tikzpicture}
+    \draw[->, thick] (-10cm, 0) -- (8cm, 0);
+  \end{tikzpicture}
+\end{minipage}
+\vskip 1em
+\begin{minipage}{\textwidth}
+% \begin{block}{}
+\centering
+\begin{tikzpicture}
+    % Nodes
+    \node[] (p1) at (-9cm, 0) {
+      \begin{minipage}{0.2\linewidth}
+      \centering
+      \textbf{$x := 17$}\\[1em]
+      $x \ge 10$
+      \end{minipage}
+    };
+    \node[right=0.4cm of p1] (p2) {
+      \begin{minipage}{0.2\linewidth}
+        \centering
+        \textbf{$x := *$}\\[1em]
+        $x \ge 0$
+      \end{minipage}
+    };
+    \draw[->, thick, color=green] ($(p1) + (1cm, 0)$) -- node[midway, above, font=\small, xshift=0.1cm]{$\alpha$} node[midway, below, font=\scriptsize] {correct} ($(p2) + (-1cm, 0)$);
+    \pause
+    \node[right=of p2] (p3) {
+      \begin{minipage}{0.2\linewidth}
+        \centering
+      \textbf{$x := 17$}\\[1em]
+      $x = 9$
+      \end{minipage}
+    };
+    \node[right=0.4cm of p3] (p4) {
+      \begin{minipage}{0.25\linewidth}
+        \centering
+        $x \ge 17$\\[1em]
+        $x \ge 10$
+      \end{minipage}
+    };
+
+    % Arrows with labels
+    \draw[->, thick, color=red] ($(p3) + (1cm, 0)$) -- node[midway, above, font=\small, xshift=0.1cm]{$\alpha$} node[midway, below, font=\scriptsize] {incorrect} ($(p4) + (-1cm, 0)$);
+
+\end{tikzpicture}
+% \end{block}
+\end{minipage}
+\end{frame}
+
+
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+%------------------------------------------------------------------------------------------------------------------------
+
+
+\begin{frame}[fragile]{Abstract Commutativity - Statement Abstraction}
+\begin{minipage}{\textwidth}
+\begin{columns}[c]
+\column{0.3\linewidth}
+    \begin{algorithmic}[1]
+      \State \hlbox{green}{\strut $x := 17$}
+      \State \hlbox{yellow}{\strut $x := y$}
+      \State \hlbox{blue}{\strut $y := 2x$}
+    \end{algorithmic}
+    \vspace{1em}
+    \begin{algorithmic}
+      \State $\boldsymbol{\alpha_{pre}}: x = 0 \; \land \; y = 0$
+      \State $\boldsymbol{\alpha_{post}}: y \ne 1$  
+    \end{algorithmic}
+\column{0.7\linewidth}
+\begin{block}{Statement Abstraction}
+A function $\boldsymbol{\alpha}: \textbf{Stmt} \to \textbf{Stmt}$, such that $\llbracket \boldsymbol{st} \rrbracket \subseteq \llbracket \boldsymbol{\alpha(st)} \rrbracket$
+\end{block}
+\end{columns}
+\end{minipage}
+\begin{minipage}{\textwidth}
+\begin{block}{}
+\centering
+\begin{tikzpicture}[every node/.style={anchor=center, minimum height=1.5em, text centered}]
+  \coordinate (center) at (0,0);
+  % Column 1 (left)
+  \node (st1_1) [rounded corners, fill=green!50] at ([yshift=1cm]center) {$x := 17$};
+  \node (st1_2) [rounded corners, fill=yellow!50, below=0.8cm of st1_1] {$x := y$};
+  \node (st1_3) [rounded corners, fill=blue!50, below=0.8cm of st1_2] {$y := 2x$};
+\pause
+  % Column 2 (right)
+  \node (st2_1) [rounded corners, fill=green!50, right=6cm of st1_1] {$x := *$};
+  \node (st2_2) [rounded corners, fill=yellow!50, below=0.8cm of st2_1] {$x := *$};
+  \node (st2_3) [rounded corners, fill=blue!50, below=0.8cm of st2_2] {$x := *; y := *; y \bmod 2 == 0$};
+
+  % Arrows
+  % \draw[->] (st1_1) -- node[midway,above] {$\alpha$} (st2_1);
+  \draw[->, thick] ($(st1_2) + (2cm, 0)$) -- node[midway,above] {$\boldsymbol{\alpha}$} ($(st2_2) + (-2cm, 0)$);
+  % % \draw[->] (st1_3) -- node[midway,above] {$\alpha$} (st2_3);
+  % \draw[-]  (st2_1) -- node[midway, right] {$\sim I_C$} (st2_2);
+  % \draw[-]  (st2_2) -- node[midway, right] {$\sim I_C$} (st2_3);
+  % \draw[-]  (st1_1) -- node[midway, right] {$\sim I_C^\alpha$} (st1_2);
+  % \draw[-]  (st1_2) -- node[midway, right] {$\sim I_C^\alpha$} (st1_3);
+
+  % \node[right=3cm of st2_2] (hello) {$Hello$};
+
+  % \draw[->, double, thick] (st2_2.east) -- ++(3,0);
+\end{tikzpicture}
+\end{block}
+\end{minipage}
+\end{frame}
+
+%-------------------------------------------------------------------------------------------------------------------
+%-------------------------------------------------------------------------------------------------------------------
+%-------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Abstract Commutativity}
+\begin{minipage}{\textwidth}
+\begin{columns}[c]
+\column{0.3\linewidth}
+    \begin{algorithmic}[1]
+      \State \hlbox{green}{\strut $x := 17$}
+      \State \hlbox{yellow}{\strut $x := y$}
+      \State \hlbox{blue}{\strut $y := 2x$}
+    \end{algorithmic}
+    \vspace{1em}
+    \begin{algorithmic}
+      \State $\boldsymbol{\alpha_{pre}}: x = 0 \; \land \; y = 0$
+      \State $\boldsymbol{\alpha_{post}}: y \ne 1$  
+    \end{algorithmic}
+\column{0.7\linewidth}
+\begin{block}{Abstract Commutativity}
+
+\textit{Given a statement abstraction $\boldsymbol{\alpha}$, abstract commutativity is defined by the set}
+\uncover<2->{
+\[
+\boldsymbol{I_C^\alpha} := \Bigl\{ (st_1, st_2) \in \textbf{Stmt} \times \textbf{Stmt} \; \big| \; \Big(\alpha(st_1), \alpha(st_2)\Big) \in \boldsymbol{I_C} \Bigr\}
+\]}
+\end{block}
+\end{columns}
+\end{minipage}
+\begin{minipage}{\textwidth}
+\begin{block}{}
+\centering
+\begin{tikzpicture}[every node/.style={anchor=center, minimum height=1.5em, text centered}]
+  \coordinate (center) at (0,0);
+  % Column 1 (left)
+  \node (st1_1) [rounded corners, fill=green!50] at ([yshift=1cm]center) {$x := 17$};
+  \node (st1_2) [rounded corners, fill=yellow!50, below=0.8cm of st1_1] {$x := y$};
+  \node (st1_3) [rounded corners, fill=blue!50, below=0.8cm of st1_2] {$y := 2x$};
+
+  % Column 2 (right)
+  \node (st2_1) [rounded corners, fill=green!50, right=6cm of st1_1] {$x := *$};
+  \node (st2_2) [rounded corners, fill=yellow!50, below=0.8cm of st2_1] {$x := *$};
+  \node (st2_3) [rounded corners, fill=blue!50, below=0.8cm of st2_2] {$x := *; y := *; y \bmod 2 == 0$};
+
+  % Arrows
+  \draw[->, thick] ($(st1_2) + (2cm, 0)$) -- node[midway,above] {$\boldsymbol{\alpha}$} ($(st2_2) + (-2cm, 0)$);
+  \pause
+  \draw[-]  (st2_1) -- node[midway, right] {$\boldsymbol{\sim I_C}$} (st2_2);
+  \draw[-]  (st2_2) -- node[midway, right] {$\boldsymbol{\sim I_C}$} (st2_3);
+  \pause
+  \draw[-]  (st1_1) -- node[midway, right] {$\boldsymbol{\sim I_C^\alpha}$} (st1_2);
+  \draw[-]  (st1_2) -- node[midway, right] {$\boldsymbol{\sim I_C^\alpha}$} (st1_3);
+
+  % \node[right=3cm of st2_2] (hello) {$Hello$};
+
+  % \draw[->, double, thick] (st2_2.east) -- ++(3,0);
+\end{tikzpicture}
+\end{block}
+\end{minipage}
+\end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Abstract Commutativity - Counter-example}
+\begin{block}{}
+Could we now use $\boldsymbol{I_C^\alpha}$ in the Proof Rule, i.e. $\boldsymbol{P \subseteq cl_{I_C^\alpha}(\Pi)}$?\\
+\end{block}
+\pause
+\begin{minipage}{\textwidth}
+\begin{block}{}
+\centering
+\begin{tikzpicture}[every node/.style={anchor=center, minimum height=1.5em, text centered}]
+  \coordinate (center) at (0,0);
+  % Column 1 (left)
+  \node (st1_1) [rounded corners, fill=green!50] at ([yshift=1cm]center) {$x := 17$};
+  \node (st1_2) [rounded corners, fill=yellow!50, below=0.8cm of st1_1] {$x := y$};
+  \node (st1_3) [rounded corners, fill=blue!50, below=0.8cm of st1_2] {$y := 2x$};
+
+  % Column 2 (right)
+  \node (st2_1) [rounded corners, fill=green!50, right=6cm of st1_1] {$x := *$};
+  \node (st2_2) [rounded corners, fill=yellow!50, below=0.8cm of st2_1] {$x := *$};
+  \node (st2_3) [rounded corners, fill=blue!50, below=0.8cm of st2_2] {$x := *; y := *; y \bmod 2 == 0$};
+
+  % Arrows
+  % \draw[->] (st1_1) -- node[midway,above] {$\alpha$} (st2_1);
+  \draw[->, thick] ($(st1_2) + (2cm, 0)$) -- node[midway,above] {$\boldsymbol{\alpha}$} ($(st2_2) + (-2cm, 0)$);
+  % \draw[->] (st1_3) -- node[midway,above] {$\alpha$} (st2_3);
+  \draw[-]  (st2_1) -- node[midway, right] {$\boldsymbol{\sim I_C}$} (st2_2);
+  \draw[-]  (st2_2) -- node[midway, right] {$\boldsymbol{\sim I_C}$} (st2_3);
+  \draw[-]  (st1_1) -- node[midway, right] {$\boldsymbol{\sim I_C^\alpha}$} (st1_2);
+  \draw[-]  (st1_2) -- node[midway, right] {$\boldsymbol{\sim I_C^\alpha}$} (st1_3);
+
+  % \node[right=3cm of st2_2] (hello) {$Hello$};
+
+  % \draw[->, double, thick] (st2_2.east) -- ++(3,0);
+\end{tikzpicture}
+\end{block}
+\end{minipage}
+\pause
+\begin{minipage}{\textwidth}
+\begin{columns}[t]
+\column{0.35\linewidth}
+    {\begin{algorithmic}
+      \State $\boldsymbol{\alpha_{pre}}: x = 0 \; \land \; y = 0$
+      \pause
+      \State $\boldsymbol{\alpha_{post}}: \textcolor{red}{y > 0}$  
+      \State $\boldsymbol{\Pi} = \Bigl\{\{\top\}y:=2x\{\textcolor{red}{y > 0}\}\Bigr\}$
+    \end{algorithmic}}
+\column{0.65\linewidth}
+\pause
+\begin{block}{}
+  $\boldsymbol{cl_{I_C^\alpha}(\Pi) = P} \implies$ \textbf{P} is $correct$\\
+  \pause
+  But trace $\boldsymbol{\sigma} =$ \hlboxtikz{blue}{$y:=2x;$} \hlboxtikz{yellow}{$x:=y;$} \hlboxtikz{green}{$x:=17;$} does not prove $\boldsymbol{\alpha_{post}}$
+\end{block}
+\end{columns}
+\end{minipage}
+\end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+% \begin{frame}[t]{Abstract Commutativity - Counter-example}
+% \begin{block}{}
+% Could we now use $\boldsymbol{I_C^\alpha}$ in the Proof Rule, i.e. $\boldsymbol{P \subseteq cl_{I_C^\alpha}(\Pi)}$?\\
+% \end{block}
+% \begin{minipage}{\textwidth}
+% \begin{columns}[t]
+% \column{0.35\linewidth}
+%     {\small \begin{algorithmic}[1]
+%       \State \hlbox{green}{\strut $x := 17$}
+%       \State \hlbox{yellow}{\strut $x := y$}
+%       \State \hlbox{blue}{\strut $y := 2x$}
+%     \end{algorithmic}}
+%     \vspace{0.7em}
+%     {\small \begin{algorithmic}
+%       \State $\boldsymbol{\alpha_{pre}}: x = 0 \; \land \; y = 0$
+%       \State $\boldsymbol{\alpha_{post}}: y > 0$  
+%       \State $\boldsymbol{\Pi} = \{\{\top\}y:=2x\{y > 0\}\}$
+%     \end{algorithmic}}
+% \column{0.65\linewidth}
+% \pause
+% \begin{block}{}
+% \centering
+% \begin{tikzpicture}[every node/.style={anchor=center}, scale=0.8, every node/.style={transform shape}]
+%   \coordinate (center) at (0,0);
+%   % Column 1 (left)
+%   \node (st1_1) [rounded corners, fill=green!50] at ([yshift=1cm]center) {$x := 17$};
+%   \node (st1_2) [rounded corners, fill=yellow!50, below=1cm of st1_1] {$x := y$};
+%   \node (st1_3) [rounded corners, fill=blue!50, below=1cm of st1_2] {$y := 2x$};
+
+%   % Column 2 (right)
+%   \node (st2_1) [rounded corners, fill=green!50, right=6cm of st1_1] {$x := *$};
+%   \node (st2_2) [rounded corners, fill=yellow!50, below=1cm of st2_1] {$x := *$};
+%   \node (st2_3) [rounded corners, fill=blue!50, below=1cm of st2_2] {$x := *; y := *; y \bmod 2 == 0$};
+
+%   % Arrows
+%   % \draw[->] (st1_1) -- node[midway,above] {$\alpha$} (st2_1);
+%   \draw[->, thick] ($(st1_2) + (2cm, 0)$) -- node[midway,above] {$\alpha$} ($(st2_2) + (-2cm, 0)$);
+%   % \draw[->] (st1_3) -- node[midway,above] {$\alpha$} (st2_3);
+%   \draw[-]  (st2_1) -- node[midway, right] {$\sim I_C$} (st2_2);
+%   \draw[-]  (st2_2) -- node[midway, right] {$\sim I_C$} (st2_3);
+%   \draw[-]  (st1_1) -- node[midway, right] {$\sim I_C^\alpha$} (st1_2);
+%   \draw[-]  (st1_2) -- node[midway, right] {$\sim I_C^\alpha$} (st1_3);
+
+%   % \node[right=3cm of st2_2] (hello) {$Hello$};
+
+%   % \draw[->, double, thick] (st2_2.east) -- ++(3,0);
+% \end{tikzpicture}
+% \end{block}
+% \end{columns}
+% \end{minipage}
+% \pause
+% \begin{minipage}{\textwidth}
+% \begin{block}{}
+% We have $cl_{I_C^\alpha}(\Pi) = P \implies$ \textit{proof check succeeds, program is correct.}\\
+% But trace $\sigma =$\hlbox{blue}{$y:=2x;$}\hlbox{yellow}{$x:=y;$}\hlbox{green}{$x:=17$} does not prove $\alpha_{post}$.\\
+% Something more is needed...
+% \end{block}
+% \end{minipage}
+% \end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Abstract Commutativity - Proof Preservation}
+  \pause
+\begin{minipage}{\textwidth}
+\begin{block}{Proof-preserving Abstraction}
+A statement abstraction $\boldsymbol{\alpha}$ preserves $\boldsymbol{\Pi}$ iff
+$\boldsymbol{\forall}\,\{\varphi\}\boldsymbol{a}\{\psi\} \in \boldsymbol{\Pi}:\{\varphi\}\boldsymbol{\alpha(a)}\{\psi\}$ is valid.
+\end{block}
+\pause
+\end{minipage}
+% \begin{block}{Proof-safe Commutativity Relation}
+% Given a proof $\Pi$, a comm. relation $I$ is safe iff
+% $cl_I(\Pi) \subseteq \textbf{correct}$, where
+% $\textbf{correct} = \{\sigma \; \big| \{\varphi_{pre}\}\sigma \{\varphi_{post}\}\}$
+% \end{block}
+% \end{columns}
+\begin{minipage}{\textwidth}
+\begin{block}{}
+\centering
+\begin{tikzpicture}[every node/.style={anchor=center, minimum height=1.5em, text centered}]
+  \coordinate (center) at (0,0);
+  % Column 1 (left)
+  \node (st1_1) [rounded corners, fill=green!50] at ([yshift=1.5cm]center) {$x := 17$};
+  \node (st1_2) [rounded corners, fill=yellow!50, below=0.8cm of st1_1] {$x := y$};
+  \node (st1_3) [rounded corners, fill=blue!50, below=0.8cm of st1_2] {$y := 2x$};
+
+  % Column 2 (right)
+  \node (st2_1) [rounded corners, fill=green!50, right=6cm of st1_1] {$x := *$};
+  \node (st2_2) [rounded corners, fill=yellow!50, below=0.8cm of st2_1] {$x := *$};
+  \node (st2_3) [rounded corners, fill=blue!50, below=0.8cm of st2_2] {$x := *; y := *; y \bmod 2 == 0$};
+
+  % Arrows
+  % \draw[->] (st1_1) -- node[midway,above] {$\alpha$} (st2_1);
+  \draw[->, thick] ($(st1_2) + (2cm, 0)$) -- node[midway,above] {$\boldsymbol{\alpha}$} ($(st2_2) + (-2cm, 0)$);
+  % \draw[->] (st1_3) -- node[midway,above] {$\alpha$} (st2_3);
+  \draw[-]  (st2_1) -- node[midway, right] {$\boldsymbol{\sim I_C}$} (st2_2);
+  \draw[-]  (st2_2) -- node[midway, right] {$\boldsymbol{\sim I_C}$} (st2_3);
+  % \draw[-]  (st1_1) -- node[midway, right] {$\sim I_C^\alpha$} (st1_2);
+  % \draw[-]  (st1_2) -- node[midway, right] {$\sim I_C^\alpha$} (st1_3);
+
+  % \node[right=3cm of st2_2] (hello) {$Hello$};
+
+  % \draw[->, double, thick] (st2_2.east) -- ++(3,0);
+\end{tikzpicture}
+\end{block}
+\end{minipage}
+\pause
+\begin{minipage}{\textwidth}
+\begin{tikzpicture}[every node/.style={anchor=center}]
+  \node(asserts) at (-3cm, -0.5cm){
+    {\begin{minipage}{0.4\linewidth}
+       $\boldsymbol{\alpha_{pre}}: x = 0 \; \land \; y = 0$\\
+       $\boldsymbol{\alpha_{post}}: \textcolor{red}{y > 0}$
+    \end{minipage}}
+  };
+  \node (pre) at (3cm, 0cm) {
+       $\boldsymbol{\Pi} = \boldsymbol{\{}\{\top\}y:=2x\{\textcolor{red}{y > 0}\}\boldsymbol{\}}$
+  };
+  \pause
+  \node[below=0.5cm of pre] (post) {
+      \hlbox{red}{$\boldsymbol{\Pi^\alpha} = \boldsymbol{\{}\{\top\}x := *; y := *; y \bmod 2 == 0\{y > 0\}\boldsymbol{\}}$}
+  };
+  \draw[->] (pre) -- node[midway, right] {$\boldsymbol{\alpha}$} (post);
+\end{tikzpicture}
+\end{minipage}
+\end{frame}
+
+
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Abstract Commutativity - Proof Preservation}
+\begin{minipage}{\textwidth}
+\begin{block}{Proof-preserving Abstraction}
+A statement abstraction $\boldsymbol{\alpha}$ preserves $\boldsymbol{\Pi}$ iff
+$\boldsymbol{\forall}\,\{\varphi\}\boldsymbol{a}\{\psi\} \in \boldsymbol{\Pi}:\{\varphi\}\boldsymbol{\alpha(a)}\{\psi\}$ is valid.
+\end{block}
+\end{minipage}
+% \begin{block}{Proof-safe Commutativity Relation}
+% Given a proof $\Pi$, a comm. relation $I$ is safe iff
+% $cl_I(\Pi) \subseteq \textbf{correct}$, where
+% $\textbf{correct} = \{\sigma \; \big| \{\varphi_{pre}\}\sigma \{\varphi_{post}\}\}$
+% \end{block}
+% \end{columns}
+\begin{minipage}{\textwidth}
+\begin{block}{}
+\centering
+\begin{tikzpicture}[every node/.style={anchor=center, minimum height=1.5em, text centered}]
+  \coordinate (center) at (0,0);
+  % Column 1 (left)
+  \node (st1_1) [rounded corners, fill=green!50] at ([yshift=1.5cm]center) {$x := 17$};
+  \node (st1_2) [rounded corners, fill=yellow!50, below=0.8cm of st1_1] {$x := y$};
+  \node (st1_3) [rounded corners, fill=blue!50, below=0.8cm of st1_2] {$y := 2x$};
+
+  % Column 2 (right)
+  \node (st2_1) [rounded corners, fill=green!50, right=6cm of st1_1] {$x := *$};
+  \node (st2_2) [rounded corners, fill=yellow!50, below=0.8cm of st2_1] {$x := *$};
+  \node (st2_3) [rounded corners, fill=blue!50, below=0.8cm of st2_2] {$x := *; y := *; y \bmod 2 == 0$};
+
+  % Arrows
+  % \draw[->] (st1_1) -- node[midway,above] {$\alpha$} (st2_1);
+  \draw[->, thick] ($(st1_2) + (2cm, 0)$) -- node[midway,above] {$\boldsymbol{\alpha}$} ($(st2_2) + (-2cm, 0)$);
+  % \draw[->] (st1_3) -- node[midway,above] {$\alpha$} (st2_3);
+  \draw[-]  (st2_1) -- node[midway, right] {$\boldsymbol{\sim I_C}$} (st2_2);
+  \draw[-]  (st2_2) -- node[midway, right] {$\boldsymbol{\sim I_C}$} (st2_3);
+  % \draw[-]  (st1_1) -- node[midway, right] {$\sim I_C^\alpha$} (st1_2);
+  % \draw[-]  (st1_2) -- node[midway, right] {$\sim I_C^\alpha$} (st1_3);
+
+  % \node[right=3cm of st2_2] (hello) {$Hello$};
+
+  % \draw[->, double, thick] (st2_2.east) -- ++(3,0);
+\end{tikzpicture}
+\end{block}
+\end{minipage}
+\begin{minipage}{\textwidth}
+\begin{tikzpicture}[every node/.style={anchor=center}]
+  \node(asserts) at (-3cm, -0.5cm){
+    {\begin{minipage}{0.4\linewidth}
+       $\boldsymbol{\alpha_{pre}}: x = 0 \; \land \; y = 0$\\
+       $\boldsymbol{\alpha_{post}}: \textcolor{red}{y \ne 1}$
+    \end{minipage}}
+  };
+  \node (pre) at (3cm, 0cm) {
+       $\boldsymbol{\Pi} = \boldsymbol{\{}\{\top\}y:=2x\{\textcolor{red}{y \ne 1}\}\boldsymbol{\}}$
+  };
+  \pause
+  \node[below=0.5cm of pre] (post) {
+      \hlbox{green}{$\boldsymbol{\Pi^\alpha} = \boldsymbol{\{}\{\top\}x := *; y := *; y \bmod 2 == 0\{y \ne 1\}\boldsymbol{\}}$}
+  };
+  \draw[->] (pre) -- node[midway, right] {$\boldsymbol{\alpha}$} (post);
+\end{tikzpicture}
+\end{minipage}
+\end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Abstract Commutativity - Proof Preservation}
+\begin{minipage}{\textwidth}
+\begin{block}{Proof-preserving Abstraction}
+A statement abstraction $\boldsymbol{\alpha}$ preserves $\boldsymbol{\Pi}$ iff
+$\boldsymbol{\forall}\,\{\varphi\}\boldsymbol{a}\{\psi\} \in \boldsymbol{\Pi}:\{\varphi\}\boldsymbol{\alpha(a)}\{\psi\}$ is valid.
+\end{block}
+\end{minipage}
+% \begin{block}{Proof-safe Commutativity Relation}
+% Given a proof $\Pi$, a comm. relation $I$ is safe iff
+% $cl_I(\Pi) \subseteq \textbf{correct}$, where
+% $\textbf{correct} = \{\sigma \; \big| \{\varphi_{pre}\}\sigma \{\varphi_{post}\}\}$
+% \end{block}
+% \end{columns}
+\begin{minipage}{\textwidth}
+\begin{block}{}
+\centering
+\begin{tikzpicture}[every node/.style={anchor=center, minimum height=1.5em, text centered}]
+  \coordinate (center) at (0,0);
+  % Column 1 (left)
+  \node (st1_1) [rounded corners, fill=green!50] at ([yshift=1.5cm]center) {$x := 17$};
+  \node (st1_2) [rounded corners, fill=yellow!50, below=0.8cm of st1_1] {$x := y$};
+  \node (st1_3) [rounded corners, fill=blue!50, below=0.8cm of st1_2] {$y := 2x$};
+
+  % Column 2 (right)
+  \node (st2_1) [rounded corners, fill=green!50, right=6cm of st1_1] {$x := *$};
+  \node (st2_2) [rounded corners, fill=yellow!50, below=0.8cm of st2_1] {$x := *$};
+  \node (st2_3) [rounded corners, fill=blue!50, below=0.8cm of st2_2] {$x := *; y := *; y \bmod 2 == 0$};
+
+  % Arrows
+  % \draw[->] (st1_1) -- node[midway,above] {$\alpha$} (st2_1);
+  \draw[->, thick] ($(st1_2) + (2cm, 0)$) -- node[midway,above] {$\boldsymbol{\alpha}$} ($(st2_2) + (-2cm, 0)$);
+  % \draw[->] (st1_3) -- node[midway,above] {$\alpha$} (st2_3);
+  \draw[-]  (st2_1) -- node[midway, right] {$\boldsymbol{\sim I_C}$} (st2_2);
+  \draw[-]  (st2_2) -- node[midway, right] {$\boldsymbol{\sim I_C}$} (st2_3);
+  \draw[-]  (st1_1) -- node[midway, right] {$\boldsymbol{\sim I_C^\alpha}$} (st1_2);
+  \draw[-]  (st1_2) -- node[midway, right] {$\boldsymbol{\sim I_C^\alpha}$} (st1_3);
+
+  % \node[right=3cm of st2_2] (hello) {$Hello$};
+
+  % \draw[->, double, thick] (st2_2.east) -- ++(3,0);
+\end{tikzpicture}
+\end{block}
+\end{minipage}
+\begin{minipage}{\textwidth}
+\begin{tikzpicture}[every node/.style={anchor=center}]
+  \node(asserts) at (-3cm, -0.5cm){
+    {\begin{minipage}{0.4\linewidth}
+       $\boldsymbol{\alpha_{pre}}: x = 0 \; \land \; y = 0$\\
+       $\boldsymbol{\alpha_{post}}: \textcolor{red}{y \ne 1}$
+    \end{minipage}}
+  };
+  \node (pre) at (3cm, 0cm) {
+       $\boldsymbol{\Pi} = \boldsymbol{\{}\{\top\}y:=2x\{\textcolor{red}{y \ne 1}\}\boldsymbol{\}}$
+  };
+  \node[below=0.5cm of pre] (post) {
+      \hlbox{green}{$\boldsymbol{\Pi^\alpha} = \boldsymbol{\{}\{\top\}x := *; y := *; y \bmod 2 == 0\{y \ne 1\}\boldsymbol{\}}$}
+  };
+  \draw[->] (pre) -- node[midway, right] {$\boldsymbol{\alpha}$} (post);
+\end{tikzpicture}
+\end{minipage}
+\end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Abstract Commutativity - Proof Safety}
+\pause
+\begin{minipage}{\textwidth}
+  \begin{tikzpicture}
+    % \node (n1) {
+    %   \begin{minipage}{\linewidth}
+    %   \begin{block}{Proof-preserving Abstraction}
+    %   A statement abstraction $\boldsymbol{\alpha}$ preserves $\boldsymbol{\Pi}$ iff
+    %   $\boldsymbol{\forall}\,\{\varphi\}a\{\psi\} \in \boldsymbol{\Pi}:\{\varphi\}\boldsymbol{\alpha}(a)\{\psi\}$ is valid.
+    %   \end{block}
+    %   \end{minipage}
+    % };
+    \node (n1) {
+      \begin{minipage}{\linewidth}
+      \begin{block}{Proof-safe Commutativity Relation}
+      Given a proof $\boldsymbol{\Pi}$, a commutativity relation $\boldsymbol{I}$ is safe with respect to $\boldsymbol{\Pi}$ iff
+      $\boldsymbol{cl_I(\Pi)} \subseteq \textbf{correct}$, where
+      \centering
+      $\textbf{correct} = \boldsymbol{\{}\boldsymbol{\sigma} \; \big| \{\varphi_{pre}\}\; \boldsymbol{\sigma}\; \{\varphi_{post}\}\boldsymbol{\}}$
+      \end{block}
+    \end{minipage}
+    };
+    \pause
+    \node[below=0.8em of n1] (n2) {
+      \begin{minipage}{\linewidth}
+        \begin{block}{Examples of safe Commutativity Relations}
+          \pause
+          \textbf{1.} Given a $\boldsymbol{\Pi}-preserving$ abstraction $\boldsymbol{\alpha}$, $\boldsymbol{I^{\alpha}_C}$ is safe with respect to $\boldsymbol{\Pi}$\\[0.5em]
+          \pause
+          \textbf{2.} $\boldsymbol{I_C}$ is safe with respect to any proof $\boldsymbol{\Pi}$
+        \end{block}
+      \vspace{0.8em}
+      \pause
+      \begin{block}{Proof Rule - Revisited}
+        \pause
+      Given a proof $\boldsymbol{\Pi}$ and a commutativity relation $\boldsymbol{I}$ \textit{safe with respect to} $\boldsymbol{\Pi}$:\\[0.5em]
+      \centering
+      $\boldsymbol{P \subseteq cl_I(\Pi)} \implies \boldsymbol{P}$ \textit{is correct}
+      \end{block}
+      \end{minipage}
+    };
+%     \pause
+%     \node[below=0.8em of n2] (n3) {
+%     \begin{minipage}{\linewidth}  
+%     \begin{block}{Proof Rule - Revisited}
+% Given a proof $\boldsymbol{\Pi}$ and a commutativity relation $\boldsymbol{I}$ \textit{safe with respect to} $\boldsymbol{\Pi}$:\\[0.5em]
+% \centering
+% $\boldsymbol{P \subseteq cl_I(\Pi)} \implies \boldsymbol{P}$ \textit{is correct}
+% \end{block}
+% \end{minipage}
+%     };
+    % \draw[->, thick] (n1.south) -- node[midway, right]{$implies$} ($(n2.north) + (0, -0.3cm)$);
+  \end{tikzpicture}
+\end{minipage}
+\end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Abstract Commutativity - The Problem}
+\pause
+\begin{block}{}
+  \begin{itemize}
+    \item Statement abstractions let us define powerful commutativity relations\\[1em]\pause
+    \item However, there is a problem - how do we choose an appropriate abstraction?\\[1em]\pause
+    \item In an interactive setting - let the user decide\\[1em]\pause
+    \item How to do this in an automated algorithm?
+  \end{itemize}
+\end{block}
+% \end{block}
+\end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Projection to the Proof}
+\begin{minipage}{\textwidth}
+\begin{columns}[t]
+\column{0.35\linewidth}
+    {\begin{algorithmic}
+      \State $\boldsymbol{\alpha_{pre}}: x = 0 \; \land \; y = 0$
+      \State $\boldsymbol{\alpha_{post}}: y \ne 1$  
+      \State $\boldsymbol{\Pi} = \boldsymbol{\{}\{\top\}y:=2x\{y \ne 1\}\boldsymbol{\}}$
+      \vspace{0.75em}
+      \State \phantom{$\boldsymbol{Y} = \{y\}, \boldsymbol{Y^c} = \{x\}$}
+      \State \phantom{$\boldsymbol{\alpha_{\Pi}} := \exists_{\boldsymbol{Y^c}}.tf$}
+    \end{algorithmic}}
+\column{0.65\linewidth}
+% {\small \begin{block}{Projection to the Proof}
+% \phantom{\textbf{1.} Represent the statements as \textit{transition formulae} for convenience.}\\[0.5em]
+% \phantom{\textbf{2.} Take the set $\boldsymbol{Y} = fvars(\boldsymbol{\Pi})$}\\[0.5em]
+% \phantom{\textbf{3.} Take the variables \textit{not} in $\boldsymbol{Y}$ and existentially quantify them.}
+% \end{block}}
+\end{columns}
+\end{minipage}
+\begin{minipage}{\textwidth}
+\begin{block}{}
+\begin{tikzpicture}[every node/.style={anchor=center, minimum height=1.6em, text centered}, scale=0.8, transform shape]
+  \coordinate (center) at (0,0);
+  % Column 1 (left)
+  \node (st1_1) [rounded corners, fill=green!50] at ([yshift=1cm]center) {$x := 17$};
+  \node (st1_2) [rounded corners, fill=yellow!50, below=1cm of st1_1] {$x := y$};
+  \node (st1_3) [rounded corners, fill=blue!50, below=1cm of st1_2] {$y := 2x$};
+
+  % Column 2 (right)
+  \node (st2_1) [opacity=0,rounded corners, fill=green!50, right=2.5cm of st1_1] {$x' = 17\; \land\; y' = y$};
+  \node (st2_2) [opacity=0,rounded corners, fill=yellow!50, below=1cm of st2_1] {$x' = y\; \land\; y' = y$};
+  \node (st2_3) [opacity=0,rounded corners, fill=blue!50, below=1cm of st2_2] {$x' = x\; \land\; y' = 2y$};
+
+  % Column 3
+  \node (st3_1) [opacity=0,rounded corners, fill=green!50, right=2.5cm of st2_1] {$\exists x,x'.x' = 17 \; \land \; y' = y$};
+  \node (st3_2) [opacity=0,rounded corners, fill=yellow!50, below=1cm of st3_1] {$\exists x,x'.x' = y \; \land \; y' = y$};
+  \node (st3_3) [opacity=0,rounded corners, fill=blue!50, below=1cm of st3_2] {$\exists x,x'.x' = x \; \land \; y' = 2x$};
+
+  % Column 4
+  \node (st4_1) [opacity=0,rounded corners, fill=green!50, right=2.5cm of st3_1] {$y' = y$};
+  \node (st4_2) [opacity=0,rounded corners, fill=yellow!50, below=1cm of st4_1] {$y' = y$};
+  \node (st4_3) [opacity=0,rounded corners, fill=blue!50, below=1cm of st4_2] {$2 \; | \; y$};
+
+  % Arrows
+  % \draw[->] ($(st3_2.east) + (0.2cm, 0)$) -- node[midway,above] {$\boldsymbol{\equiv}$} ($(st4_2.west) + (-0.2cm, 0)$);
+  % \draw[->] ($(st1_2.east) + (0.2cm, 0)$) -- node[midway,above] {$\boldsymbol{tf}$} ($(st2_2.west) + (-0.2cm, 0)$);
+  % \draw[->] ($(st2_2.east) + (0.2cm, 0)$) -- node[midway,above] {$\boldsymbol{\alpha_\P}i$} ($(st3_2.west) + (-0.2cm, 0)$);
+  % \draw[-]  (st4_1) -- node[midway, right] {$\sim \boldsymbol{I_C}$} (st4_2);
+  % \draw[-]  (st4_2) -- node[midway, right] {$\sim \boldsymbol{I_C}$} (st4_3);
+  % \draw[-]  (st1_1) -- node[midway, right] {$\boldsymbol{\sim I_C^{\alpha_\Pi}}$} (st1_2);
+  % \draw[-]  (st1_2) -- node[midway, right] {$\boldsymbol{\sim I_C^{\alpha_\Pi}}$} (st1_3);
+
+  % \node[right=3cm of st2_2] (hello) {$Hello$};
+
+  % \draw[->, double, thick] (st2_2.east) -- ++(3,0);
+\end{tikzpicture}
+\end{block}
+\end{minipage}
+\end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Projection to the Proof}
+\begin{minipage}{\textwidth}
+\begin{columns}[t]
+\column{0.35\linewidth}
+    {\begin{algorithmic}
+      \State $\boldsymbol{\alpha_{pre}}: x = 0 \; \land \; y = 0$
+      \State $\boldsymbol{\alpha_{post}}: y \ne 1$  
+      \State $\boldsymbol{\Pi} = \boldsymbol{\{}\{\top\}y:=2x\{y \ne 1\}\boldsymbol{\}}$
+      \vspace{0.75em}
+      \State \phantom{$\boldsymbol{Y} = \{y\}, \boldsymbol{Y^c} = \{x\}$}
+      \State \phantom{$\boldsymbol{\alpha_{\Pi}} := \exists_{\boldsymbol{Y^c}}.tf$}
+    \end{algorithmic}}
+\column{0.65\linewidth}
+{\small \begin{block}{Projection to the Proof}
+\uncover<2->{
+% Recall the program from the previous section\\[0.5em]
+\textbf{1.} Represent the statements as \textit{transition formulae} for convenience.\\[0.5em]
+\phantom{\textbf{2.} Take the set $\boldsymbol{Y} = fvars(\boldsymbol{\Pi})$}\\[0.5em]
+\phantom{\textbf{3.} Take the variables \textit{not} in $\boldsymbol{Y}$ and existentially quantify them.}
+\end{block}}}
+\end{columns}
+\end{minipage}
+\begin{minipage}{\textwidth}
+\begin{block}{}
+\begin{tikzpicture}[every node/.style={anchor=center, minimum height=1.6em, text centered}, scale=0.8, transform shape]
+  \coordinate (center) at (0,0);
+  % Column 1 (left)
+  \node (st1_1) [rounded corners, fill=green!50] at ([yshift=1cm]center) {$x := 17$};
+  \node (st1_2) [rounded corners, fill=yellow!50, below=1cm of st1_1] {$x := y$};
+  \node (st1_3) [rounded corners, fill=blue!50, below=1cm of st1_2] {$y := 2x$};
+  \pause
+  % Column 2 (right)
+  \node (st2_1) [rounded corners, fill=green!50, right=2.5cm of st1_1] {$x' = 17\; \land\; y' = y$};
+  \node (st2_2) [rounded corners, fill=yellow!50, below=1cm of st2_1] {$x' = y\; \land\; y' = y$};
+  \node (st2_3) [rounded corners, fill=blue!50, below=1cm of st2_2] {$x' = x\; \land\; y' = 2y$};
+  \draw[->] ($(st1_2.east) + (0.2cm, 0)$) -- node[midway,above] {$\boldsymbol{tf}$} ($(st2_2.west) + (-0.2cm, 0)$);
+  % Column 3
+  \node (st3_1) [opacity=0,rounded corners, fill=green!50, right=2.5cm of st2_1] {$\exists x,x'.x' = 17 \; \land \; y' = y$};
+  \node (st3_2) [opacity=0,rounded corners, fill=yellow!50, below=1cm of st3_1] {$\exists x,x'.x' = y \; \land \; y' = y$};
+  \node (st3_3) [opacity=0,rounded corners, fill=blue!50, below=1cm of st3_2] {$\exists x,x'.x' = x \; \land \; y' = 2x$};
+
+  % Column 4
+  \node (st4_1) [opacity=0,rounded corners, fill=green!50, right=2.5cm of st3_1] {$y' = y$};
+  \node (st4_2) [opacity=0,rounded corners, fill=yellow!50, below=1cm of st4_1] {$y' = y$};
+  \node (st4_3) [opacity=0,rounded corners, fill=blue!50, below=1cm of st4_2] {$2 \; | \; y$};
+
+  % Arrows
+  % \draw[->] ($(st3_2.east) + (0.2cm, 0)$) -- node[midway,above] {$\boldsymbol{\equiv}$} ($(st4_2.west) + (-0.2cm, 0)$);
+  % \draw[->] ($(st2_2.east) + (0.2cm, 0)$) -- node[midway,above] {$\boldsymbol{\alpha_\P}i$} ($(st3_2.west) + (-0.2cm, 0)$);
+  % \draw[-]  (st4_1) -- node[midway, right] {$\sim \boldsymbol{I_C}$} (st4_2);
+  % \draw[-]  (st4_2) -- node[midway, right] {$\sim \boldsymbol{I_C}$} (st4_3);
+  % \draw[-]  (st1_1) -- node[midway, right] {$\boldsymbol{\sim I_C^{\alpha_\Pi}}$} (st1_2);
+  % \draw[-]  (st1_2) -- node[midway, right] {$\boldsymbol{\sim I_C^{\alpha_\Pi}}$} (st1_3);
+
+  % \node[right=3cm of st2_2] (hello) {$Hello$};
+
+  % \draw[->, double, thick] (st2_2.east) -- ++(3,0);
+\end{tikzpicture}
+\end{block}
+\end{minipage}
+\end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Projection to the Proof}
+\begin{minipage}{\textwidth}
+\begin{columns}[t]
+\column{0.35\linewidth}
+    {\begin{algorithmic}
+      \State $\boldsymbol{\alpha_{pre}}: x = 0 \; \land \; y = 0$
+      \State $\boldsymbol{\alpha_{post}}: y \ne 1$  
+      \State $\boldsymbol{\Pi} = \boldsymbol{\{}\{\top\}y:=2x\{\textcolor{red}{y \ne 1}\}\boldsymbol{\}}$
+      \vspace{0.75em}
+      \State $\boldsymbol{Y} = \{\textcolor{red}{y}\}$
+      \State \phantom{$\boldsymbol{\alpha_{\Pi}} := \exists_{\boldsymbol{Y^c}}.tf$}
+    \end{algorithmic}}
+\column{0.65\linewidth}
+{\small \begin{block}{Projection to the Proof}
+% Recall the program from the previous section\\[0.5em]
+\textbf{1.} Represent the statements as \textit{transition formulae} for convenience.\\[0.5em]
+\textbf{2.} Take the set $\boldsymbol{Y} = fvars(\boldsymbol{\Pi})$\\[0.5em]
+\phantom{\textbf{3.} Take the variables \textit{not} in $\boldsymbol{Y}$ and existentially quantify them.}
+\end{block}}
+\end{columns}
+\end{minipage}
+\begin{minipage}{\textwidth}
+\begin{block}{}
+\begin{tikzpicture}[every node/.style={anchor=center, minimum height=1.6em, text centered}, scale=0.8, transform shape]
+  \coordinate (center) at (0,0);
+  % Column 1 (left)
+  \node (st1_1) [rounded corners, fill=green!50] at ([yshift=1cm]center) {$x := 17$};
+  \node (st1_2) [rounded corners, fill=yellow!50, below=1cm of st1_1] {$x := y$};
+  \node (st1_3) [rounded corners, fill=blue!50, below=1cm of st1_2] {$y := 2x$};
+
+  % Column 2 (right)
+  \node (st2_1) [rounded corners, fill=green!50, right=2.5cm of st1_1] {$x' = 17\; \land\; y' = y$};
+  \node (st2_2) [rounded corners, fill=yellow!50, below=1cm of st2_1] {$x' = y\; \land\; y' = y$};
+  \node (st2_3) [rounded corners, fill=blue!50, below=1cm of st2_2] {$x' = x\; \land\; y' = 2y$};
+  \draw[->] ($(st1_2.east) + (0.2cm, 0)$) -- node[midway,above] {$\boldsymbol{tf}$} ($(st2_2.west) + (-0.2cm, 0)$);
+  % Column 3
+  \node (st3_1) [opacity=0,rounded corners, fill=green!50, right=2.5cm of st2_1] {$\exists x,x'.x' = 17 \; \land \; y' = y$};
+  \node (st3_2) [opacity=0,rounded corners, fill=yellow!50, below=1cm of st3_1] {$\exists x,x'.x' = y \; \land \; y' = y$};
+  \node (st3_3) [opacity=0,rounded corners, fill=blue!50, below=1cm of st3_2] {$\exists x,x'.x' = x \; \land \; y' = 2x$};
+
+  % Column 4
+  \node (st4_1) [opacity=0,rounded corners, fill=green!50, right=2.5cm of st3_1] {$y' = y$};
+  \node (st4_2) [opacity=0,rounded corners, fill=yellow!50, below=1cm of st4_1] {$y' = y$};
+  \node (st4_3) [opacity=0,rounded corners, fill=blue!50, below=1cm of st4_2] {$2 \; | \; y$};
+
+  % Arrows
+  % \draw[->] ($(st3_2.east) + (0.2cm, 0)$) -- node[midway,above] {$\boldsymbol{\equiv}$} ($(st4_2.west) + (-0.2cm, 0)$);
+  % \draw[->] ($(st2_2.east) + (0.2cm, 0)$) -- node[midway,above] {$\boldsymbol{\alpha_\P}i$} ($(st3_2.west) + (-0.2cm, 0)$);
+  % \draw[-]  (st4_1) -- node[midway, right] {$\sim \boldsymbol{I_C}$} (st4_2);
+  % \draw[-]  (st4_2) -- node[midway, right] {$\sim \boldsymbol{I_C}$} (st4_3);
+  % \draw[-]  (st1_1) -- node[midway, right] {$\boldsymbol{\sim I_C^{\alpha_\Pi}}$} (st1_2);
+  % \draw[-]  (st1_2) -- node[midway, right] {$\boldsymbol{\sim I_C^{\alpha_\Pi}}$} (st1_3);
+
+  % \node[right=3cm of st2_2] (hello) {$Hello$};
+
+  % \draw[->, double, thick] (st2_2.east) -- ++(3,0);
+\end{tikzpicture}
+\end{block}
+\end{minipage}
+\end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+% \begin{frame}[t]{Projection to the Proof}
+% \begin{minipage}{\textwidth}
+% \begin{columns}[t]
+% \column{0.35\linewidth}
+%     {\begin{algorithmic}
+%       \State $\boldsymbol{\alpha_{pre}}: x = 0 \; \land \; y = 0$
+%       \State $\boldsymbol{\alpha_{post}}: y \ne 1$  
+%       \State $\boldsymbol{\Pi} = \boldsymbol{\{}\{\top\}y:=2x\{y \ne 1\}\boldsymbol{\}}$
+%       \vspace{0.75em}
+%       \State $\boldsymbol{Y} = \{y\}, \boldsymbol{Y^c} = \{x\}$
+%       \State \phantom{$\boldsymbol{\alpha_{\Pi}} := \exists_{\boldsymbol{Y^c}}.tf$}
+%     \end{algorithmic}}
+% \column{0.65\linewidth}
+% {\small \begin{block}{Projection to the Proof}
+% % Recall the program from the previous section\\[0.5em]
+% \textbf{1.} Represent the statements as \textit{transition formulae} for convenience.\\[0.5em]
+% \textbf{2.} Take the set $\boldsymbol{Y} = fvars(\boldsymbol{\Pi})$\\[0.5em]
+% \phantom{\textbf{3.} Take the variables \textit{not} in $\boldsymbol{Y}$ and existentially quantify them.}
+% \end{block}}
+% \end{columns}
+% \end{minipage}
+% \begin{minipage}{\textwidth}
+% \begin{block}{}
+% \begin{tikzpicture}[every node/.style={anchor=center, minimum height=1.6em, text centered}, scale=0.8, transform shape]
+%   \coordinate (center) at (0,0);
+%   % Column 1 (left)
+%   \node (st1_1) [rounded corners, fill=green!50] at ([yshift=1cm]center) {$x := 17$};
+%   \node (st1_2) [rounded corners, fill=yellow!50, below=1cm of st1_1] {$x := y$};
+%   \node (st1_3) [rounded corners, fill=blue!50, below=1cm of st1_2] {$y := 2x$};
+
+%   % Column 2 (right)
+%   \node (st2_1) [rounded corners, fill=green!50, right=2.5cm of st1_1] {$x' = 17\; \land\; y' = y$};
+%   \node (st2_2) [rounded corners, fill=yellow!50, below=1cm of st2_1] {$x' = y\; \land\; y' = y$};
+%   \node (st2_3) [rounded corners, fill=blue!50, below=1cm of st2_2] {$x' = x\; \land\; y' = 2y$};
+%   \draw[->] ($(st1_2.east) + (0.2cm, 0)$) -- node[midway,above] {$\boldsymbol{tf}$} ($(st2_2.west) + (-0.2cm, 0)$);
+%   % Column 3
+%   \node (st3_1) [opacity=0,rounded corners, fill=green!50, right=2.5cm of st2_1] {$\exists x,x'.x' = 17 \; \land \; y' = y$};
+%   \node (st3_2) [opacity=0,rounded corners, fill=yellow!50, below=1cm of st3_1] {$\exists x,x'.x' = y \; \land \; y' = y$};
+%   \node (st3_3) [opacity=0,rounded corners, fill=blue!50, below=1cm of st3_2] {$\exists x,x'.x' = x \; \land \; y' = 2x$};
+
+%   % Column 4
+%   \node (st4_1) [opacity=0,rounded corners, fill=green!50, right=2.5cm of st3_1] {$y' = y$};
+%   \node (st4_2) [opacity=0,rounded corners, fill=yellow!50, below=1cm of st4_1] {$y' = y$};
+%   \node (st4_3) [opacity=0,rounded corners, fill=blue!50, below=1cm of st4_2] {$2 \; | \; y$};
+
+%   % Arrows
+%   % \draw[->] ($(st3_2.east) + (0.2cm, 0)$) -- node[midway,above] {$\boldsymbol{\equiv}$} ($(st4_2.west) + (-0.2cm, 0)$);
+%   % \draw[->] ($(st2_2.east) + (0.2cm, 0)$) -- node[midway,above] {$\boldsymbol{\alpha_\P}i$} ($(st3_2.west) + (-0.2cm, 0)$);
+%   % \draw[-]  (st4_1) -- node[midway, right] {$\sim \boldsymbol{I_C}$} (st4_2);
+%   % \draw[-]  (st4_2) -- node[midway, right] {$\sim \boldsymbol{I_C}$} (st4_3);
+%   % \draw[-]  (st1_1) -- node[midway, right] {$\boldsymbol{\sim I_C^{\alpha_\Pi}}$} (st1_2);
+%   % \draw[-]  (st1_2) -- node[midway, right] {$\boldsymbol{\sim I_C^{\alpha_\Pi}}$} (st1_3);
+
+%   % \node[right=3cm of st2_2] (hello) {$Hello$};
+
+%   % \draw[->, double, thick] (st2_2.east) -- ++(3,0);
+% \end{tikzpicture}
+% \end{block}
+% \end{minipage}
+% \end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Projection to the Proof}
+\begin{minipage}{\textwidth}
+\begin{columns}[t]
+\column{0.35\linewidth}
+    {\begin{algorithmic}
+      \State $\boldsymbol{\alpha_{pre}}: x = 0 \; \land \; y = 0$
+      \State $\boldsymbol{\alpha_{post}}: y \ne 1$  
+      \State $\boldsymbol{\Pi} = \boldsymbol{\{}\{\top\}y:=2x\{y \ne 1\}\boldsymbol{\}}$
+      \vspace{0.75em}
+      \State $\boldsymbol{Y} = \{y\}, \boldsymbol{Y^c} = \{x\}$
+      \State $\boldsymbol{\alpha_{\Pi}} := \exists_{\boldsymbol{Y^c}}.tf$
+    \end{algorithmic}}
+\column{0.65\linewidth}
+{\small \begin{block}{Projection to the Proof}
+% Recall the program from the previous section\\[0.5em]
+\textbf{1.} Represent the statements as \textit{transition formulae} for convenience.\\[0.5em]
+\textbf{2.} Take the set $\boldsymbol{Y} = fvars(\boldsymbol{\Pi})$\\[0.5em]
+\textbf{3.} Take the variables \textit{not} in $\boldsymbol{Y}$ and existentially quantify them.
+\end{block}}
+\end{columns}
+\end{minipage}
+\begin{minipage}{\textwidth}
+\begin{block}{}
+\begin{tikzpicture}[every node/.style={anchor=center, minimum height=1.6em, text centered}, scale=0.8, transform shape]
+  \coordinate (center) at (0,0);
+  % Column 1 (left)
+  \node (st1_1) [rounded corners, fill=green!50] at ([yshift=1cm]center) {$x := 17$};
+  \node (st1_2) [rounded corners, fill=yellow!50, below=1cm of st1_1] {$x := y$};
+  \node (st1_3) [rounded corners, fill=blue!50, below=1cm of st1_2] {$y := 2x$};
+  \draw[->] ($(st1_2.east) + (0.2cm, 0)$) -- node[midway,above] {$\boldsymbol{tf}$} ($(st2_2.west) + (-0.2cm, 0)$);
+  % Column 2 (right)
+  \node (st2_1) [rounded corners, fill=green!50, right=2.5cm of st1_1] {$x' = 17\; \land\; y' = y$};
+  \node (st2_2) [rounded corners, fill=yellow!50, below=1cm of st2_1] {$x' = y\; \land\; y' = y$};
+  \node (st2_3) [rounded corners, fill=blue!50, below=1cm of st2_2] {$x' = x\; \land\; y' = 2y$};
+  \pause
+  % Column 3
+  \node (st3_1) [rounded corners, fill=green!50, right=2.5cm of st2_1] {$\exists x,x'.x' = 17 \; \land \; y' = y$};
+  \node (st3_2) [rounded corners, fill=yellow!50, below=1cm of st3_1] {$\exists x,x'.x' = y \; \land \; y' = y$};
+  \node (st3_3) [rounded corners, fill=blue!50, below=1cm of st3_2] {$\exists x,x'.x' = x \; \land \; y' = 2x$};
+  \draw[->] ($(st2_2.east) + (0.2cm, 0)$) -- node[midway,above] {$\boldsymbol{\alpha_\Pi}$} ($(st3_2.west) + (-0.2cm, 0)$);
+  \pause
+  % Column 4
+  \node (st4_1) [rounded corners, fill=green!50, right=2.5cm of st3_1] {$y' = y$};
+  \node (st4_2) [rounded corners, fill=yellow!50, below=1cm of st4_1] {$y' = y$};
+  \node (st4_3) [rounded corners, fill=blue!50, below=1cm of st4_2] {$2 \; | \; y$};
+  \draw[->] ($(st3_2.east) + (0.2cm, 0)$) -- node[midway,above] {$\boldsymbol{\equiv}$} ($(st4_2.west) + (-0.2cm, 0)$);
+  % Arrows
+  \pause 
+  \draw[-]  (st4_1) -- node[midway, right] {$\sim \boldsymbol{I_C}$} (st4_2);
+  \draw[-]  (st4_2) -- node[midway, right] {$\sim \boldsymbol{I_C}$} (st4_3);
+  \pause
+  \draw[-]  (st1_1) -- node[midway, right] {$\boldsymbol{\sim I_C^{\alpha_\Pi}}$} (st1_2);
+  \draw[-]  (st1_2) -- node[midway, right] {$\boldsymbol{\sim I_C^{\alpha_\Pi}}$} (st1_3);
+
+  % \node[right=3cm of st2_2] (hello) {$Hello$};
+
+  % \draw[->, double, thick] (st2_2.east) -- ++(3,0);
+\end{tikzpicture}
+\end{block}
+\end{minipage}
+\end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Projection to the Proof - Safety}
+\begin{minipage}{\textwidth}
+\begin{columns}[t]
+\column{0.35\linewidth}
+    {\begin{algorithmic}
+      \State $\boldsymbol{\alpha_{pre}}: x = 0 \; \land \; y = 0$
+      \State $\boldsymbol{\alpha_{post}}: y \ne 1$  
+      \State $\boldsymbol{\Pi} = \boldsymbol{\{}\{\top\}y:=2x\{y \ne 1\}\boldsymbol{\}}$
+      \vspace{0.75em}
+      \State $\boldsymbol{Y} = \{y\}, \boldsymbol{Y^c} = \{x\}$
+      \State $\boldsymbol{\alpha_{\Pi}} := \exists_{\boldsymbol{Y^c}}.tf$
+    \end{algorithmic}}
+\column{0.65\linewidth}
+{\begin{block}{Safety}
+\uncover<2->{
+\textbf{1.} Is $\boldsymbol{\alpha_\Pi}$ a conservative abstraction? \uncover<3->{Yes}\\[0.5em]
+\uncover<4->{\textbf{2.} Is $\boldsymbol{\alpha_\Pi}$ proof-preserving?} \uncover<5->{Yes}\\[0.5em]
+\uncover<6->{Therefore, $\boldsymbol{I_C^{\alpha_\Pi}}$ is safe wrt. $\boldsymbol{\Pi}$.}}
+\end{block}}
+\end{columns}
+\end{minipage}
+\begin{minipage}{\textwidth}
+\begin{block}{}
+\begin{tikzpicture}[every node/.style={anchor=center, minimum height=1.6em, text centered}, scale=0.8, transform shape]
+  \coordinate (center) at (0,0);
+  % Column 1 (left)
+  \node (st1_1) [rounded corners, fill=green!50] at ([yshift=1cm]center) {$x := 17$};
+  \node (st1_2) [rounded corners, fill=yellow!50, below=1cm of st1_1] {$x := y$};
+  \node (st1_3) [rounded corners, fill=blue!50, below=1cm of st1_2] {$y := 2x$};
+
+  % Column 2 (right)
+  \node (st2_1) [rounded corners, fill=green!50, right=2.5cm of st1_1] {$x' = 17\; \land\; y' = y$};
+  \node (st2_2) [rounded corners, fill=yellow!50, below=1cm of st2_1] {$x' = y\; \land\; y' = y$};
+  \node (st2_3) [rounded corners, fill=blue!50, below=1cm of st2_2] {$x' = x\; \land\; y' = 2y$};
+
+  % Column 3
+  \node (st3_1) [rounded corners, fill=green!50, right=2.5cm of st2_1] {$\exists x,x'.x' = 17 \; \land \; y' = y$};
+  \node (st3_2) [rounded corners, fill=yellow!50, below=1cm of st3_1] {$\exists x,x'.x' = y \; \land \; y' = y$};
+  \node (st3_3) [rounded corners, fill=blue!50, below=1cm of st3_2] {$\exists x,x'.x' = x \; \land \; y' = 2x$};
+
+  % Column 4
+  \node (st4_1) [rounded corners, fill=green!50, right=2.5cm of st3_1] {$y' = y$};
+  \node (st4_2) [rounded corners, fill=yellow!50, below=1cm of st4_1] {$y' = y$};
+  \node (st4_3) [rounded corners, fill=blue!50, below=1cm of st4_2] {$2 \; | \; y$};
+
+  % Arrows
+  \draw[->] ($(st3_2.east) + (0.2cm, 0)$) -- node[midway,above] {$\boldsymbol{\equiv}$} ($(st4_2.west) + (-0.2cm, 0)$);
+  \draw[->] ($(st1_2.east) + (0.2cm, 0)$) -- node[midway,above] {$\boldsymbol{tf}$} ($(st2_2.west) + (-0.2cm, 0)$);
+  \draw[->] ($(st2_2.east) + (0.2cm, 0)$) -- node[midway,above] {$\boldsymbol{\alpha_\Pi}$} ($(st3_2.west) + (-0.2cm, 0)$);
+  \draw[-]  (st4_1) -- node[midway, right] {$\sim \boldsymbol{I_C}$} (st4_2);
+  \draw[-]  (st4_2) -- node[midway, right] {$\sim \boldsymbol{I_C}$} (st4_3);
+  \draw[-]  (st1_1) -- node[midway, right] {$\boldsymbol{\sim I_C^{\alpha_\Pi}}$} (st1_2);
+  \draw[-]  (st1_2) -- node[midway, right] {$\boldsymbol{\sim I_C^{\alpha_\Pi}}$} (st1_3);
+
+  % \node[right=3cm of st2_2] (hello) {$Hello$};
+
+  % \draw[->, double, thick] (st2_2.east) -- ++(3,0);
+\end{tikzpicture}
+
+\end{block}
+\end{minipage}
+\end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Abstract Commutativity - Incomparable with Concrete Commutativity}
+% \begin{block}{}
+% While powerful, Abstract Commutativity does not subsume Concrete Commutativity
+% \end{block}
+\pause
+\begin{minipage}{\textwidth}
+\begin{columns}[c]
+\column{0.5\textwidth}
+{\begin{algorithmic}[1]
+      \State $i:=0$
+      \State \hlbox{yellow}{\strut $A[i] := 3$}
+      \State \hlbox{blue}{\strut $A[i+1] := 4$}
+\end{algorithmic}}
+% \column{0.05\textwidth} {}
+\pause
+\column{0.5\textwidth}
+{\begin{algorithmic}
+      \State $\boldsymbol{\alpha_{pre}}: sum(A) = 0$
+      \State $\boldsymbol{\alpha_{post}}: sum(A) > 0$  
+      \State $\boldsymbol{\Pi} = \{\{\top\}\;A[i+1]:=4\;\{\boldsymbol{\alpha_{post}}\}\}$
+\end{algorithmic}}
+\end{columns}
+\end{minipage}
+\vspace{1em}
+\pause
+\begin{block}{}
+\centering
+\begin{tikzpicture}
+  \coordinate (center) at (0,0);
+  % Row 1
+  \node (st1_1) [rounded corners, fill=yellow!50] at ([xshift=-5cm]center) {\small $A[i] := 3$};
+  \node (st1_2) [rounded corners, fill=green!50] at ([xshift=2cm]center) {\small $A[i+1] := 4$};
+  \pause
+  % Row 2
+  \node (st2_1) [rounded corners, fill=yellow!50] at ($(st1_1) + (0cm, -1.25cm)$) {\small $\exists i, i'. A'=A[i \triangleleft 3] \land i' = i$};
+  \node (st2_2) [rounded corners, fill=green!50] at ($(st1_2) + (0cm, -1.25cm)$) {\small $\exists i, i'. A'=A[i + 1\triangleleft 4] \land i' = i$};
+  \draw[->] (st1_1.south) -- node[midway,right]{$\boldsymbol{\alpha_\Pi}$} (st2_1.north);
+  \draw[->] (st1_2.south) -- node[midway,right]{$\boldsymbol{\alpha_\Pi}$} (st2_2.north);
+  \pause
+  % Row 3
+  \node (st3_1) [rounded corners, fill=yellow!50] at ($(st2_1) + (0cm, -1.25cm)$) {\small $\exists v.A' = A[v \triangleleft 3]$};
+  \node (st3_2) [rounded corners, fill=green!50] at ($(st2_2) + (0cm, -1.25cm)$) {\small $\exists v.A' = A[v \triangleleft 4]$};
+
+  % Arrows
+  \draw[->] (st2_1.south) -- node[midway,right]{$\boldsymbol{\equiv}$} (st3_1.north);
+  \draw[->] (st2_2.south) -- node[midway,right]{$\boldsymbol{\equiv}$} (st3_2.north);
+    \pause
+  \draw[] (st3_1) -- node[midway,above]{$\boldsymbol{\not\sim I_C}$}(st3_2);
+  \pause
+  \draw[] (st1_1) -- node[midway,above]{$\boldsymbol{\not\sim I_C^{\alpha_\Pi}}$}(st1_2);
+\end{tikzpicture}
+\end{block}
+% \pause
+% \begin{block}{}
+% As a result, we have \hlbox{yellow}{$A[i]:=3$} $\nsim_{I_C^{\alpha_\Pi}}$ \hlbox{blue}{$A[i+1] := 4$}.
+% \end{block}
+\end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Beyond Projection-Based Commutativity}
+\begin{block}{}
+  \begin{itemize}
+    \item<1-> Commutativity based on statement abstractions is a powerful tool\\[1em] 
+    \item<2-> It is the main commutativity relation explored in the paper\\[1em] 
+    \item<3-> However, there is a wider space of commutativity relations\\[1em]
+    \item<4-> Some of them do not rely on statement abstractions 
+  \end{itemize}
+\end{block}
+\end{frame}
+
+%-------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Proof Stuttering Commutativity}
+\begin{block}{}
+Consider the following program:
+\end{block}
+\begin{minipage}{\linewidth}
+\begin{columns}
+\column{0.4\linewidth}
+\begin{center}
+\begin{algorithmic}[1]
+  \State \hlbox{yellow}{\strut $x:=some\_operation()$}
+  \vspace{0.2em}
+  \State \hlbox{green}{\strut $\boldsymbol{log}(x)$}
+  \vspace{0.2em}
+  \State \hlbox{yellow}{\strut $x:=other\_operation()$}
+\end{algorithmic}
+\vspace{1em}
+\pause
+$\boldsymbol{\alpha_{pre}, \alpha_{post}, \Pi}$ reference $x$
+\end{center}
+\pause
+\column{0.6\linewidth}
+{ 
+\begin{block}{}
+\centering
+ \hlbox{green}{$\boldsymbol{log}(x)$} has no effect on the proof\\[1em]
+ \pause
+  Neither $\boldsymbol{I_C}$ nor $\boldsymbol{I_C^\alpha}$ apply.
+\end{block}
+}
+\end{columns}
+\end{minipage}
+\pause
+
+\begin{block}{Proof Stuttering Commutativity}
+  A statement \textbf{st} is \textit{stuttering modulo} $\boldsymbol{\Pi}$ if it doesn't affect the proof in any way:
+  \[\boldsymbol{st} \in  \textnormal{\textbf{Stutter}}_\Pi\]
+%  \begin{itemize}
+%     \item For every Hoare triple $\{ \varphi \}\; \boldsymbol{st} \; \{ \psi \}$ in $\boldsymbol{\Pi}$, $\varphi \models \psi$ holds, \pause
+%     \item For every assertion $\varphi$ in $\boldsymbol{\Pi}$, the Hoare triple $\{ \varphi \}\; \boldsymbol{st} \; \{ \varphi \}$ is valid
+%   \end{itemize} 
+\end{block}
+\end{frame}
+
+%-------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Proof Stuttering Commutativity}
+\begin{block}{}
+Consider the following program:
+\end{block}
+\begin{minipage}{\linewidth}
+\begin{columns}
+\column{0.4\linewidth}
+\begin{center}
+\begin{algorithmic}[1]
+  \State \hlbox{yellow}{\strut $x:=some\_operation()$}
+  \vspace{0.2em}
+  \State \hlbox{green}{\strut $\boldsymbol{log}(x)$}
+  \vspace{0.2em}
+  \State \hlbox{yellow}{\strut $x:=other\_operation()$}
+\end{algorithmic}
+\vspace{1em}
+
+$\boldsymbol{\alpha_{pre}, \alpha_{post}, \Pi}$ reference $x$
+\end{center}
+
+\column{0.6\linewidth}
+{ 
+\begin{block}{}
+\centering
+ \hlbox{green}{$\boldsymbol{log}(x)$} has no effect on the proof\\[1em]
+
+  Neither $\boldsymbol{I_C}$ nor $\boldsymbol{I_C^\alpha}$ apply.
+\end{block}
+}
+\end{columns}
+\end{minipage}
+\vspace*{1em}
+\begin{block}{Proof Stuttering Commutativity}
+  \[
+  \boldsymbol{I_S} := \Bigl\{ (st_1, st_2) \in \textnormal{\textbf{Stmt}} \times \textnormal{ \textbf{Stmt}} \mid st_1 \in \textnormal{\textbf{Stutter}}_\Pi \; \lor \; st_2 \in \textnormal{\textbf{Stutter}}_\Pi \Bigr\}
+  \]
+\end{block}
+\end{frame}
+
+%-------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}[t]{Proof Stuttering Commutativity}
+\begin{block}{}
+Consider the following program:
+\end{block}
+\begin{minipage}{\linewidth}
+\begin{columns}
+\column{0.4\linewidth}
+\begin{center}
+\begin{algorithmic}[1]
+  \State \hlbox{yellow}{\strut $x:=some\_operation()$}
+  \vspace{0.2em}
+  \State \hlbox{green}{\strut $\boldsymbol{log}(x)$}
+  \vspace{0.2em}
+  \State \hlbox{yellow}{\strut $x:=other\_operation()$}
+\end{algorithmic}
+\vspace{1em}
+$\boldsymbol{\alpha_{pre}, \alpha_{post}, \Pi}$ reference $x$
+\end{center}
+\column{0.6\linewidth}
+{ 
+\begin{block}{}
+\centering
+ \hlbox{green}{$\boldsymbol{log}(x)$} has no effect on the proof\\[1em]
+  Neither $\boldsymbol{I_C}$ nor $\boldsymbol{I_C^\alpha}$ apply.
+\end{block}
+}
+\end{columns}
+\end{minipage}
+\vspace*{1em}
+\begin{block}{Proof Stuttering Commutativity}
+  \begin{itemize}
+    \item Useful for non-functional aspects of a program
+    \pause
+    \item Good for pruning parts of the program, not so much for simplifying proofs 
+  \end{itemize}
+\end{block}
+\end{frame}
+
+%-------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+% \begin{frame}[t]{Proof Stuttering Commutativity}
+% \begin{block}{}
+% Consider the following program:
+% \end{block}
+% \begin{minipage}{\linewidth}
+% \begin{columns}[t]
+% \column{0.4\linewidth}
+% \begin{center}
+% \begin{algorithmic}[1]
+%   \State \hlbox{yellow}{\strut $x:=y$}
+%   \State \hlbox{green}{\strut $x := x + 1$}
+%   \State \hlbox{yellow}{\strut $assert(x \ge y$)}
+% \end{algorithmic}
+% \vspace{1em}
+% \pause
+% % \begin{algorithmic}
+% \[
+% \Pi = 
+% \Big\{
+% \begin{aligned}
+% & \{ \top \}\; x := y \; \{ x \ge y \}, \\
+% & \{ x \ge y \}\; x := x+1 \; \{ x \ge y \}, \\
+% & \{ x \ge y \}\; x < y \; \{ \bot \}
+% \end{aligned}
+% \Big\}
+% \]
+% \end{center}
+% % \end{algorithmic}
+% \pause
+% \column{0.6\linewidth}
+% {\small 
+% \begin{block}{}
+%  \hlbox{green}{$x := x + 1$} has no effect on the proof:\\[0.5em]
+%  \hlbox{yellow}{$assert(x \ge y)$} will always succeed. 
+% \end{block}
+% \pause
+% \begin{block}{}
+%   Formally, if:
+%   \begin{itemize}
+%     \item For every Hoare triple $\{ \varphi \}\; st \; \{ \psi \}$ in $\Pi$, $\varphi \models \psi$ holds, \pause
+%     \item For every assertion $\varphi$ in $\Pi$, the Hoare triple $\{ \varphi \}\; st \; \{ \varphi \}$ is valid \pause 
+%   \end{itemize}
+%   the statement is \textit{stuttering modulo $\Pi$}.
+% \end{block}
+% \pause
+% \begin{block}{}
+%   Useful for non-functional aspects: logging etc.
+% \end{block}
+% }
+% \end{columns}
+% \end{minipage}
+% \end{frame}
+
+%-------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+% \begin{frame}{Conclusion}
+% \begin{block}{Paper Contributions}
+% \only{\textbf{1.} }
+% \end{block}  
+% \end{frame}
+
+\begin{frame}{Conclusion}
+\pause
+\begin{block}{}
+We have looked at three different commutativity relations:
+\pause
+\vspace{1em}
+\begin{itemize}
+  \setlength{\itemsep}{0.5em}
+  \item Concrete Commutativity $\boldsymbol{I_C}$ \pause
+  \item Abstract Commutativity through Projection to the Proof $\boldsymbol{I_C^{\alpha_\Pi}}$ \pause
+  \item Proof-Stuttering Commutativity $\boldsymbol{I_S}$ \pause
+\end{itemize}
+\vspace{1em}
+\begin{center}
+  ... and how to utilize them in the Proof Rule:
+\end{center}
+\[
+\boldsymbol{P} \subseteq \boldsymbol{cl_I(\Pi)}
+\]
+\end{block}
+\end{frame}
+
+\begin{frame}{Next Steps}
+\begin{block}{}
+  The next step is to define a way to combine the different commutativity relations
+\end{block}
+\pause
+\begin{block}{Desired Goals of the Combination}
+\begin{enumerate}
+  \setlength{\itemsep}{1em}
+  \item The combination should allow us to \textit{soundly} conclude program correctness \pause
+  \item The combination should allow us to benefit fully from every commutativity relation \pause
+  \item The combination is suitable for \textit{automated verification}
+\end{enumerate}
+\end{block}
+\pause
+\begin{block}{}
+Such a combination is not trivial and represents the second main contribution of the paper.
+\end{block}
+\end{frame}
+
+% \begin{frame}[t]{Combining Commutativity Relations}
+% \begin{block}{}
+% We have looked at three different commutativity relations:
+% \begin{itemize}
+%   \item Concrete Commutativity
+%   \item Abstract Commutativity through Projection to the Proof
+%   \item Proof-Stuttering Commutativity
+% \end{itemize}
+% Our goal now is to combine them to be used in a verification algorithm.
+% \end{block}
+% \begin{block}{Desired Goals of the Combination}
+% \begin{enumerate}
+%   \item The combination should allow us to \textit{soundly} conclude program correctness
+%   \item The combination should allow us to benefit fully from every commutativity relation
+%   \item The combination is suitable for \textit{automated verification}
+% \end{enumerate}
+% \end{block}
+% \begin{block}{}
+% Such a combination is not trivial and represents the second main contribution of the paper.
+% \end{block}
+% \end{frame}
+
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+%--------------------------------------------------------------------------------------------------------------------
+
+% \begin{frame}[t]{Combining Commutativity Relations}
+% \begin{minipage}{\textwidth}
+% \begin{block}{First Approach - Taking the Union}
+% \begin{columns}
+% \column{0.45\linewidth}
+% {\small
+% Given the Concrete Commutativity $I_C$ and Abstract Commutativity $I_A$, a natural approach to combine them would be to take their union:
+% $\boldsymbol{I_U} = \boldsymbol{I_C} \cup \boldsymbol{I_A}$\\[0.5em]
+% This can be unsound:\\
+% If we first apply $\boldsymbol{I_C}$, we get a correct trace but lose connection to $\boldsymbol{\Pi}$.\\
+% If we then apply $\boldsymbol{I_A}$, which depends on $\boldsymbol{\Pi}$, we might get an incorrect trace.\\[0.5em]
+% Therefore, \textbf{Goal 1} is not met.
+% }
+% \column{0.5\linewidth}
+% \begin{minipage}{\linewidth}
+% \begin{tikzpicture}
+% % Constants
+% \def\Rout{3.0cm};  % outer circle radius
+% \def\Rmid{2.0cm};  % middle circle radius
+% \def\Rin{1.0cm};  
+
+% % Circles
+% \draw[fill=blue!60, fill opacity=0.3] (0,0) circle (\Rout);
+% \draw[fill=green!60, fill opacity=0.3] (-\Rin, 0) circle (\Rmid);
+% \draw[fill=brown!60, fill opacity=0.3] (\Rin, 0) circle (\Rmid);
+% \draw[fill=red!60, fill opacity=0.3] (0,0) circle (\Rin);
+
+% % Annotations
+% \node[draw=none] (pi) at (0,0) {$\Pi$};
+% \node[draw=none] (cl_abs) at (-\Rin, 1.6cm) {$cl_{I_A}(\Pi)$};
+% \node[draw=none] (cl_concr) at (\Rin, 1.6cm) {$cl_{I_C}(\Pi)$};
+% \node[draw=none] (correct) at (0, 2.7cm) {$correct$};
+% \fill (0.5cm, -0.4cm) circle (2pt) node[above=2pt] {$\tau$};
+% \fill (2.5cm, -0.4cm) circle (2pt) node[above=2pt] {$\tau'$};
+% \fill (4.0cm, -0.4cm) circle (2pt) node[above=2pt] {$\tau''$};
+
+% % Lines
+% \draw[thick] (0.5cm, -0.4cm) to[bend right=20] node[midway, below] {$\sim_{I_C}$} (2.5cm, -0.4cm);
+% \draw[thick] (2.5cm, -0.4cm) to[bend right=20] node[midway, below] {$\sim_{I_A}$} (4.0cm, -0.4cm);
+% \end{tikzpicture}
+% \end{minipage}
+% \end{columns}
+% \end{block}
+% \end{minipage}
+% \end{frame}
+
+% %--------------------------------------------------------------------------------------------------------------------
+% %--------------------------------------------------------------------------------------------------------------------
+% %--------------------------------------------------------------------------------------------------------------------
+
+% \begin{frame}[t]{Combining Commutativity Relations}
+% \begin{minipage}{\textwidth}
+% \begin{block}{Second Approach - Disjoint Sets}
+% \begin{columns}
+% \column{0.45\linewidth}
+% {\small Another option is to define a \textit{mixed commutativity relation} based on two disjoint sets of statements $M, N$:\\
+% $I_C^{M\triangleright \triangleleft N}I_A:=(I_C \cap M^2) \cup (I_A \cap N^2)$.\\[0.5em]
+% However, the closure of either $\boldsymbol{I_C}$ or $\boldsymbol{I_A}$ alone might contain traces from $M \cup N \implies$ \textbf{Goal 2} is not met\\[0.5em]
+% Additionally, the choice of $M$ and $N$ is challenging in an automated setting $\implies$ \textbf{Goal 3} not met.
+% }\\[1em]
+% {\footnotesize (Figure is wrong and needs to be fixed)}
+% \column{0.5\linewidth}
+% \begin{minipage}{0.9\linewidth}
+% \begin{tikzpicture}
+% % Constants
+% \def\Rout{3.0cm};  % outer circle radius
+% \def\Rmid{2.0cm};  % middle circle radius
+% \def\Rin{1.0cm};  
+
+% % Circles
+% \draw[fill=blue!60, fill opacity=0.3] (0,0) circle (\Rout);
+% % \draw[fill=green!60, fill opacity=0.3] (-\Rin, 0) circle (\Rmid);
+% % \draw[fill=brown!60, fill opacity=0.3] (0, 0) circle (\Rmid);
+% \fill[green!60, fill opacity=0.7] (0,0) -- (90:\Rmid) arc (90:270:\Rmid) -- cycle;
+% \fill[yellow!60, fill opacity=0.7]  (0,0) -- (-90:\Rmid) arc (-90:90:\Rmid) -- cycle;
+% \draw[] (0,0) circle (\Rmid);
+% \draw[fill=red!60, fill opacity=1.0] (0,0) circle (\Rin);
+
+% \draw[thick] (0, \Rout) to (0, -\Rout);
+
+% % Annotations
+% \node[draw=none] (pi) at (0.5cm,0.35cm) {$\Pi$};
+% \node[draw=none] (cl_abs) at (-\Rin + 0.2cm, 1.3cm) {\small $cl_{I_C}^M(\Pi)$};
+% \node[draw=none] (cl_concr) at (\Rin - 0.2cm, 1.3cm) {\small $cl_{I_A}^N(\Pi)$};
+% \node[draw=none] (M) at (-0.5cm, 2.7cm) {M};
+% \node[draw=none] (M) at (0.5cm, 2.7cm) {N};
+% \fill (0.0cm, -2.6cm) circle (4pt) node[above right=2pt] {$\tau^{M \cup N}$};
+% % \fill (2.5cm, -0.4cm) circle (2pt) node[above=2pt] {$\tau'$};
+% % \fill (4.0cm, -0.4cm) circle (2pt) node[above=2pt] {$\tau''$};
+
+% % Lines
+% % \draw[thick] (0.5cm, -0.4cm) to[bend right=20] node[midway, below] {$\sim_{I_C}$} (2.5cm, -0.4cm);
+% % \draw[thick] (2.5cm, -0.4cm) to[bend right=20] node[midway, below] {$\sim_{I_A}$} (4.0cm, -0.4cm);
+% \end{tikzpicture}
+% \end{minipage}
+% \end{columns}
+% \end{block}
+% \end{minipage}
+% \end{frame}
+
+% %--------------------------------------------------------------------------------------------------------------------
+% %--------------------------------------------------------------------------------------------------------------------
+% %--------------------------------------------------------------------------------------------------------------------
+
+% \begin{frame}[t]{Combining Commutativity Relations}
+% \begin{minipage}{\textwidth}
+% \begin{block}{Third Approach - Stratified Commutativity}
+% \begin{columns}
+% \column{0.45\linewidth}
+% {\small 
+% The problem with \textit{approach 1} was that one could apply the relations in \textit{any} order - in which case applying
+% $\boldsymbol{I_C}$ first led to errors.\\[0.5em]
+
+% The solution - impose a certain order on applying the commutativity relations - from more abstract to more concrete.\\[0.5em]
+
+% This gives rise to the \textit{Stratified Proof Rule}:\\[0.5em]
+% $P \subseteq cl_{I_C}(cl_{I_A}(\Pi)) \implies \textit{ P is correct.}$
+% }
+% \column{0.5\linewidth}
+% \begin{minipage}{0.9\linewidth}
+% \begin{tikzpicture}
+% % Constants
+% \def\Rout{3.0cm};  % outer circle radius
+% \def\Rmid{2.0cm};  % middle circle radius
+% \def\Rin{1.2cm};  
+
+% % Circles
+% \draw[fill=blue!60, fill opacity=0.3] (0,0) circle (\Rout);
+% % \draw[fill=green!60, fill opacity=0.3] (-\Rin, 0) circle (\Rmid);
+% % \draw[fill=brown!60, fill opacity=0.3] (0, 0) circle (\Rmid);
+% \draw[fill=green!60] (0,0) circle (\Rmid);
+% \draw[fill=red!60, fill opacity=1.0] (0,0) circle (\Rin);
+% \draw[fill=yellow!60] (0,0) circle (0.5cm);
+
+% % Annotations
+% \node[draw=none] (pi) at (0cm,0cm) {$\Pi$};
+% \node[draw=none] (cl_abs1) at (0, 0.8cm) {\small $cl_{I_A}^1(\Pi)$};
+% \node[draw=none] (cl_abs2) at (0, 1.5cm) {\small $cl_{I_A}^2(cl_{I_A}^1(\Pi))$};
+% \node[draw=none] (cl_concr) at (0, 2.6cm) {\small $cl_{I_C}(cl_{I_A}^2(cl_{I_A}^1(\Pi)))$};
+% % \fill (0.0cm, -2.6cm) circle (4pt) node[above right=2pt] {$\tau^{M \cup N}$};
+% % \fill (2.5cm, -0.4cm) circle (2pt) node[above=2pt] {$\tau'$};
+% % \fill (4.0cm, -0.4cm) circle (2pt) node[above=2pt] {$\tau''$};
+% \fill (0, 2.1cm) circle (1pt);
+% \fill (0, 2.2cm) circle (1pt);
+% \fill (0, 2.3cm) circle (1pt);
+% % Lines
+% % \draw[thick] (0.5cm, -0.4cm) to[bend right=20] node[midway, below] {$\sim_{I_C}$} (2.5cm, -0.4cm);
+% % \draw[thick] (2.5cm, -0.4cm) to[bend right=20] node[midway, below] {$\sim_{I_A}$} (4.0cm, -0.4cm);
+% \end{tikzpicture}
+% \end{minipage}
+% \end{columns}
+% \end{block}
+% \end{minipage}
+% \end{frame}
+
+% %--------------------------------------------------------------------------------------------------------------------
+% %--------------------------------------------------------------------------------------------------------------------
+% %--------------------------------------------------------------------------------------------------------------------
+
+% \begin{frame}{Conclusion}
+% \begin{block}{What we have seen}
+% \begin{itemize}
+% \item
+% Three commutativity relations:
+% \begin{enumerate}
+%   \item Concrete Commutativity
+%   \item Abstract Commutativity - Projection to the Proof
+%   \item Proof-Stuttering Commutativity
+% \end{enumerate}
+% \item
+% A method to combine them through the Stratified Proof Rule
+% \end{itemize}
+% \end{block}
+% \begin{block}{The last contribution}
+% The paper additionally introduces a practical algorithm for the Stratified Proof Rule. \\[0.5em]
+% % The undecidability of the Proof Rule is solved by the use of reduction and partial orders on statements.
+% Empirical tests have shown it to provide better results than only using concrete commutativity. 
+% \end{block}
+% \end{frame}
+
+%------------------------------------------------
+\nocite{*}
+\begin{frame}{References}
+    \footnotesize
+    \bibliography{reference.bib}
+    \bibliographystyle{plain}
+\end{frame}
+
+%----------------------------------------------------------------------------------------
+
+\end{document}
