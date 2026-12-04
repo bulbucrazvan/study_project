@@ -53,144 +53,99 @@
   \vfill
 \end{frame}
 
-% Slide 2
-\begin{frame}{}
-
-    \begin{center}
-    {\Large Continuations represent the
-    \textit{rest of the computation}
-    at a given point.}
-  \end{center}
-
-    \begin{minipage}{\textwidth}
-  \begin{enumerate}
-    \setlength{\itemsep}{0.7em}
-
-    \item[\textbf{I.}] {\Large \(\mathtt{1 + (2 * 3) + 4}\)}\par
-    \begin{minipage}[t]{0.5\linewidth}
-      \vspace{0pt}
-      \begin{itemize}
-        \setlength{\itemsep}{0.35em}
-        \setlength{\topsep}{0.3em}
-        \large
-        \item Redex: \(\mathtt{2 * 3}\)
-        \item Continuation: \(\mathtt{1 + \square + 4}\)
-      \end{itemize}
-    \end{minipage}\hfill%
-    \invisible{\begin{minipage}[t]{0.5\linewidth}
-      \vspace*{0.5em}
-      \large
-      \(\kappa_1(x)=1+x+4\)
-    \end{minipage}}
-
-    \pause
-    \item[\textbf{II.}] {\Large \(\mathtt{1 + 6 + 4}\)}\par
-    \begin{minipage}[t]{0.5\linewidth}
-      \vspace{0pt}
-      \begin{itemize}
-        \setlength{\itemsep}{0.35em}
-        \setlength{\topsep}{0.3em}
-        \large
-        \item Redex: \(\mathtt{1 + 6}\)
-        \item Continuation: \(\mathtt{\square + 4}\)
-      \end{itemize}
-    \end{minipage}\hfill%
-    \invisible{\begin{minipage}[t]{0.5\linewidth}
-      \vspace*{0.5em}
-      \large
-      \(\kappa_2(x)=x+4\)
-    \end{minipage}}
-
-    \pause
-    \item[\textbf{III.}] {\Large \(\mathtt{7 + 4}\)}\par
-    \begin{minipage}[t]{0.5\linewidth}
-      \vspace{0pt}
-      \begin{itemize}
-        \setlength{\itemsep}{0.35em}
-        \setlength{\topsep}{0.3em}
-        \large
-        \item Redex: \(\mathtt{7 + 4}\)
-        \item Continuation: \(\mathtt{\square}\)
-      \end{itemize}
-    \end{minipage}\hfill%
-    \invisible{\begin{minipage}[t]{0.5\linewidth}
-      \vspace*{0.5em}
-      \large
-      \(\kappa_3(x)=x\)
-    \end{minipage}}
-
-    \pause
-    \item[\textbf{IV.}] {\Large \(\mathtt{11}\)}
-  \end{enumerate}
-\end{minipage}
-\end{frame}
+% ################################################################
+% ################################################################
+% ################################################################
 
 \begin{frame}{Continuations}
 
+  \only<6->{%
     \begin{center}
-    {\Large Can be represented as values by reifying them.}
-  \end{center}
+      {\Large Can be represented as values by reifying them.}
+    \end{center}
+  }
 
-    \begin{minipage}{\textwidth}
-  \begin{enumerate}
-    \setlength{\itemsep}{0.5em}
+  \only<1-5>{%
+    \begin{center}
+      {\Large Continuations represent the
+      \textit{rest of the computation}
+      at a given point.}
+    \end{center}
+  }
 
-    \item[\textbf{I.}] {\Large \(\mathtt{1 + (2 * 3) + 4}\)}\par
-    \begin{minipage}[t]{0.5\linewidth}
-      \vspace{0pt}
-      \begin{itemize}
-        \setlength{\itemsep}{0.05em}
-        \setlength{\topsep}{0.3em}
-        \large
-        \item Redex: \(\mathtt{2 * 3}\)
-        \item Continuation: \(\mathtt{1 + \square + 4}\)
-      \end{itemize}
-    \end{minipage}\hfill%
-    \only<2->{\begin{minipage}[t]{0.5\linewidth}
-      \vspace*{0.5em}
-      \large
-      \(\kappa_1(x)=1+x+4\)
-    \end{minipage}}
+  \begin{minipage}{\textwidth}
+    \begin{enumerate}
+      \setlength{\itemsep}{0.5em}
 
-    \item[\textbf{II.}] {\Large \(\mathtt{1 + 6 + 4}\)}\par
-    \begin{minipage}[t]{0.5\linewidth}
-      \vspace{0pt}
-      \begin{itemize}
-        \setlength{\itemsep}{0.05em}
-        \setlength{\topsep}{0.1em}
-        \large
-        \item Redex: \(\mathtt{1 + 6}\)
-        \item Continuation: \(\mathtt{\square + 4}\)
-      \end{itemize}
-    \end{minipage}\hfill%
-    \only<3->{\begin{minipage}[t]{0.5\linewidth}
-      \vspace*{0.5em}
-      \large
-      \(\kappa_2(x)=x+4\)
-    \end{minipage}}
+      \item<2->[\textbf{I.}] {\Large \(\mathtt{1 + (2 * 3) + 4}\)}\par
+      \noindent
+      \begin{minipage}[t]{0.5\linewidth}
+        \vspace{0pt}
+        \begin{itemize}
+          \setlength{\itemsep}{0.05em}
+          \setlength{\topsep}{0.3em}
+          \large
+          \item Redex: \(\mathtt{2 * 3}\)
+          \item Continuation: \(\mathtt{1 + \square + 4}\)
+        \end{itemize}
+      \end{minipage}\hfill%
+      \only<7->{%
+        \begin{minipage}[t]{0.5\linewidth}
+          \vspace*{0.5em}
+          \large
+          \(k_1(x)=1+x+4\)
+        \end{minipage}
+      }\par
 
-    \item[\textbf{III.}] {\Large \(\mathtt{7 + 4}\)}\par
-    \begin{minipage}[t]{0.5\linewidth}
-      \vspace{0pt}
-      \begin{itemize}
-        \setlength{\itemsep}{0.05em}
-        \setlength{\topsep}{0.15em}
-        \large
-        \item Redex: \(\mathtt{7 + 4}\)
-        \item Continuation: \(\mathtt{\square}\)
-      \end{itemize}
-    \end{minipage}\hfill%
-    \only<4->{\begin{minipage}[t]{0.5\linewidth}
-      \vspace*{0.5em}
-      \large
-      \(\kappa_3(x)=x\)
-    \end{minipage}}
+      \item<3->[\textbf{II.}] {\Large \(\mathtt{1 + 6 + 4}\)}\par
+      \noindent
+      \begin{minipage}[t]{0.5\linewidth}
+        \vspace{0pt}
+        \begin{itemize}
+          \setlength{\itemsep}{0.05em}
+          \setlength{\topsep}{0.1em}
+          \large
+          \item Redex: \(\mathtt{1 + 6}\)
+          \item Continuation: \(\mathtt{\square + 4}\)
+        \end{itemize}
+      \end{minipage}\hfill%
+      \only<7->{%
+        \begin{minipage}[t]{0.5\linewidth}
+          \vspace*{0.5em}
+          \large
+          \(k_2(x)=x+4\)
+        \end{minipage}
+      }\par
 
-    \item[\textbf{IV.}] {\Large \(\mathtt{11}\)}
-  \end{enumerate}
-\end{minipage}
+      \item<4->[\textbf{III.}] {\Large \(\mathtt{7 + 4}\)}\par
+      \noindent
+      \begin{minipage}[t]{0.5\linewidth}
+        \vspace{0pt}
+        \begin{itemize}
+          \setlength{\itemsep}{0.05em}
+          \setlength{\topsep}{0.15em}
+          \large
+          \item Redex: \(\mathtt{7 + 4}\)
+          \item Continuation: \(\mathtt{\square}\)
+        \end{itemize}
+      \end{minipage}\hfill%
+      \only<7->{%
+        \begin{minipage}[t]{0.5\linewidth}
+          \vspace*{0.5em}
+          \large
+          \(k_3(x)=x\)
+        \end{minipage}
+      }\par
+
+      \item<5->[\textbf{IV.}] {\Large \(\mathtt{11}\)}
+    \end{enumerate}
+  \end{minipage}
 
 \end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
 
 % Slide 3
 \begin{frame}{Continuations}
@@ -199,24 +154,28 @@
     manipulate the continuation.}
   \end{center}
 
-
+  \vspace{1mm}
+  \pause
   \begin{itemize}
     \setlength{\itemsep}{0.25em}
     \large
     \item \textbf{\textsf{return}} discards the rest of the function and resumes at the caller.
+    \pause
     \item \textbf{\textsf{break}/\textsf{continue}} jump to a loop boundary.
+    \pause
     \item \textbf{\textsf{throw}/\textsf{catch}} unwind to a matching handler.
+    \pause
     \item \textbf{\textsf{exit()}} abandons the remaining computation and terminates the program.
   \end{itemize}
-
-  \vspace{2mm}
-
+  \vspace{3mm}
+  \pause
   \begin{center}
     \large
     \textbf{Notation:} \(E[\square]\) is a continuation with a hole;
     \(E[x]\) resumes it with value \(x\).
 
-    \vspace{1mm}
+    \vspace{2mm}
+    \pause
     \textbf{Example:}\quad
     \(E[\square]=\square+1
     \quad\Longrightarrow\quad
@@ -226,73 +185,130 @@
 
 \begin{frame}{Continuations}
     \begin{center}
-    {\Large This allows us to reason about many operations.}
+    {\Large This notation allows us to more precisely describe many operations.}
     \end{center}
+    \pause
 
+{\LARGE
+\[
+\begin{gathered}
+E[\text{\textbf{exit}}(v)]
+  \longrightarrow \text{\textbf{exit}}(v)\\[1em]
+  \pause
+E_1[\text{\textbf{catch}}\{E_2[\text{\textbf{throw}}(v)],\,f\}]
+  \longrightarrow E_1[f(v)]
+\end{gathered}
+\]
+}
+
+\vspace{0.5em}
+\pause
+\begin{center}
+    {\Large While these operations manipulate continuations, they do not expose them to the programmer.}
+\end{center}
+
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{Continuations: call\_cc}
     \begin{center}
-        \LARGE
-        \(E[\textbf{exit}(v)] \longrightarrow \textbf{exit}(v)\)
-        \vspace{5em}
-        \(E_1[\textbf{catch}\{E_2[\textbf{throw}(v)], f\}] \longrightarrow E_1[f(v)]\)
+        {\Large \textbf{call\_cc}(f)}
     \end{center}
+    \vspace{2em}
+    \begin{itemize}
+        \large
+        \item takes a function \textbf{f} to "call with current continuation"
+        \item \textbf{f} itself takes another function as an argument, which replaces the current continuation with the one before \textbf{call\_cc}
+    \end{itemize}
+
+    {\LARGE
+    \[
+    E[\text{\textbf{call\_cc}}(f)]
+    \;\longrightarrow\;
+    E\!\left[f\Bigl((x)\to E[x]\Bigr)\right]
+    \]
+    }
+
 \end{frame}
 
-% Slide 3
-\begin{frame}{\texttt{call/cc}: capture the current future}
-  \begin{columns}[T,onlytextwidth]
-    \column{0.55\textwidth}
-      \begin{block}{The idea}
-        Capture the current continuation and make it available as a function.
-      \end{block}
+\begin{frame}{Continuations: call\_cc example}
 
-      \vspace{2mm}
-      Invoking that function transfers control back to the captured point
-      with a supplied value.
+    \vspace{1em}
+\begin{center}
+  {\LARGE
+    \texttt{1 + call\_cc(k => \{2 * k(5); exit(-1)\})}
+  }
+\end{center}
 
-      \vspace{3mm}
-      \alert{It captures control flow, not just data.}
+\vspace{1em}
 
-    \column{0.40\textwidth}
-      \centering
-      \begin{tikzpicture}[
-        flowbox/.style={
-          rounded corners=2mm,
-          draw=DiagramBlue!70,
-          fill=white,
-          minimum width=34mm,
-          minimum height=9mm,
-          align=center
-        },
-        flowarrow/.style={
-          -{Stealth[length=2.5mm]},
-          line width=1.2pt
-        }
-      ]
-        \node[flowbox] (here) {capture here};
-        \node[
-          flowbox,
-          below=13mm of here,
-          fill=DiagramBlue!8
-        ] (later) {rest of program};
+\begin{center}
+\Large
+  The captured continuation is \(E[x] = 1 + x\).\\[0.2em]
+  Calling \(k(5)\) resumes that continuation with \(5\).\\[0.2em]
+  The multiplication and exit() call are skipped, so the result is \(1 + 5 = 6\).
+\end{center}
 
-        \draw[flowarrow,draw=DiagramMuted] (here) -- (later);
+\vspace{1em}
 
-        \draw[flowarrow,draw=DiagramOrange,bend left=45]
-          (here.east) to
-          node[right,align=left]
-          {\small save\\continuation}
-          (later.east);
-
-        \draw[flowarrow,draw=DiagramGreen,bend left=45]
-          (later.west) to
-          node[left,align=right]
-          {\small invoke\\with value}
-          (here.west);
-      \end{tikzpicture}
-  \end{columns}
+\begin{center}
+    \Large
+    In actual programs, captured continuations tend to be much larger(the entire stack) and difficult to reason about.
+\end{center}
 \end{frame}
 
-% Slide 3
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{Continuations: shift\textbackslash reset}
+        \begin{center}
+        {\Large \textbf{shift}(f)} \hspace{4em}
+        {\Large \textbf{reset}(g)}
+    \end{center}
+    \vspace{2em}
+    \begin{itemize}
+        \large
+        \item \textbf{reset}: sets a delimiter
+        \item \textbf{shift}: similar to $call\_cc$, but continuation only goes up to the delimiter
+    \end{itemize}
+
+    {\LARGE
+    \[
+    E_1\!\left[\text{\textbf{reset}}\{E_2[\text{\textbf{shift}}(f)]\}\right]
+    \;\longrightarrow\;
+    E_1\!\left[f\Bigl((x)\to E_2[x]\Bigr)\right]
+    \]
+    }
+
+\end{frame}
+
+\begin{frame}{A Simple \texttt{shift}/\texttt{reset} Example}
+
+\begin{center}
+  {\Large
+    \texttt{1 + reset(2 * shift(k => 3 + k(4)))}
+  }
+\end{center}
+
+\vspace{1em}
+
+\begin{center}
+  \texttt{shift} captures the continuation up to the nearest \texttt{reset}: \(2 * \square\).\\[0.8em]
+  Calling \(k(4)\) resumes it, giving \(3 + (2 * 4) = 11\).\\[0.8em]
+  The outer \(1 + {}\) remains, so the result is \(1 + 11 = 12\).
+\end{center}
+
+\end{frame}
+
+
+% ################################################################
+% ################################################################
+% ################################################################
+
 \begin{frame}{Implementation Strategies}
   \begin{center}
     {\Large There have been multiple strategies described in literature..}
@@ -1814,32 +1830,6 @@
 % ################################################################
 % ################################################################
 
-% \begin{frame}{call/cc implementation: a second scenario}
-% \centering
-% \begin{tikzpicture}[
-%   >={Stealth[length=2.5mm]},
-%   heading/.style={font=\large\bfseries},
-%   chain/.style={font=\sffamily\Large},
-%   stacktext/.style={font=\sffamily\large},
-%   remember picture,
-%   overlay
-% ]
-
-% \node[chain, text width = 0.9\paperwidth, align=left] at ([yshift=-27mm]current page.north) {
-%     \hspace*{1.5em}We've looked at a typical scenario where the continuation invocation occurs further down the chain call after \textbf{call\_cc}.\\[0.8em]
-%     \makebox[0.5\paperwidth][c]{Consider the following code:} 
-% };
-
-% \node[stacktext, text width = 0.9\paperwidth, align=left] at ([yshift=-18mm,xshift=80mm]current page.west) {
-% We have: \\[3pt]
-% \hspace{1em}\textbullet\ invocation happens outside the call chain of \textbf{call\_cc}\\[5pt]
-% \hspace{1em}\textbullet\ stored stack is bigger than current stack\\[13pt]
-% Copying the stored stack over now would also overwrite the stack frame of the runtime function which would still be running.
-% };
-
-% \end{tikzpicture}
-% \end{frame}
-
 \begin{frame}{call/cc implementation: a second scenario}
 \Large
 \setlength{\parskip}{0.5em}
@@ -1864,7 +1854,6 @@ We could then have:
 \pause
 Copying the stored stack over would then also overwrite the stack frame of \textbf{rt\_invoke\_cont} which would be actively running.
 \end{frame}
-
 
 % ################################################################
 % ################################################################
@@ -2211,5 +2200,168 @@ Copying the stored stack over would then also overwrite the stack frame of \text
 \end{tikzpicture}
 \end{frame}
 
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{shift\textbackslash reset implementation}
+\begin{minipage}{0.92\textwidth}
+  \centering
+  \Large
+  While seemingly similar to \textbf{call\_cc}, the implementation of
+  \textbf{shift\_reset} has some added complexities
+\end{minipage}
+
+\vspace{2em}
+
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  process/.style={font=\Large, inner sep=2pt}
+]
+  % shift row
+  \node[process] (shift) {\texttt{shift}};
+  \node[process, right=18mm of shift] (eshift) {\texttt{EShift(f)}};
+  \node[process, right=18mm of eshift] (ecallshift)
+    {\texttt{ECall("\_shift\_", f)}};
+
+  \draw[->, thick] (shift.east) --
+    node[above=3pt, font=\small] {parse} (eshift.west);
+  \draw[->, thick] (eshift.east) -- (ecallshift.west);
+
+  % reset row
+  \node[process, below=10mm of shift] (reset) {\texttt{reset}};
+  \node[process, right=18mm of reset] (ereset) {\texttt{EReset(g)}};
+  \node[process, right=18mm of ereset] (ecallreset)
+    {\texttt{ECall("\_reset\_", g)}};
+
+  \draw[->, thick] (reset.east) --
+    node[above=3pt, font=\small] {parse} (ereset.west);
+  \draw[->, thick] (ereset.east) -- (ecallreset.west);
+\end{tikzpicture}
+
+\vspace{2em}
+
+\begin{minipage}{0.92\textwidth}
+    \centering
+    \Large
+    4 internal functions in total\\[0.1em]
+    All implemented in assembly in a new pass right before \textbf{add\_prelude}
+\end{minipage}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{shift\textbackslash reset implementation}
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\large},
+  stacktext/.style={font=\sffamily\small},
+  remember picture
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west) (leftHeading) {Call chain};
+% \node[heading, right=60mm of leftHeading] (rightHeading)
+%   {Stack};
+
+% Call chain: each item is positioned relative to the one above it
+\node[chain, below=-1mm of leftHeading] (f1) {$\textbf{\vdots}$};
+\node[chain, align=center, below=3mm of f1] (dotsA) {$\textbf{\vdots}$\\[1pt] x = y + reset(f) \\[1pt] $\textbf{\vdots}$};
+\node[chain, align=center, below=3mm of dotsA] (callcc) {$\textbf{\vdots}$\\[1pt] shift(g) \\[1pt] $\textbf{\vdots}$};
+% \node[chain, align=center, below=3mm of callcc] (shift) {$\textbf{\vdots}$\\[1pt] x = y + reset(f) \\[1pt] $\textbf{\vdots}$};
+\node[chain, below=2mm of callcc,align=left] (foo) {$\textbf{f}: (() \to A) \to A$\\[1pt] $\textbf{g}: ((A \to B) \to B) \to A$};
+
+\draw[->, thick, black] (f1.south) -- ([yshift=-2mm]dotsA.north);
+\draw[->, thick, black] (dotsA.south) -- ([yshift=-2mm]callcc.north);
+
+\pause
+\node[
+  chain,
+  anchor=north west,
+  align=left,
+  text width=.52\paperwidth
+] (r1) at ([xshift=-13mm,yshift=-20mm]current page.north)
+  {We require 3 operations:};
+
+\pause
+\node[
+  anchor=north west,
+  align=left,
+  text width=.52\paperwidth,
+  font=\sffamily\normalsize
+] (r4) at ([yshift=-3mm]r1.south west)
+  {\textbf{1. Delimiter setting:} Set a delimiter on the stack frame of \textbf{reset}.};
+
+
+\pause
+\node[
+  anchor=north west,
+  align=left,
+  text width=.52\paperwidth,
+  font=\sffamily\normalsize
+] (r2) at ([yshift=-3mm]r4.south west)
+  {\textbf{2. Continuation capturing:} When \textbf{shift} is called, copy all stack frames between it and the delimiter on the heap.};
+
+\pause
+\node[
+  anchor=north west,
+  align=left,
+  text width=.52\paperwidth,
+  font=\sffamily\normalsize
+] (r3) at ([yshift=-3mm]r2.south west)
+  {\textbf{3. Continuation invocation:} On invocation, copy stored stack below current stack frame and resume execution from the \textbf{shift} call point. };
+
+
+% \pause
+% % Stack rows and their labels
+% \matrix (stack) [
+%   matrix of nodes,
+%   below=-2mm of rightHeading,
+%   xshift=9mm,
+%   row sep=-0.8pt,
+%   column sep=3mm,
+%   ampersand replacement=\&,
+%   nodes={anchor=center},
+%   column 1/.style={
+%     nodes={
+%       draw=black,
+%       line width=0.8pt,
+%       minimum width=40mm,
+%       minimum height=10mm,
+%       font=\sffamily
+%     }
+%   },
+%   column 2/.style={
+%     nodes={
+%       draw=none,
+%       minimum width=5mm,
+%       minimum height=5mm,
+%       anchor=west,
+%       font=\normalsize
+%     }
+%   }
+% ] {
+% %   {$\textbf{\vdots}$}          \& $main()$\\
+%   |[draw=none]|{$\textbf{\vdots}$}  \& {}\\
+%   \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{reset}}\\ add x, $t_1$, $a_0$} \& $f_c$\\
+%   {$\textbf{\vdots}$}  \& {$reset$}\\
+%   |[draw=none]|{$\textbf{\vdots}$}  \& |[draw=none]|{}\\
+%   \shortstack[l]{\textbf{call \textit{shift}}} \& $f_s$\\
+%   {$\textbf{\vdots}$}  \& {$shift$}\\
+%   };
+
+
+% Transformation arrow from the call-chain expression to its stack fram
+% \draw[overlay, ->, line width=1.6pt, black]
+%   ([xshift=-25mm,yshift=-10mm]current page.center) --
+%   ([xshift= 2mm,yshift=-10mm]current page.center);
+
+\end{tikzpicture}
+\end{frame}
 
 \end{document}
