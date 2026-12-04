@@ -62,8 +62,12 @@
 \headcommand {\beamer@framepages {80}{80}}
 \headcommand {\slideentry {0}{0}{32}{81/85}{}{0}}
 \headcommand {\beamer@framepages {81}{85}}
-\headcommand {\beamer@partpages {1}{85}}
-\headcommand {\beamer@subsectionpages {1}{85}}
-\headcommand {\beamer@sectionpages {1}{85}}
-\headcommand {\beamer@documentpages {85}}
-\headcommand {\gdef \inserttotalframenumber {32}}
+\headcommand {\slideentry {0}{0}{33}{86/89}{}{0}}
+\headcommand {\beamer@framepages {86}{89}}
+\headcommand {\slideentry {0}{0}{34}{90/95}{}{0}}
+\headcommand {\beamer@framepages {90}{95}}
+\headcommand {\beamer@partpages {1}{95}}
+\headcommand {\beamer@subsectionpages {1}{95}}
+\headcommand {\beamer@sectionpages {1}{95}}
+\headcommand {\beamer@documentpages {95}}
+\headcommand {\gdef \inserttotalframenumber {34}}

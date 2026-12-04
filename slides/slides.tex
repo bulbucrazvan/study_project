@@ -3,7 +3,7 @@
 
 \usepackage{amsmath}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta, matrix, positioning}
+\usetikzlibrary{arrows.meta, matrix, positioning, tikzmark, calc, decorations.pathreplacing, overlay-beamer-styles}
 \usepackage{listings}
 
 % Colors used by the diagrams
@@ -2360,6 +2360,276 @@ Copying the stored stack over would then also overwrite the stack frame of \text
 % \draw[overlay, ->, line width=1.6pt, black]
 %   ([xshift=-25mm,yshift=-10mm]current page.center) --
 %   ([xshift= 2mm,yshift=-10mm]current page.center);
+
+\end{tikzpicture}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{shift\textbackslash reset implementation: reset}
+\centering
+
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west)
+  {Current stack};
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
+  $f_c$ \& \shortstack[l]{mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ \small $\textbf{\vdots}$} \\
+  {reset} \& |[name=rst]|{$\textbf{\vdots}$} \\
+  {f} \& {$\textbf{\vdots}$} \\
+  % {$foo$} \& {$\textbf{\vdots}$} \\
+  % {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
+  % {lambda} \& {EInvokeCont(cont, x)} \\
+%   {call\_cc} \& \shortstack[l]{\small c = ECaptureCont()\\ \small d = (x) EInvokeCont(c, x)} \\
+};
+
+\only<3->{\node[heading, right=57mm of leftHeading] (rightHeading)
+  {Reset Context};}
+
+\only<3->{\node[
+  draw=none,
+  inner sep=6pt,
+  align=left,
+  font=\large
+] (cont_obj) at ([xshift=-7mm,yshift=-22mm]rightHeading) {
+  \textbf{struct} \{\\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} boundary\_sp, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} boundary\_fp, \\
+  \hspace{1.5em} uint64\_t \hspace{0.8em} boundary\_ra, \\
+  \hspace{1.5em} rt\_reset\_context* \hspace{0.8em} prev \\
+  \} \textbf{rt\_reset\_context};
+};
+}
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-3-2.south east) {$\mathbf{sp}$};
+
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-3-2.north east) {$\mathbf{fp}$};
+
+\only<3->{
+  \draw[black, line width=2pt]
+  (rst.south west) -- (rst.south east);
+};
+
+\only<2>{
+  \node[anchor=north, inner sep=0pt, font=\large, align=left]
+  at ([yshift=-8mm, xshift=-12mm]stack_s.south) 
+  {On call to \textbf{reset}:\\
+      %  \hspace{1.25em}\textbullet\ push delimiter object to runtime list\\
+      %  \hspace{1.25em}\textbullet\ call \textbf{f}
+       };
+};
+
+\only<3>{
+  \node[anchor=north, inner sep=0pt, font=\large, align=left]
+  at ([yshift=-8mm, xshift=-12mm]stack_s.south) 
+  {On call to \textbf{reset}:\\
+       \hspace{1.25em}\textbullet\ push delimiter object to runtime list\\
+      %  \hspace{1.25em}\textbullet\ call function \textbf{f}
+    };
+};
+
+\only<4>{
+  \node[anchor=north, inner sep=0pt, font=\large, align=left]
+  at ([yshift=-8mm, xshift=-12mm]stack_s.south) 
+  {On call to \textbf{reset}:\\
+       \hspace{1.25em}\textbullet\ push delimiter object to runtime list\\
+       \hspace{1.25em}\textbullet\ call function \textbf{f}
+    };
+};
+  
+\end{tikzpicture}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{shift\textbackslash reset implementation: shift}
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west)
+  {Current stack};
+
+\uncover<4->{\node[heading, right=50mm of leftHeading] (rightHeading)
+  {Continuation object};}
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=-2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  % {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
+  $f_r$ \& \shortstack[l]{mv $a_1$, $f$ \\ \textbf{call \textit{reset}}\\ add x, $t_1$, $a_0$} \\
+  {reset} \& |[name=rst]|{$\textbf{\vdots}$} \\
+  {$f$} \& {$\textbf{\vdots}$}\\%\shortstack[c]{$\textbf{\vdots}$\\[0.5pt]$k(x)$\\[-2mm]$\textbf{\vdots}$} \\
+  {} \& \shortstack[c]{$frame_1$\\ $\textbf{\vdots}$ \\ $frame_n$} \\
+  {$f_s$} \& |[name=shft]|{$1 + \tikzmark{shiftg}{\ensuremath{shift(g)}} * 2$}  \\
+  {} \& |[visible on=<2->]|{\tikzmark{shiftrow}{$shift$}}  \\
+%   {call\_cc} \& \shortstack[l]{\small c = ECaptureCont()\\ \small d = (x) EInvokeCont(c, x)} \\
+};
+
+\draw[black, line width=2pt]
+  (rst.south west) -- (rst.south east);
+
+\uncover<3->{\draw[black, line width=2pt]
+  (shft.south west) -- (shft.south east);}
+
+% \draw[rounded corners=1pt, blue!70!black, line width=1.2pt]
+%   (frameStartLabel.north west) rectangle (frameEnd.south east);
+
+\uncover<4->{\node[
+  draw=none,
+  inner sep=6pt,
+  align=left,
+  font=\large
+] (cont_obj) at ([xshift=-7mm,yshift=-22mm]rightHeading) {
+  \textbf{struct} \{\\
+  \hspace{1.5em} uint64\_t \hspace{0.8em} nr\_frames, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} shift\_ra, \\
+  \hspace{1.5em} \tikzmarknode{stackcopy}{uint64\_t} \hspace{0.8em} stack\_copy, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} stack\_frame\_sizes \\
+  \} \textbf{delimited\_continuation};
+};}
+
+\coordinate (braceMid) at
+  ($(rst.south east)!0.5!(shft.south east)$);
+
+% Draw the brace from top to bottom, offset 3mm to the right
+\uncover<3->{\draw[decorate, decoration={brace, amplitude=5mm},
+      black, line width=1.2pt]
+  ([xshift=3mm]rst.south east) --
+  ([xshift=3mm]shft.south east);}
+
+% The brace tip is 5mm beyond its spine
+\uncover<4->{\draw[->, black, line width=1.2pt]
+  ([xshift=8.5mm]braceMid) -- ([xshift=-1mm,yshift=-1mm]stackcopy.west);
+}
+
+\only<2>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-5mm,xshift=-13mm]stack_s.south) {
+  {\large On call to \textbf{shift}}:\\[3pt]
+  % \hspace{1em}\textbullet\ copy stack between $reset$ and $shift$ frames\\[2pt]
+  % \hspace{1em}\textbullet\ store $ra$ of $shift$ frame\\[2pt]
+  % \hspace{1em}\textbullet\ copy frame sizes of $frame_1$ to $frame_n$
+};}
+
+\only<3-4>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-5mm,xshift=-13mm]stack_s.south) {
+  {\large On call to \textbf{shift}}:\\[3pt]
+  \hspace{1em}\textbullet\ copy stack between $reset$ and $shift$ frames\\[2pt]
+  % \hspace{1em}\textbullet\ store $ra$ of $shift$ frame\\[2pt]
+  % \hspace{1em}\textbullet\ copy frame sizes of $frame_1$ to $frame_n$
+};}
+
+\only<5>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-5mm,xshift=-13mm]stack_s.south) {
+  {\large On call to \textbf{shift}}:\\[3pt]
+  \hspace{1em}\textbullet\ copy stack between $reset$ and $shift$ frames\\[2pt]
+  \hspace{1em}\textbullet\ store $ra$ of $shift$ frame\\[2pt]
+  % \hspace{1em}\textbullet\ copy frame sizes of $frame_1$ to $frame_n$
+};}
+
+\only<6>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-5mm,xshift=-13mm]stack_s.south) {
+  {\large On call to \textbf{shift}}:\\[3pt]
+  \hspace{1em}\textbullet\ copy stack between $reset$ and $shift$ frames\\[2pt]
+  \hspace{1em}\textbullet\ store $ra$ of $shift$ frame\\[2pt]
+  \hspace{1em}\textbullet\ copy frame sizes of $frame_1$ to $frame_n$
+};}
+
+\draw[->, thick, visible on=<5->]
+  ([xshift=-15mm]stack-6-2.east)
+  to[out=0, in=-30, looseness=1.4]
+  node[midway, right=2pt, below=2pt] {$ra$}
+  ([xshift=-14mm,yshift=2mm]stack-5-2.east);
 
 \end{tikzpicture}
 \end{frame}
