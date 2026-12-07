@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Arch Linux) (preloaded format=pdflatex 2026.11.24)  5 DEC 2026 14:23
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Arch Linux) (preloaded format=pdflatex 2026.11.24)  7 DEC 2026 18:33
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -801,23 +801,23 @@ Dictionary: translator-theorem-dictionary, Language: English
 
 {/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}] [2
 
-]
-LaTeX Font Info:    Trying to load font information for U+msa on input line 144.
- (/usr/share/texmf-dist/tex/latex/amsfonts/umsa.fd
-File: umsa.fd 2013/01/14 v3.01 AMS symbols A
-)
-LaTeX Font Info:    Trying to load font information for U+msb on input line 144.
- (/usr/share/texmf-dist/tex/latex/amsfonts/umsb.fd
-File: umsb.fd 2013/01/14 v3.01 AMS symbols B
-)
-LaTeX Font Info:    Trying to load font information for OT1+mathkerncmss on input line 144.
- (/usr/share/texmf-dist/tex/latex/sansmathaccent/ot1mathkerncmss.fd
-File: ot1mathkerncmss.fd 2020/01/31 Fontinst v1.933 font definitions for OT1/mathkerncmss.
-) [3
+] [3
 
 ] [4
 
-] [5
+]
+LaTeX Font Info:    Trying to load font information for U+msa on input line 145.
+ (/usr/share/texmf-dist/tex/latex/amsfonts/umsa.fd
+File: umsa.fd 2013/01/14 v3.01 AMS symbols A
+)
+LaTeX Font Info:    Trying to load font information for U+msb on input line 145.
+ (/usr/share/texmf-dist/tex/latex/amsfonts/umsb.fd
+File: umsb.fd 2013/01/14 v3.01 AMS symbols B
+)
+LaTeX Font Info:    Trying to load font information for OT1+mathkerncmss on input line 145.
+ (/usr/share/texmf-dist/tex/latex/sansmathaccent/ot1mathkerncmss.fd
+File: ot1mathkerncmss.fd 2020/01/31 Fontinst v1.933 font definitions for OT1/mathkerncmss.
+) [5
 
 ] [6
 
@@ -851,38 +851,28 @@ File: ot1mathkerncmss.fd 2020/01/31 Fontinst v1.933 font definitions for OT1/mat
 
 ] [21
 
-]
-LaTeX Font Info:    Trying to load font information for OMS+cmtt on input line 261.
-LaTeX Font Info:    No file OMScmtt.fd. on input line 261.
+] [22
 
+] [23
 
-LaTeX Font Warning: Font shape `OMS/cmtt/m/n' undefined
-(Font)              using `OMS/cmsy/m/n' instead
-(Font)              for symbol `textbraceleft' on input line 261.
-
-[22
-
-]
-LaTeX Font Info:    Trying to load font information for OMS+cmss on input line 287.
-LaTeX Font Info:    No file OMScmss.fd. on input line 287.
-
-
-LaTeX Font Warning: Font shape `OMS/cmss/bx/n' undefined
-(Font)              using `OMS/cmsy/m/n' instead
-(Font)              for symbol `textbackslash' on input line 287.
-
-[23
-
-]
-LaTeX Font Info:    Font shape `OT1/cmtt/bx/n' in size <14.4> not available
-(Font)              Font shape `OT1/cmtt/m/n' tried instead on input line 305.
- [24
+] [24
 
 ] [25
 
 ] [26
 
-] [27
+]
+LaTeX Font Info:    Font shape `OT1/cmtt/bx/n' in size <17.28> not available
+(Font)              Font shape `OT1/cmtt/m/n' tried instead on input line 311.
+LaTeX Font Info:    Trying to load font information for OMS+cmtt on input line 311.
+LaTeX Font Info:    No file OMScmtt.fd. on input line 311.
+
+
+LaTeX Font Warning: Font shape `OMS/cmtt/m/n' undefined
+(Font)              using `OMS/cmsy/m/n' instead
+(Font)              for symbol `textbraceleft' on input line 311.
+
+[27
 
 ] [28
 
@@ -892,37 +882,62 @@ LaTeX Font Info:    Font shape `OT1/cmtt/bx/n' in size <14.4> not available
 
 ] [31
 
-] [32
+]
+LaTeX Font Info:    Trying to load font information for OMS+cmss on input line 370.
+LaTeX Font Info:    No file OMScmss.fd. on input line 370.
+
+
+LaTeX Font Warning: Font shape `OMS/cmss/bx/n' undefined
+(Font)              using `OMS/cmsy/m/n' instead
+(Font)              for symbol `textbackslash' on input line 370.
+
+[32
 
 ] [33
 
 ] [34
 
-] [35
+]
+Overfull \vbox (18.43819pt too high) detected at line 428
+ []
 
-] [36
+[35
 
-] [37
+]
+Overfull \vbox (18.43819pt too high) detected at line 428
+ []
 
-] [38
+[36
 
-] [39
+]
+Overfull \vbox (18.43819pt too high) detected at line 428
+ []
 
-] [40
+[37
+
+]
+Overfull \vbox (18.43819pt too high) detected at line 428
+ []
+
+[38
+
+]
+Overfull \vbox (18.43819pt too high) detected at line 428
+ []
+
+[39
+
+]
+Overfull \vbox (18.43819pt too high) detected at line 428
+ []
+
+[40
 
 ] [41
 
-]
+] [42
 
-LaTeX Font Warning: Font shape `OT1/cmss/bx/it' undefined
-(Font)              using `OT1/cmss/bx/n' instead on input line 585.
-
-[42
-
-]
-LaTeX Font Info:    Font shape `OT1/cmtt/bx/n' in size <12> not available
-(Font)              Font shape `OT1/cmtt/m/n' tried instead on input line 657.
- [43
+] [43
 
 ] [44
 
@@ -930,109 +945,114 @@ LaTeX Font Info:    Font shape `OT1/cmtt/bx/n' in size <12> not available
 
 ] [46
 
-]
-LaTeX Font Info:    Font shape `OT1/cmtt/bx/n' in size <10.95> not available
-(Font)              Font shape `OT1/cmtt/m/n' tried instead on input line 844.
+] [47
 
+] [48
 
-LaTeX Font Warning: Font shape `OMS/cmss/m/n' undefined
-(Font)              using `OMS/cmsy/m/n' instead
-(Font)              for symbol `textbraceleft' on input line 844.
+] [49
 
-
-Overfull \hbox (1.91158pt too wide) in paragraph at lines 844--844
- \OT1/cmss/bx/it/10.95 gc[]stack[]begin 
- []
-
-[47
-
-]
-Overfull \hbox (1.91158pt too wide) in paragraph at lines 844--844
- \OT1/cmss/bx/it/10.95 gc[]stack[]begin 
- []
-
-[48
-
-]
-Overfull \hbox (1.91158pt too wide) in paragraph at lines 844--844
- \OT1/cmss/bx/it/10.95 gc[]stack[]begin 
- []
-
-[49
-
-]
-Overfull \hbox (1.91158pt too wide) in paragraph at lines 844--844
- \OT1/cmss/bx/it/10.95 gc[]stack[]begin 
- []
-
-[50
+] [50
 
 ] [51
 
 ] [52
 
-]
-LaTeX Font Info:    Font shape `OT1/cmss/b/n' in size <10> not available
-(Font)              Font shape `OT1/cmss/bx/n' tried instead on input line 1103.
-LaTeX Font Info:    Font shape `OT1/cmss/b/n' in size <7> not available
-(Font)              Font shape `OT1/cmss/bx/n' tried instead on input line 1103.
-LaTeX Font Info:    Font shape `OT1/cmss/b/n' in size <5> not available
-(Font)              Font shape `OT1/cmss/bx/n' tried instead on input line 1103.
-LaTeX Font Info:    Font shape `OT1/cmss/b/n' in size <12> not available
-(Font)              Font shape `OT1/cmss/bx/n' tried instead on input line 1103.
-LaTeX Font Info:    Font shape `OT1/cmss/b/n' in size <8> not available
-(Font)              Font shape `OT1/cmss/bx/n' tried instead on input line 1103.
-LaTeX Font Info:    Font shape `OT1/cmss/b/n' in size <6> not available
-(Font)              Font shape `OT1/cmss/bx/n' tried instead on input line 1103.
- [53
+] [53
 
-]
-LaTeX Font Info:    Font shape `OT1/cmss/b/n' in size <10.95> not available
-(Font)              Font shape `OT1/cmss/bx/n' tried instead on input line 1103.
- [54
+] [54
 
 ] [55
 
 ] [56
 
-] [57
+]
 
-] [58
+LaTeX Font Warning: Font shape `OT1/cmss/bx/it' undefined
+(Font)              using `OT1/cmss/bx/n' instead on input line 710.
 
-{/usr/share/texmf-dist/fonts/enc/dvips/cm-super/cm-super-ts1.enc}] [59
+[57
+
+]
+LaTeX Font Info:    Font shape `OT1/cmtt/bx/n' in size <12> not available
+(Font)              Font shape `OT1/cmtt/m/n' tried instead on input line 782.
+ [58
+
+] [59
 
 ] [60
 
 ] [61
 
-] [62
+]
+LaTeX Font Info:    Font shape `OT1/cmtt/bx/n' in size <10.95> not available
+(Font)              Font shape `OT1/cmtt/m/n' tried instead on input line 968.
 
-] [63
 
-] [64
+LaTeX Font Warning: Font shape `OMS/cmss/m/n' undefined
+(Font)              using `OMS/cmsy/m/n' instead
+(Font)              for symbol `textbraceleft' on input line 968.
 
-] [65
+
+Overfull \hbox (1.91158pt too wide) in paragraph at lines 968--968
+ \OT1/cmss/bx/it/10.95 gc[]stack[]begin 
+ []
+
+[62
+
+]
+Overfull \hbox (1.91158pt too wide) in paragraph at lines 968--968
+ \OT1/cmss/bx/it/10.95 gc[]stack[]begin 
+ []
+
+[63
+
+]
+Overfull \hbox (1.91158pt too wide) in paragraph at lines 968--968
+ \OT1/cmss/bx/it/10.95 gc[]stack[]begin 
+ []
+
+[64
+
+]
+Overfull \hbox (1.91158pt too wide) in paragraph at lines 968--968
+ \OT1/cmss/bx/it/10.95 gc[]stack[]begin 
+ []
+
+[65
 
 ] [66
 
 ] [67
 
-] [68
+]
+LaTeX Font Info:    Font shape `OT1/cmss/b/n' in size <10> not available
+(Font)              Font shape `OT1/cmss/bx/n' tried instead on input line 1227.
+LaTeX Font Info:    Font shape `OT1/cmss/b/n' in size <7> not available
+(Font)              Font shape `OT1/cmss/bx/n' tried instead on input line 1227.
+LaTeX Font Info:    Font shape `OT1/cmss/b/n' in size <5> not available
+(Font)              Font shape `OT1/cmss/bx/n' tried instead on input line 1227.
+LaTeX Font Info:    Font shape `OT1/cmss/b/n' in size <12> not available
+(Font)              Font shape `OT1/cmss/bx/n' tried instead on input line 1227.
+LaTeX Font Info:    Font shape `OT1/cmss/b/n' in size <8> not available
+(Font)              Font shape `OT1/cmss/bx/n' tried instead on input line 1227.
+LaTeX Font Info:    Font shape `OT1/cmss/b/n' in size <6> not available
+(Font)              Font shape `OT1/cmss/bx/n' tried instead on input line 1227.
+ [68
 
-] [69
+]
+LaTeX Font Info:    Font shape `OT1/cmss/b/n' in size <10.95> not available
+(Font)              Font shape `OT1/cmss/bx/n' tried instead on input line 1227.
+ [69
 
 ] [70
 
-]
-LaTeX Font Info:    Font shape `OT1/cmss/b/n' in size <14.4> not available
-(Font)              Font shape `OT1/cmss/bx/n' tried instead on input line 1856.
- [71
+] [71
 
 ] [72
 
 ] [73
 
-] [74
+{/usr/share/texmf-dist/fonts/enc/dvips/cm-super/cm-super-ts1.enc}] [74
 
 ] [75
 
@@ -1040,100 +1060,32 @@ LaTeX Font Info:    Font shape `OT1/cmss/b/n' in size <14.4> not available
 
 ] [77
 
-]
-Missing character: There is no ; in font nullfont!
-Missing character: There is no ; in font nullfont!
-[78
+] [78
 
-]
-Missing character: There is no ; in font nullfont!
-Missing character: There is no ; in font nullfont!
-[79
+] [79
 
 ] [80
 
-]
-Overfull \hbox (1.2969pt too wide) in paragraph at lines 2365--2365
- [][] 
- []
+] [81
 
+] [82
 
-Overfull \vbox (3.17827pt too high) detected at line 2365
- []
+] [83
 
-[81
+] [84
 
-]
-Overfull \hbox (1.2969pt too wide) in paragraph at lines 2365--2365
- [][] 
- []
-
-
-Overfull \vbox (3.17827pt too high) detected at line 2365
- []
-
-[82
+] [85
 
 ]
-Overfull \hbox (1.2969pt too wide) in paragraph at lines 2365--2365
- [][] 
- []
+LaTeX Font Info:    Font shape `OT1/cmss/b/n' in size <14.4> not available
+(Font)              Font shape `OT1/cmss/bx/n' tried instead on input line 1971.
+ [86
 
+] [87
 
-Overfull \vbox (3.17827pt too high) detected at line 2365
- []
+] [88
 
-[83
-
-]
-Overfull \hbox (1.2969pt too wide) in paragraph at lines 2365--2365
- [][] 
- []
-
-
-Overfull \vbox (3.17827pt too high) detected at line 2365
- []
-
-[84
-
-]
-Overfull \hbox (1.2969pt too wide) in paragraph at lines 2365--2365
- [][] 
- []
-
-
-Overfull \vbox (3.17827pt too high) detected at line 2365
- []
-
-[85
-
-]
-Missing character: There is no ; in font nullfont!
-Missing character: There is no ; in font nullfont!
-Missing character: There is no ; in font nullfont!
-Missing character: There is no ; in font nullfont!
-[86
-
-]
-Missing character: There is no ; in font nullfont!
-Missing character: There is no ; in font nullfont!
-Missing character: There is no ; in font nullfont!
-Missing character: There is no ; in font nullfont!
-[87
-
-]
-Missing character: There is no ; in font nullfont!
-Missing character: There is no ; in font nullfont!
-Missing character: There is no ; in font nullfont!
-Missing character: There is no ; in font nullfont!
-[88
-
-]
-Missing character: There is no ; in font nullfont!
-Missing character: There is no ; in font nullfont!
-Missing character: There is no ; in font nullfont!
-Missing character: There is no ; in font nullfont!
-[89
+] [89
 
 ] [90
 
@@ -1141,9 +1093,15 @@ Missing character: There is no ; in font nullfont!
 
 ] [92
 
-] [93
+]
+Missing character: There is no ; in font nullfont!
+Missing character: There is no ; in font nullfont!
+[93
 
-] [94
+]
+Missing character: There is no ; in font nullfont!
+Missing character: There is no ; in font nullfont!
+[94
 
 ] [95
 
@@ -1155,42 +1113,106 @@ Missing character: There is no ; in font nullfont!
 
 ] [99
 
-]
-Missing character: There is no ; in font nullfont!
-[100
+] [100
+
+] [101
+
+] [102
+
+] [103
 
 ]
 Missing character: There is no ; in font nullfont!
-[101
-
-]
 Missing character: There is no ; in font nullfont!
-[102
-
-]
-Missing character: There is no ; in font nullfont!
-[103
-
-]
 Missing character: There is no ; in font nullfont!
 [104
 
-] [105
-
-] [106
+]
+Missing character: There is no ; in font nullfont!
+Missing character: There is no ; in font nullfont!
+Missing character: There is no ; in font nullfont!
+[105
 
 ]
 Missing character: There is no ; in font nullfont!
 Missing character: There is no ; in font nullfont!
-[107
+Missing character: There is no ; in font nullfont!
+[106
+
+] [107
+
+] [108
+
+] [109
+
+] [110
+
+] [111
+
+] [112
+
+] [113
+
+] [114
+
+] [115
+
+] [116
 
 ]
 Missing character: There is no ; in font nullfont!
-[108
+[117
 
 ]
 Missing character: There is no ; in font nullfont!
-[109
+[118
+
+]
+Missing character: There is no ; in font nullfont!
+[119
+
+]
+Missing character: There is no ; in font nullfont!
+[120
+
+]
+Missing character: There is no ; in font nullfont!
+[121
+
+] [122
+
+]
+Missing character: There is no ; in font nullfont!
+Missing character: There is no ; in font nullfont!
+[123
+
+]
+Missing character: There is no ; in font nullfont!
+Missing character: There is no ; in font nullfont!
+[124
+
+]
+Missing character: There is no ; in font nullfont!
+Missing character: There is no ; in font nullfont!
+[125
+
+]
+Missing character: There is no ; in font nullfont!
+Missing character: There is no ; in font nullfont!
+[126
+
+]
+Missing character: There is no ; in font nullfont!
+Missing character: There is no ; in font nullfont!
+[127
+
+]
+Missing character: There is no ; in font nullfont!
+[128
+
+]
+Missing character: There is no ; in font nullfont!
+[129
 
 ]
 \tf@nav=\write6
@@ -1218,18 +1240,18 @@ Package rerunfilecheck Info: File `slides.out' has not changed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
  ) 
 Here is how much of TeX's memory you used:
- 28702 strings out of 469515
- 569101 string characters out of 5470806
- 962875 words of memory out of 5000000
- 56576 multiletter control sequences out of 15000+600000
+ 28805 strings out of 469515
+ 570750 string characters out of 5470806
+ 962900 words of memory out of 5000000
+ 56639 multiletter control sequences out of 15000+600000
  649353 words of font info for 120 fonts, out of 8000000 for 9000
  14 hyphenation exceptions out of 8191
  128i,22n,123p,440b,1323s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi12.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmss10.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmss12.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmss17.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmss8.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmss9.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmssbx10.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmssi10.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmssi12.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmssi17.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmssi8.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmssi9.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmtt10.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmtt12.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/symbols/msam10.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/sfss1200.pfb>
-Output written on slides.pdf (109 pages, 379550 bytes).
+Output written on slides.pdf (129 pages, 407512 bytes).
 PDF statistics:
- 741 PDF objects out of 1000 (max. 8388607)
- 577 compressed objects within 6 object streams
- 219 named destinations out of 1000 (max. 500000)
+ 853 PDF objects out of 1000 (max. 8388607)
+ 668 compressed objects within 7 object streams
+ 259 named destinations out of 1000 (max. 500000)
  43 words of extra memory for PDF output out of 10000 (max. 10000000)
 
