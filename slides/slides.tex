@@ -151,7 +151,7 @@
 % Slide 3
 \begin{frame}{Continuations}
   \begin{center}
-    {\Large Many programming languages provide options to\\
+    {\Large Many programming languages provide operations that\\
     manipulate the continuation.}
   \end{center}
 
@@ -162,9 +162,9 @@
     \large
     \item \textbf{\textsf{return}} discards the rest of the function and resumes at the caller.
     \pause
-    \item \textbf{\textsf{break}/\textsf{continue}} jump to a loop boundary.
+    \item \textbf{\textsf{break}/\textsf{continue}} jumps to a loop boundary.
     \pause
-    \item \textbf{\textsf{throw}/\textsf{catch}} unwind to a matching handler.
+    \item \textbf{\textsf{throw}/\textsf{catch}} unwinds to a matching exception handler.
     \pause
     \item \textbf{\textsf{exit}} abandons the remaining computation and terminates the program.
   \end{itemize}
@@ -216,6 +216,30 @@ E_1[\text{\textbf{catch}}\{E_2[\text{\textbf{throw}}(v)],\,f\}]
 % ################################################################
 % ################################################################
 
+% \begin{frame}{Continuations: call\_cc}
+%     \begin{center}
+%         {\LARGE \textbf{call\_cc}(f)}
+%     \end{center}
+
+%     \vspace{2em}
+%     \pause
+%     \begin{itemize}
+%         \Large
+%         \item takes a function \textbf{f} to "call with current continuation"
+%         \item \textbf{f} itself takes another function as an argument, which replaces the current continuation with the one before \textbf{call\_cc}
+%     \end{itemize}
+
+%     \pause
+
+%     {\LARGE
+%     \[
+%     E[\text{\textbf{call\_cc}}(f)]
+%     \;\longrightarrow\;
+%     E\!\left[f\Bigl((x)\to E[x]\Bigr)\right]
+%     \]
+%     }
+% \end{frame}
+
 \begin{frame}{Continuations: call\_cc}
     \begin{center}
         {\LARGE \textbf{call\_cc}(f)}
@@ -230,28 +254,6 @@ E_1[\text{\textbf{catch}}\{E_2[\text{\textbf{throw}}(v)],\,f\}]
     \end{itemize}
 
     \pause
-
-    {\LARGE
-    \[
-    E[\text{\textbf{call\_cc}}(f)]
-    \;\longrightarrow\;
-    E\!\left[f\Bigl((x)\to E[x]\Bigr)\right]
-    \]
-    }
-\end{frame}
-
-\begin{frame}{Continuations: call\_cc}
-    \begin{center}
-        {\LARGE \textbf{call\_cc}(f)}
-    \end{center}
-
-    \vspace{2em}
-
-    \begin{itemize}
-        \Large
-        \item takes a function \textbf{f} to "call with current continuation"
-        \item \textbf{f} itself takes another function as an argument, which replaces the current continuation with the one before \textbf{call\_cc}
-    \end{itemize}
 
 {\LARGE
 \[
@@ -446,12 +448,12 @@ E_1\Bigl[
 
     \item \textbf{\textsf{CPS transformation}}:
       make the continuation an explicit function passed to each call.
-      Flexible, but changes calling conventions and may allocate closures.
+      Flexible, but changes calling conventions and allocates many closures.
 
     \pause
     \item \textbf{\textsf{Heap-allocated frames}}:
       keep activation records in heap objects and capture a frame-chain
-      pointer. Direct representation, with allocation and garbage-collection costs.
+      pointer. Straightforward implementation, with allocation and garbage-collection costs.
 
     \pause
     \item \textbf{\textsf{Stack copying}}:
@@ -1281,9 +1283,9 @@ E_1\Bigl[
   {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
   $f_c$ \& \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \\
   {call\_cc} \& {$\textbf{\vdots}$} \\
-  {$f$} \& \shortstack[c]{$\textbf{\vdots}$\\[0.5pt]$k(x)$\\[-2mm]$\textbf{\vdots}$} \\
-%   {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
-  {lambda} \& {$EInvokeCont()$} \\
+  {$f$} \& {$\textbf{\vdots}$} \\
+  {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
+  {lambda} \& {$EInvokeCont(cont, x)$} \\
   {} \& {$rt\_invoke\_cont$} \\
 %   {call\_cc} \& \shortstack[l]{\small c = ECaptureCont()\\ \small d = (x) EInvokeCont(c, x)} \\
 };
@@ -1350,8 +1352,8 @@ E_1\Bigl[
 \only<2->{\draw[->, thick, black] ([xshift=-3mm]stack_s-2-1.west) to node[draw=none, pos=0.5, above=1mm] {\large \textbf{Copy}} ([xshift=3mm]stack-2-2.east);
 }
 \only<2->{
-  \draw[-, thick, black] (stack-4-2.north west) to (stack-5-2.south east);
-  \draw[-, thick, black] (stack-4-2.north east) to (stack-5-2.south west);
+  \draw[-, thick, black] (stack-2-2.north west) to (stack-7-2.north east);
+  \draw[-, thick, black] (stack-2-2.north east) to (stack-7-2.north west);
 }
 
 \end{tikzpicture}
@@ -1408,6 +1410,7 @@ E_1\Bigl[
   $f_c$ \& \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \\
   {call\_cc} \& {$\textbf{\vdots}$} \\[10pt]
   {} \& |[draw=none]|{$\textbf{\vdots}$} \\[10pt]
+  {lambda} \& {$EInvokeCont(cont, x)$}\\
   {} \& |[minimum height=10mm]|{$rt\_invoke\_cont$} \\
 };
 
@@ -1445,11 +1448,17 @@ E_1\Bigl[
 
 
 \node[anchor=west, font=\small, inner sep=0pt]
-  at ([xshift=2mm]stack-5-2.north east) {$\mathbf{sp}_{\mathbf{c}} = \mathbf{sp}$};
+  at ([xshift=2mm]stack-5-2.south east) {$\mathbf{sp}_{\mathbf{c}} = \mathbf{fp}$};
 
 \node[anchor=east, font=\small, inner sep=0pt]
   at ([xshift=-2mm]stack_s-3-1.south west) {$\mathbf{sp}_{\mathbf{s}}$};
 
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-6-2.south east) {$\mathbf{sp}$};
+
+
+\draw[-, thick, black] (stack-5-2.north west) -- (stack-5-2.south east);
+\draw[-, thick, black] (stack-5-2.north east) -- (stack-5-2.south west);
 \only<1>{\draw[->, thick, black] ([xshift=-3mm]stack_s-2-1.west) to node[draw=none, pos=0.5, above=1mm] {\large \textbf{Copy}} ([xshift=3mm]stack-2-2.east);
 }
 
@@ -1529,11 +1538,19 @@ E_1\Bigl[
   $f_c$ \& \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \\
   {call\_cc} \& {$\textbf{\vdots}$} \\[10pt]
   {} \& |[draw=none]|{$\textbf{\vdots}$} \\[10pt]
+  {lambda} \& {$EInvokeCont(cont, x)$}\\
   {} \& |[minimum height=10mm]|{$rt\_invoke\_cont$} \\
 };
 
 \node[anchor=west, font=\small, inner sep=0pt]
-  at ([xshift=2mm]stack-5-2.north east) {$\mathbf{sp}_{\mathbf{c}} = \mathbf{sp}$};
+  at ([xshift=2mm]stack-6-2.north east) {$\mathbf{sp}_{\mathbf{c}} = \mathbf{fp}$};
+
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-6-2.south east) {$\mathbf{sp}$};
+
+
+\draw[-, thick, black] (stack-5-2.north west) -- (stack-5-2.south east);
+\draw[-, thick, black] (stack-5-2.north east) -- (stack-5-2.south west);
 
 \node[
   draw=none,
@@ -2380,7 +2397,7 @@ Copying the stored stack over would then also overwrite the stack frame of \text
 \node[chain, align=center, below=3mm of dotsA] (callcc) {$\textbf{\vdots}$\\[1pt] shift(g) \\[1pt] $\textbf{\vdots}$};
 % \node[chain, align=center, below=3mm of callcc] (shift) {$\textbf{\vdots}$\\[1pt] x = y + reset(f) \\[1pt] $\textbf{\vdots}$};
 % \node[chain, below=2mm of callcc,align=left] (foo) {$\textbf{f}: (() \to A) \to A$\\[1pt] $\textbf{g}: ((A \to B) \to B) \to A$};
-\node[chain, below=2mm of callcc, align=center] (foo) {$\textbf{\vdots}$};
+\node[chain, below=2mm of callcc, align=center] (foo) {$\textbf{\vdots}$\\ k(x)};
 
 \draw[->, thick, black] (f1.south) -- ([yshift=-2mm]dotsA.north);
 \draw[->, thick, black] (dotsA.south) -- ([yshift=-2mm]callcc.north);
@@ -2475,7 +2492,7 @@ Copying the stored stack over would then also overwrite the stack frame of \text
   }
 ] {
   {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
-  $f_c$ \& \shortstack[c]{mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ \small $\textbf{\vdots}$} \\
+  $f_c$ \& \shortstack[c]{mv $a_1$, $f$ \\ \textbf{call \textit{reset}}\\ \small $\textbf{\vdots}$} \\
   {reset} \& |[name=rst]|{$\textbf{\vdots}$} \\
   |[visible on=<3->]|{f} \& |[visible on=<3->]|{$\textbf{\vdots}$} \\
 };
@@ -3187,11 +3204,78 @@ Copying the stored stack over would then also overwrite the stack frame of \text
 };}
 
 \uncover<2->{
-  \draw[-, thick, black, out=180,in=90] ([xshift=15mm,yshift=2mm]cont_obj.west) to ([xshift=5mm,yshift=2mm]stack-6-2.east);
-  \draw[->, thick, black, out=-90,in=-45] ([xshift=5mm,yshift=2mm]stack-6-2.east) to ([xshift=2mm,yshift=4mm]stack-6-2.south);
+  \draw[-, thick, black, out=180,in=70] ([xshift=8mm,yshift=2mm]cont_obj.west) to ([xshift=5mm,yshift=2mm]stack-6-2.east);
+  \draw[->, thick, black, out=-110,in=-45] ([xshift=5mm,yshift=2mm]stack-6-2.east) to ([xshift=2mm,yshift=4mm]stack-6-2.south);
 };
 
 \end{tikzpicture}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+\begin{frame}{Continuations: types}
+
+\pause
+    \vspace{1em}
+\begin{center}
+  {\LARGE
+    \texttt{1 + \textbf{call\_cc}(k => \{2 * k(5); \textbf{exit}(-1)\})}
+  }
+\end{center}
+
+\pause
+{\LARGE
+\[
+\begin{aligned}
+\text{\textbf{k:}}       &\quad A \to B \\
+\text{\textbf{f:}}       &\quad (A \to B) \to A \\
+\text{\textbf{call\_cc:}}&\quad ((A \to B) \to A) \to A
+\end{aligned}
+\]
+}
+
+\vspace{1em}
+
+\pause
+\begin{center}
+    \LARGE
+    \textbf{call\_cc} is expected in \( 1 + \square \Longrightarrow A: \textbf{Int}\).
+\end{center}
+
+
+\end{frame}
+
+\begin{frame}{Continuations: types}
+
+% \pause
+%     \vspace{1em}
+% \begin{center}
+%   {\LARGE
+%     \texttt{1 + \textbf{call\_cc}(k => \{2 * k(5); \textbf{exit}(-1)\})}
+%   }
+% \end{center}
+
+% \pause
+{\LARGE
+\[
+\begin{aligned}
+\text{\textbf{reset:}}       &\quad (() \to B) \to B \\
+\text{\textbf{shift:}}       &\quad ((A \to B) \to B) \to A \\
+\end{aligned}
+\]
+}
+
+\vspace{1em}
+
+\pause
+\begin{center}
+    \Large
+    Type \textbf{B} in a \textbf{shift/reset} pair has to be the same, but shift doesn't have to be syntactically enclosed in a reset.
+\end{center}
+
+
+
 \end{frame}
 
 \end{document}

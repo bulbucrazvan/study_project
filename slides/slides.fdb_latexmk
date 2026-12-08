@@ -1,6 +1,6 @@
 # Fdb version 4
-["pdflatex"] 1796664797.11965 "/home/razvan/uni/study_project/slides/slides.tex" "slides.pdf" "slides" 1796664804.02672 0
-  "/home/razvan/uni/study_project/slides/slides.tex" 1796664695.6944 91478 ecd22def99bce78dcf107d08fc20f65c ""
+["pdflatex"] 1796753836.31436 "/home/razvan/uni/study_project/slides/slides.tex" "slides.pdf" "slides" 1796753843.61851 0
+  "/home/razvan/uni/study_project/slides/slides.tex" 1796753768.32807 93432 20768bd363cd280b96990e585418f0a9 ""
   "/usr/share/texmf-dist/fonts/enc/dvips/cm-super/cm-super-ts1.enc" 1775415801 2900 1537cc8184ad1792082cd229ecc269f4 ""
   "/usr/share/texmf-dist/fonts/map/fontname/texfonts.map" 1775415801 3524 cb3e574dea2d1052e39280babc910dc8 ""
   "/usr/share/texmf-dist/fonts/tfm/jknappen/ec/tcss1200.tfm" 1775415801 1536 809a177113b9dd743dafe00d0870078f ""
@@ -249,10 +249,10 @@
   "/usr/share/texmf-dist/web2c/texmf.cnf" 1775415801 43569 fd570f2fa160877d211e859f687312ba ""
   "/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map" 1795512335 5385779 47c0c393a77fd4a098bacfd57d66b88a ""
   "/var/lib/texmf/web2c/pdftex/pdflatex.fmt" 1795512312 2328197 cb8e940dac05b81aa64f15a0eef7c2ac ""
-  "slides.aux" 1796664803.91648 15452 27b7fae19e11aab1a99589d2c7d4fa3f "pdflatex"
-  "slides.nav" 1796664803.91789 4052 e789ccd50233389fe76d48199f4b7d8d "pdflatex"
-  "slides.out" 1796664797.77989 0 d41d8cd98f00b204e9800998ecf8427e "pdflatex"
-  "slides.tex" 1796664695.6944 91478 ecd22def99bce78dcf107d08fc20f65c ""
+  "slides.aux" 1796753843.4622 15588 bbb2d0447e13b48f02cc65d49cb3aae6 "pdflatex"
+  "slides.nav" 1796753843.46477 4153 aaae322e500962e23d3df0ee1f08fae6 "pdflatex"
+  "slides.out" 1796753837.01513 0 d41d8cd98f00b204e9800998ecf8427e "pdflatex"
+  "slides.tex" 1796753768.32807 93432 20768bd363cd280b96990e585418f0a9 ""
   (generated)
   "slides.aux"
   "slides.log"
