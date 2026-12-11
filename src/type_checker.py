@@ -407,6 +407,17 @@ def type_check_stmt(ctx: TCtx, s: Stmt, gen_types: tuple[Type, Type]) -> tuple[b
             return True, cr
 
 def type_check_expr(ctx: TCtx, e: Expr, gen_types: tuple[Type, Type]) -> CheckResult:
+    """
+    Generates constraints of a given expression.
+
+    Parameters:
+        ctx: type context
+        e: expression
+        gen_types: generator types to be passed down
+    
+    Returns:
+        val1 (CheckResult): CheckResult of expression
+    """
     match e:
         case EConst(x):
             ans_ty = TVar(fresh_type_var())

@@ -92,3 +92,30 @@ k_1(10)
 42
 \end{aligned}
 $$
+
+## choice_pythagorean
+Tests where 3 numbers are pythagorean
+
+## choice_triples
+Generates all possible triples where `n` is the max a number can get to, and `s` the sum the triples have to add up to.
+
+## list_append
+Creates a function that takes a list and appends another predefined list to it.
+
+## list_monad
+Implements the list monad.
+
+## list_reverse
+Implements reversing and making a palindrome of a list.
+## list_times
+Implements multiplying elements of a list
+## list_take
+Moves a given element to the head of a list
+
+## shift_reset1 & shift_reset2
+Comments in respective files
+
+## shift_reset3
+Tests storing and invoking a large call-chain: computation of a factorial
+
+

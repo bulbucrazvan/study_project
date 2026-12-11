@@ -377,7 +377,6 @@ int64_t* rt_capture_cont(int64_t* sp, int64_t* fp) {
   return gc_add_ptr_tag(cur_p);
 };
 
-
 int64_t* rt_create_stack_trampoline(int64_t* current_sp, int64_t* cont) {
   int64_t* cont_t = gc_remove_ptr_tag(cont);
   int64_t* stored_sp = (int64_t*)cont_t[1]; 
@@ -413,6 +412,7 @@ int64_t* rt_capture_delimited_cont(int64_t* shift_fp, int64_t* shift_sp, int64_t
   int64_t *reset_delim = rt_reset_context->cur_boundary_sp;
   uint64_t stack_size = reset_delim - shift_fp;
 
+// Count the number of frames in stack fragment
   int64_t *prev_fp = shift_fp;
   int64_t *cur_fp = (int64_t*)*(shift_fp - 2);
   uint64_t nr_frames = 1;
@@ -422,6 +422,7 @@ int64_t* rt_capture_delimited_cont(int64_t* shift_fp, int64_t* shift_sp, int64_t
     cur_fp = (int64_t*)*(prev_fp - 2);
   }
 
+// size of captured stack + size of C struct + nr of frames for frame sizes + nr callee saved registers
   uint64_t num_elements = stack_size + DELIM_CONT_SIZE + nr_frames + NR_CALLEE_SAVED;
   uint64_t req_words = num_elements + 1;
 
@@ -438,6 +439,8 @@ int64_t* rt_capture_delimited_cont(int64_t* shift_fp, int64_t* shift_sp, int64_t
 
   memcpy(cur_p + 4 + NR_CALLEE_SAVED, shift_fp, stack_size << 3);
 
+// calculate and store frame sizes
+// prev_fp of a frame stored in -16(fp), hence *(prev_fp - 2) i.e 2 bytes
   short i = 0;
   prev_fp = shift_fp;
 

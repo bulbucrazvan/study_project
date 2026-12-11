@@ -3,37 +3,37 @@ from sys import exit
 from typing import Any, Optional
 
 import ast_1_python
-import ast_1_1_resolve
-import ast_1_2_generators
-import ast_2_shrunk
-import ast_3_revealed
-import ast_4_conv_ass
-import ast_5_closures
-import ast_6_alloc
-import ast_7_mon
-import ast_8_exp
-import ast_9_sel
-import ast_10_mem
-import ast_11_patched
-import ast_12_riscv
+import ast_2_resolve
+import ast_3_generators
+import ast_4_shrunk
+import ast_5_revealed
+import ast_6_conv_ass
+import ast_7_closures
+import ast_8_alloc
+import ast_9_mon
+import ast_10_exp
+import ast_11_sel
+import ast_12_mem
+import ast_13_patched
+import ast_14_riscv
 from pass_0_1_parser import parse, ParseError
-from pass_1_1_resolve import resolve
-from pass_1_1_generators import add_generators
-from pass_1_2_shrink import shrink
-from pass_2_2_uniquify import uniquify
-from pass_2_3_reveal_functions import reveal
-from pass_3_4_convert_assignments import conv_ass
-from pass_4_5_closure_conversion import closure_conv
-from pass_5_5_limit_functions import limit
-from pass_5_6_alloc import alloc
-from pass_6_7_monadic import monadic
-from pass_7_8_explicate import explicate
-from pass_8_9_select import select
-from pass_9_10_assign_homes import assign_homes
-from pass_10_10_optimize import optimize
-from pass_10_11_patch_instructions import patch_instructions
-from pass_11_11_continuation_helpers import add_continuation_helpers
-from pass_11_12_add_prelude import add_prelude_and_conclusion
+from pass_1_2_resolve import resolve
+from pass_2_3_generators import add_generators
+from pass_3_4_shrink import shrink
+from pass_4_4_uniquify import uniquify
+from pass_4_5_reveal_functions import reveal
+from pass_5_6_convert_assignments import conv_ass
+from pass_6_7_closure_conversion import closure_conv
+from pass_7_7_limit_functions import limit
+from pass_7_8_alloc import alloc
+from pass_8_9_monadic import monadic
+from pass_9_10_explicate import explicate
+from pass_10_11_select import select
+from pass_11_12_assign_homes import assign_homes
+from pass_12_12_optimize import optimize
+from pass_12_13_patch_instructions import patch_instructions
+from pass_13_13_continuation_helpers import add_continuation_helpers
+from pass_13_14_add_prelude import add_prelude_and_conclusion
 from type_checker import type_check, TypeError
 from register_allocation import allocate_registers
 
@@ -108,74 +108,74 @@ if verbose:
     print("\n===== RESOLVE =====\n")
 ast = resolve(ast)
 if verbose:
-    print(ast_1_1_resolve.pretty(ast))
+    print(ast_2_resolve.pretty(ast))
 
 if verbose:
     print("\n===== ADDING GENERATORS =====\n")
 ast, generators = add_generators(ast)
 if verbose:
-    print(ast_1_2_generators.pretty(ast))
+    print(ast_3_generators.pretty(ast))
 
 
 if verbose:
     print("\n===== SHRINKING =====\n")
 ast = shrink(ast, generators)
 if verbose:
-    print(ast_2_shrunk.pretty(ast))
+    print(ast_4_shrunk.pretty(ast))
 
 if verbose:
     print("\n===== UNIQUIFY =====\n")
 ast = uniquify(ast)
 if verbose:
-    print(ast_2_shrunk.pretty(ast))
+    print(ast_4_shrunk.pretty(ast))
 
 if verbose:
     print("\n===== REVEAL FUNCTIONS =====\n")
 ast = reveal(ast)
 if verbose:
-    print(ast_3_revealed.pretty(ast))
+    print(ast_5_revealed.pretty(ast))
 
 if verbose:
     print("\n===== CONVERT ASSIGNMENTS =====\n")
 ast = conv_ass(ast)
 if verbose:
-    print(ast_4_conv_ass.pretty(ast))
+    print(ast_6_conv_ass.pretty(ast))
 
 if verbose:
     print("\n===== CLOSURE CONVERSION =====\n")
 ast = closure_conv(ast)
 if verbose:
-    print(ast_5_closures.pretty(ast))
+    print(ast_7_closures.pretty(ast))
 
 if verbose:
     print("\n===== LIMIT FUNCTIONS =====\n")
 ast = limit(ast)
 if verbose:
-    print(ast_5_closures.pretty(ast))
+    print(ast_7_closures.pretty(ast))
 
 if verbose:
     print("\n===== HEAP ALLOCATION =====\n")
 ast = alloc(ast)
 if verbose:
-    print(ast_6_alloc.pretty(ast))
+    print(ast_8_alloc.pretty(ast))
 
 if verbose:
     print("\n===== MONADIC NORMALFORM =====\n")
 ast = monadic(ast)
 if verbose:
-    print(ast_7_mon.pretty(ast))
+    print(ast_9_mon.pretty(ast))
 
 if verbose:
     print("\n===== EXPLICATE CONTROL =====\n")
 blocks = explicate(ast)
 if verbose:
-    print(ast_8_exp.pretty(blocks))
+    print(ast_10_exp.pretty(blocks))
 
 if verbose:
     print("\n===== INSTRUCTION SELECTION =====\n")
 blocks = select(blocks)
 if verbose:
-    print(ast_9_sel.pretty(blocks))
+    print(ast_11_sel.pretty(blocks))
 
 if verbose:
     print("\n===== REGISTER ALLOCATION =====\n")
@@ -190,33 +190,33 @@ if verbose:
     print("\n===== ASSIGN HOMES =====\n")
 ast = assign_homes(blocks, reg_allocs)
 if verbose:
-    print(ast_10_mem.pretty(ast))
+    print(ast_12_mem.pretty(ast))
 
 if verbose:
     print("\n===== OPTIMIZE =====\n")
 ast = optimize(ast)
 if verbose:
-    print(ast_10_mem.pretty(ast))
+    print(ast_12_mem.pretty(ast))
 
 if verbose:
     print("\n===== PATCH INSTRUCTIONS =====\n")
 ast = patch_instructions(ast)
 if verbose:
-    print(ast_11_patched.pretty(ast))
+    print(ast_13_patched.pretty(ast))
 
 if verbose:
     print("\n===== ADD CONTINUATION HELPERS =====\n")
 ast, reg_allocs = add_continuation_helpers(ast, reg_allocs)
 if verbose:
-    print(ast_11_patched.pretty(ast))
+    print(ast_13_patched.pretty(ast))
 
 if verbose:
     print("\n===== ADD PRELUDE & CONCLUSION =====\n")
 ast = add_prelude_and_conclusion(ast, reg_allocs)
 if verbose:
-    print(ast_12_riscv.pretty(ast))
+    print(ast_14_riscv.pretty(ast))
 
-tgt_str = ast_12_riscv.pretty(ast)
+tgt_str = ast_14_riscv.pretty(ast)
 
 if verbose:
     print("\n===== WRITING OUTPUT ASSEMBLY =====\n")
