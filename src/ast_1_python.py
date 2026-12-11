@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-
 from typing import Literal, cast, Optional
 
 from identifier import Id
@@ -12,13 +11,13 @@ type Op1 = Literal["-", "not"]
 
 # Binary Operators
 
-type Op2 = Literal["+", "-", "==", "!=", "<=", "<", ">", ">=", "and", "or", "is"]
+type Op2 = Literal["+", "-", "==", "!=", "<=", "<", ">", ">=", "and", "or", "is", "list_add"]
 
 # Expressions
 
 type Expr = EConst | EVar | EOp1 | EOp2 | EInput | EIf \
-          | ETuple | ETupleAccess | ETupleLen \
-          | ECall | ELambda | EField
+          | ETuple | EObjectAccess | ETupleLen | EList \
+          | ECall | ELambda | EField | ECallCC | EYield | EReset | EShift
 
 @dataclass(frozen=True)
 class EConst:
@@ -33,11 +32,12 @@ class EOp1:
     op: Op1
     operand: Expr
 
-@dataclass(frozen=True)
+@dataclass
 class EOp2:
     left: Expr
     op: Op2
     right: Expr
+    ty: Type = None
 
 @dataclass(frozen=True)
 class EInput:
@@ -49,25 +49,47 @@ class EIf:
     body: Expr
     orelse: Expr
 
-@dataclass(frozen=True)
+@dataclass
 class ETuple:
     es: IList[Expr]
 
-@dataclass(frozen=True)
-class ETupleAccess:
+@dataclass
+class EObjectAccess:
     e: Expr
-    index: int
+    index: Expr | int
+    obj_ty: ObjectType = ObjectType.TUPLE
 
 @dataclass(frozen=True)
 class ETupleLen:
     e: Expr
 
 @dataclass(frozen=True)
+class EList:
+    es: IList
+
+@dataclass
 class ECall:
     fun: Expr
     args: IList[Expr]
+    call_type: CallType
 
 @dataclass(frozen=True)
+class ECallCC:
+    fun: Expr
+
+@dataclass(frozen=True)
+class EYield:
+    e: Expr
+
+@dataclass(frozen=True)
+class EReset:
+    e: Expr
+
+@dataclass(frozen=True)
+class EShift:
+    e: Expr
+
+@dataclass
 class ELambda:
     params: IList[Id]
     body: Expr
@@ -79,6 +101,16 @@ class EField:
     idx: int | None = None  # set during type checking: indicates the position of this field in the class
 
 # Statements
+type Lhs = LId | LSubscript
+
+@dataclass
+class LId:
+    id: Id
+
+@dataclass
+class LSubscript:
+    e: Expr
+    offset: Expr
 
 type Stmt = SExpr | SPrint | SAssign | SIf | SWhile | SReturn | SClass
 
@@ -86,13 +118,14 @@ type Stmt = SExpr | SPrint | SAssign | SIf | SWhile | SReturn | SClass
 class SExpr:
     expr: Expr
 
-@dataclass(frozen=True)
+@dataclass
 class SPrint:
     expr: Expr
+    ty: Type = None
 
 @dataclass(frozen=True)
 class SAssign:
-    lhs: Id
+    lhs: Lhs
     ty: Optional[Type]
     rhs: Expr
 
@@ -121,7 +154,7 @@ class SClass:
 type Decl = DFun
 
 # Function Definition
-@dataclass(frozen=True)
+@dataclass
 class DFun:
     name: Id
     params: IList[tuple[Id, Type]]
@@ -160,9 +193,9 @@ def pretty_stmt(s: Stmt) -> str:
             return pretty_expr(e)
         case SAssign(x, t, e):
             if t is None:
-                return f"{x} = {pretty_expr(e)}"
+                return f"{pretty_lhs(x)} = {pretty_expr(e)}"
             else:
-                return f"{x}: {pretty_type(t)} = {pretty_expr(e)}"
+                return f"{pretty_lhs(x)}: {pretty_type(t)} = {pretty_expr(e)}"
         case SPrint(e):
             return "print(" + pretty_expr(e) + ")"
         case SIf(test, body, orelse):
@@ -185,26 +218,43 @@ def pretty_expr(e: Expr) -> str:
         case EOp1(op, e):
             return f"{op} {pretty_expr(e)}"
         case EOp2(e1, op, e2):
-            return f"({pretty_expr(e1)} {op} {pretty_expr(e2)})"
+            return f"({pretty_expr(e1)} {op if op != "list_add" else "+"} {pretty_expr(e2)})"
         case EInput():
             return "input_int()"
         case EIf(test, body, orelse):
             return f"({pretty_expr(body)} if {pretty_expr(test)} else {pretty_expr(orelse)})"
         case ETuple(entries):
             return "(" + ", ".join(pretty_expr(e) for e in entries) + ")"
-        case ETupleAccess(e, i):
+        case EObjectAccess(e, i):
             return f"{pretty_expr(e)}[{i}]"
         case ETupleLen(e):
             return f"len({pretty_expr(e)})"
-        case ECall(func, args):
+        case EList(entries):
+            return "[" + ", ".join(pretty_expr(e) for e in entries) + "]"
+        case ECall(func, args, call_type):
             args_str = ", ".join(pretty_expr(e) for e in args)
-            return f"{pretty_expr(func)}({args_str})"
+            return f"{pretty_expr(func)}({args_str})[{call_type}]"
         case ELambda(params, body):
             params_str = ", ".join(str(x) for x in params)
             body_str = pretty_expr(body)
             return f"lambda {params_str}: {body_str}"
         case EField(e, name, _):
             return f"{pretty_expr(e)}.{name}"
+        case ECallCC(e):
+            return f"callcc({pretty_expr(e)})"
+        case EYield(e):
+            return f"yield({pretty_expr(e)})"
+        case EReset(e):
+            return f"reset({pretty_expr(e)})"
+        case EShift(e):
+            return f"shift({pretty_expr(e)})"
+
+def pretty_lhs(lhs: Lhs) -> str:
+    match lhs:
+        case LId(x):
+            return f"{x}"
+        case LSubscript(e, offset):
+            return f"{pretty_expr(e)}[{pretty_expr(offset)}]"
 
 def pretty_anything(x: Program | Decl | Stmt | Expr) -> str:
     try:

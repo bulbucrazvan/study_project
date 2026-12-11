@@ -43,7 +43,7 @@ def assign(env: RTEnv, x: Id, v: Value) -> None:
 
 @dataclass
 class VTuple:
-    entries: IList[Value]
+    entries: list[Value]
 
 @dataclass
 class VFunction:
@@ -147,11 +147,11 @@ def eval_expr(env: RTEnv, e: Expr) -> Value:
                 except ValueError:
                     continue
         case ETuple(es):
-            return VTuple(IList([eval_expr(env, e) for e in es]))
-        case ETupleAccess(e, i):
+            return VTuple([eval_expr(env, e) for e in es])
+        case EObjectAccess(e, i):
             match eval_expr(env, e):
                 case VTuple(vs):
-                    return vs[i]
+                    return vs[i.value]
                 case _:
                     raise Exception("Tried to index into a non-tuple value.")
         case ETupleLen(e):
@@ -187,14 +187,27 @@ def eval_stmt(env: RTEnv, s: Stmt) -> Optional[Value]:
             eval_expr(env, e)
         case SPrint(e):
             print(eval_expr(env, e))
-        case SAssign(x, _, e):
-            assign(env, x, eval_expr(env, e))
+        case SAssign(lhs, _, e):
+            match lhs:
+                case LId(x):
+                    assign(env, x, eval_expr(env, e))
+                case LSubscript(sub, offset):
+                    e_out = eval_expr(env, e)
+                    sub_out = eval_expr(env, sub)
+                    offset_out = eval_expr(env, offset)
+                    match sub_out:
+                        case VTuple(entries):
+                            entries[offset_out] = e_out
+                        case _:
+                            raise Exception("Indexing non-tuple value")
         case SIf(test, body, orelse):
             tv = eval_expr(env, test)
-            return eval_list_stmt(env, body) if tv else eval_list_stmt(env, orelse)
+            env_copy = RTEnv(env.current, env)
+            return eval_list_stmt(env_copy, body) if tv else eval_list_stmt(env_copy, orelse)
         case SWhile(test, body):
+            env_copy = RTEnv(env.current, env)
             while eval_expr(env, test):
-                match eval_list_stmt(env, body):
+                match eval_list_stmt(env_copy, body):
                     case None:
                         continue
                     case rv:

@@ -7,6 +7,16 @@ class Label:
     def __str__(self) -> str:
         return self.label
 
+    def __eq__(self, other):
+        if isinstance(other, Label):
+            return self.label == other.label
+        if isinstance(other, str):
+            return self.label == other
+        return NotImplemented
+
+    def __hash__(self):
+        return hash(self.label)
+
     @staticmethod
     def fresh(s: str) -> 'Label':
         global fresh_label_counter

@@ -1,0 +1,3320 @@
+\documentclass[aspectratio=169,xcolor=dvipsnames]{beamer}
+\usetheme{SimplePlus}
+
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, matrix, positioning, tikzmark, calc, decorations.pathreplacing, overlay-beamer-styles}
+\usepackage{listings}
+
+% Colors used by the diagrams
+\definecolor{DiagramBlue}{HTML}{3977A8}
+\definecolor{DiagramOrange}{HTML}{E28A3B}
+\definecolor{DiagramGreen}{HTML}{4D8B75}
+\definecolor{DiagramMuted}{HTML}{687782}
+
+\lstset{
+  basicstyle=\ttfamily\large,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  frame=none
+}
+
+\title{Continuations}
+\subtitle{An implementation in Python}
+\author{Razvan Bulbuc}
+\institute{}
+\date{\today}
+
+\begin{document}
+
+% Title slide
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% Slide 1
+\begin{frame}{Continuations}
+  \vfill
+  \begin{center}
+    {\Large Continuations are a \textit{concept} in programming languages.}
+
+    \vspace{10mm}
+    \pause
+    {\Large In languages that expose them, continuations can be captured
+    and passed around like values. (e.g. Racket, Scheme)}
+
+    \vspace{10mm}
+    \pause
+    {\Large They represent the
+    \textit{rest of the computation}
+    at a given point.}
+  \end{center}
+  \vfill
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{Continuations}
+
+  \only<6->{%
+    \begin{center}
+      {\Large Can be represented as values by reifying them.}
+    \end{center}
+  }
+
+  \only<1-5>{%
+    \begin{center}
+      {\Large Continuations represent the
+      \textit{rest of the computation}
+      at a given point.}
+    \end{center}
+    \vspace{0.5em}
+  }
+
+  \begin{minipage}{\textwidth}
+    \begin{enumerate}
+      \setlength{\itemsep}{0.5em}
+
+      \item<2->[\textbf{I.}] {\Large \(\mathtt{1 + (2 * 3) + 4}\)}\par
+      \noindent
+      \begin{minipage}[t]{0.5\linewidth}
+        \vspace{0pt}
+        \begin{itemize}
+          \setlength{\itemsep}{0.05em}
+          \setlength{\topsep}{0.3em}
+          \large
+          \item Redex: \(\mathtt{2 * 3}\)
+          \item Continuation: \(\mathtt{1 + \square + 4}\)
+        \end{itemize}
+      \end{minipage}\hfill%
+      \only<7->{%
+        \begin{minipage}[t]{0.5\linewidth}
+          \vspace*{0.5em}
+          \large
+          \(k_1(x)=1+x+4\)
+        \end{minipage}
+      }\par
+
+      \item<3->[\textbf{II.}] {\Large \(\mathtt{1 + 6 + 4}\)}\par
+      \noindent
+      \begin{minipage}[t]{0.5\linewidth}
+        \vspace{0pt}
+        \begin{itemize}
+          \setlength{\itemsep}{0.05em}
+          \setlength{\topsep}{0.1em}
+          \large
+          \item Redex: \(\mathtt{1 + 6}\)
+          \item Continuation: \(\mathtt{\square + 4}\)
+        \end{itemize}
+      \end{minipage}\hfill%
+      \only<7->{%
+        \begin{minipage}[t]{0.5\linewidth}
+          \vspace*{0.5em}
+          \large
+          \(k_2(x)=x+4\)
+        \end{minipage}
+      }\par
+
+      \item<4->[\textbf{III.}] {\Large \(\mathtt{7 + 4}\)}\par
+      \noindent
+      \begin{minipage}[t]{0.5\linewidth}
+        \vspace{0pt}
+        \begin{itemize}
+          \setlength{\itemsep}{0.05em}
+          \setlength{\topsep}{0.15em}
+          \large
+          \item Redex: \(\mathtt{7 + 4}\)
+          \item Continuation: \(\mathtt{\square}\)
+        \end{itemize}
+      \end{minipage}\hfill%
+      \only<7->{%
+        \begin{minipage}[t]{0.5\linewidth}
+          \vspace*{0.5em}
+          \large
+          \(k_3(x)=x\)
+        \end{minipage}
+      }\par
+
+      \item<5->[\textbf{IV.}] {\Large \(\mathtt{11}\)}
+    \end{enumerate}
+  \end{minipage}
+
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+% Slide 3
+\begin{frame}{Continuations}
+  \begin{center}
+    {\Large Many programming languages provide operations that\\
+    manipulate the continuation.}
+  \end{center}
+
+  \vspace{1mm}
+  \pause
+  \begin{itemize}
+    \setlength{\itemsep}{0.25em}
+    \large
+    \item \textbf{\textsf{return}} discards the rest of the function and resumes at the caller;
+    \pause
+    \item \textbf{\textsf{break}/\textsf{continue}} jumps to a loop boundary;
+    \pause
+    \item \textbf{\textsf{throw}/\textsf{catch}} unwinds to a matching exception handler;
+    \pause
+    \item \textbf{\textsf{exit}} abandons the remaining computation and terminates the program;
+  \end{itemize}
+
+  \vspace{3mm}
+  
+  \pause
+  \begin{center}
+    \large
+    \textbf{Notation:} \(E\) is some continuation with a hole;
+    \(E[x]\) resumes it with value \(x\).
+
+    \vspace{3mm}
+    \pause
+    \textbf{Example:}\quad
+    \(E=\square+2
+    \quad\Longrightarrow\quad
+    E[1]=1+2=3\)
+  \end{center}
+\end{frame}
+
+\begin{frame}{Continuations}
+    \begin{center}
+    {\Large This notation allows us to more precisely describe many operations.}
+    \end{center}
+    \pause
+
+{\LARGE
+\[
+\begin{gathered}
+E[\text{\textbf{exit}}(v)]
+  \longrightarrow \text{\textbf{exit}}(v)\\[1em]
+  \pause
+E_1[\text{\textbf{catch}}\{E_2[\text{\textbf{throw}}(v)],\,f\}]
+  \longrightarrow E_1[f(v)]
+\end{gathered}
+\]
+}
+
+\vspace{0.5em}
+\pause
+\begin{center}
+    {\Large While these operations manipulate continuations, they do not expose them to the programmer.}
+\end{center}
+
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+% \begin{frame}{Continuations: call\_cc}
+%     \begin{center}
+%         {\LARGE \textbf{call\_cc}(f)}
+%     \end{center}
+
+%     \vspace{2em}
+%     \pause
+%     \begin{itemize}
+%         \Large
+%         \item takes a function \textbf{f} to "call with current continuation"
+%         \item \textbf{f} itself takes another function as an argument, which replaces the current continuation with the one before \textbf{call\_cc}
+%     \end{itemize}
+
+%     \pause
+
+%     {\LARGE
+%     \[
+%     E[\text{\textbf{call\_cc}}(f)]
+%     \;\longrightarrow\;
+%     E\!\left[f\Bigl((x)\to E[x]\Bigr)\right]
+%     \]
+%     }
+% \end{frame}
+
+\begin{frame}{Continuations: call\_cc}
+    \begin{center}
+        {\LARGE \textbf{call\_cc}(f)}
+    \end{center}
+
+    \vspace{2em}
+    \pause
+    \begin{itemize}
+        \Large
+        \item takes a function \textbf{f} to "call with current continuation"
+        \item \textbf{f} itself takes another function as an argument, which replaces the current continuation with the one before \textbf{call\_cc}
+    \end{itemize}
+
+    \pause
+
+{\LARGE
+\[
+\begin{aligned}
+E_1\Bigl[
+  \text{\textbf{call\_cc}}\Bigl(
+    (k) \to E_2\bigl[k(x)\bigr]
+  \Bigr)
+\Bigr]
+&\longrightarrow E_1[x].
+\end{aligned}
+\]
+}
+
+\end{frame}
+
+\begin{frame}{Continuations: call\_cc example}
+
+\vspace{1em}
+
+\begin{center}
+  {\LARGE
+    \texttt{1 + \textbf{call\_cc}(k => \{2 * k(5); \textbf{exit}(-1)\})}
+  }
+\end{center}
+
+\uncover<2->{{\LARGE
+\[
+\begin{aligned}
+E_1\Bigl[
+  \textbf{call\_cc}\Bigl(
+    (k) \to E_2\bigl[k(x)\bigr]
+  \Bigr)
+\Bigr]
+&\longrightarrow E_1[x].
+\end{aligned}
+\]
+}};
+
+\vspace{1em}
+
+\begin{center}
+\begin{tikzpicture}[
+  col/.style={align=left, inner sep=0pt, font=\Large}
+]
+  \uncover<4->{\node[col] (right) {
+    On call to \(k\), discard \(E_2\)\\[0.2em]
+    Resume with \(E_1[5] \longrightarrow 1 + 5 = 6\)
+  };}
+
+  \uncover<3->{\node[col, left=1.5cm of right] (left) {
+    \(E_1 = 1 + \square\)\\[0.2em]
+    \(E_2 = \bigl\{\,2 * \square;\; \text{\textbf{exit}}(-1)\,\bigr\}\)
+  };}
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+\begin{frame}{Continuations: call\_cc example}
+
+    \vspace{1em}
+\begin{center}
+  {\LARGE
+    \texttt{1 + \textbf{call\_cc}(k => \{2 * k(5); \textbf{exit}(-1)\})}
+  }
+\end{center}
+
+{\LARGE
+\[
+\begin{aligned}
+E_1\Bigl[
+  \textbf{call\_cc}\Bigl(
+    (k) \to E_2\bigl[k(x)\bigr]
+  \Bigr)
+\Bigr]
+&\longrightarrow E_1[x].
+\end{aligned}
+\]
+}
+
+\vspace{1em}
+
+\begin{center}
+    \Large
+    In actual programs, captured continuations tend to be much larger(the entire stack) and difficult to reason about.
+\end{center}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{Continuations: shift\textbackslash reset}
+        \begin{center}
+        {\LARGE \textbf{shift}(f)} \hspace{4em}
+        {\LARGE \textbf{reset}(g)}
+    \end{center}
+    \vspace{2em}
+
+    \pause
+    \begin{itemize}
+        \Large
+        \item \textbf{reset}: sets a delimiter and calls $g$
+        \item \textbf{shift}: captures continuation up to nearest $reset$ delimiter and calls $f$ with it 
+    \end{itemize}
+
+    \pause
+    {\LARGE
+    \[
+    E_1\!\left[\text{\textbf{reset}}\{E_2[\text{\textbf{shift}}(f)]\}\right]
+    \;\longrightarrow\;
+    E_1\!\left[f\Bigl((x)\to E_2[x]\Bigr)\right]
+    \]
+    }
+
+\end{frame}
+
+\begin{frame}{Continuations: shift\textbackslash reset example}
+\begin{center}
+  \vspace{1em}
+  {\LARGE
+    \texttt{1 + reset(2 * shift(k => 3 + k(4) + k(5)))}
+  }
+\end{center}
+
+\vspace{-0.5em}
+
+\uncover<2->{{\LARGE
+    \[
+    E_1\!\left[\text{\textbf{reset}}\{E_2[\text{\textbf{shift}}(f)]\}\right]
+    \;\longrightarrow\;
+    E_1\!\left[f\Bigl((x)\to E_2[x]\Bigr)\right]
+    \]
+}}
+
+\vspace{1em}
+
+\begin{center}
+\begin{tikzpicture}[
+  leftcol/.style={align=left, inner sep=0pt, font=\Large},
+  rightcol/.style={align=center, inner sep=0pt, font=\Large}
+]
+  \uncover<6>{\node[rightcol] (right) {
+    \(E_1\big[3 + E_2[4] + E_2[5]\big]\)\\[0.15em]
+    \(\downarrow\)\\[0.15em]
+    \(E_1\big[3 + (2 * 4) + (2 * 5)\big]\)\\[0.15em]
+    \(\downarrow\)\\[0.15em]
+    \(E_1\big[21\big] = 1 + 21 = 22\)\\[0.15em]
+  };}
+
+  \only<4>{\node[rightcol] (right3) {
+    \(E_1\big[3 + E_2[4] + E_2[5]\big]\)\\[0.15em]
+    % \(\downarrow\)\\[0.15em]
+    % \(E_1\big[3 + (2 * 4) + (2 * 5)\big]\)\\[0.15em]
+    % \(\downarrow\)\\[0.15em]
+    % \(E_1\big[21\big] = 1 + 21 = 22\)\\[0.15em]
+  };}
+
+  \only<5>{\node[rightcol] (right2) {
+    \(E_1\big[3 + E_2[4] + E_2[5]\big]\)\\[0.15em]
+    \(\downarrow\)\\[0.15em]
+    \(E_1\big[3 + (2 * 4) + (2 * 5)\big]\)\\[0.15em]
+    % \(\downarrow\)\\[0.15em]
+    % \(E_1\big[21\big] = 1 + 21 = 22\)\\[0.15em]
+  };}
+
+  \uncover<3->{\node[leftcol, left=1.5cm of right] (left) {
+    \(E_1 = 1 + \square\)\\[0.5em]
+    \(E_2 = 2 * \square\)\\[0.5em]
+    \(f = (k) \to 3 + k(4) + k(5)\)
+  };}
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{Implementation Strategies}
+  \begin{center}
+    {\Large There have been multiple strategies described in literature..}
+  \end{center}
+
+  \vspace{3mm}
+  
+  \pause
+  \begin{itemize}
+    \setlength{\itemsep}{0.45em}
+    \small
+
+    \item \textbf{\textsf{CPS transformation}}:
+      make the continuation an explicit function passed to each call.
+      Flexible, but changes calling conventions and allocates many closures.
+
+    \pause
+    \item \textbf{\textsf{Heap-allocated frames}}:
+      keep activation records in heap objects and capture a frame-chain
+      pointer. Straightforward implementation, with allocation and garbage-collection costs.
+
+    \pause
+    \item \textbf{\textsf{Stack copying}}:
+      copy the active native stack when capturing, then restore it on invocation.
+      Ordinary calls stay fast, but capture and restore can be costly.
+
+    \pause
+    \item \textbf{\textsf{Variations of heap or stack strategies}}:
+      various modified versions of the previous strategies meant to improve performance, e.g. (incremental) stack/heap strategy etc.
+  \end{itemize}
+
+  \vspace{2mm}
+  \pause
+  \begin{center}
+    \footnotesize
+    {\large \textbf{Further reading:}}\\
+    William D. Clinger, Anne H. Hartheimer, and Eric M. Ost.
+    ``Implementation Strategies for First-Class Continuations.''
+    \textit{Higher-Order and Symbolic Computation}, 12(1):7--45, 1999.
+  \end{center}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{call/cc implementation}
+\pause
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\small},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west) (leftHeading) {Call chain};
+
+% Call chain: each item is positioned relative to the one above it
+\node[chain, below=2mm of leftHeading] (f1) {$main()$};
+\node[chain, below=6mm of f1] (dotsA) {$\textbf{\vdots}$};
+\node[chain, align=center, below=6mm of dotsA] (callcc) {$\textbf{\vdots}$\\[2pt] x = y + callcc(f) \\[2pt] $\textbf{\vdots}$};
+% \node[chain, below=6mm of callcc] (foo) {$\textbf{foo}: (A \to B) \to A$};
+\node[chain, below=6mm of callcc] (foo) {$\textbf{\vdots}$};
+
+\draw[->, thick, black] (f1.south) -- (dotsA.north);
+\draw[->, thick, black] (dotsA.south) -- (callcc.north);
+\draw[->, thick, black] (callcc.south) -- (foo.north);
+
+\pause
+\node[
+  chain,
+  anchor=north west,
+  align=left,
+  text width=.52\paperwidth
+] (r1) at ([xshift=-13mm,yshift=-19mm]current page.north)
+  {We require 2 operations:};
+
+\pause
+\node[
+  anchor=north west,
+  align=left,
+  text width=.52\paperwidth,
+  font=\sffamily\normalsize
+] (r2) at ([yshift=-8mm]r1.south west)
+  {\textbf{1. Continuation capturing:} Copy all stack frames starting from the \textbf{call\_cc} call into a continuation object and store it on the heap. Additionally, provide it as an argument to \textbf{f}.};
+
+\pause
+\node[
+  anchor=north west,
+  align=left,
+  text width=.52\paperwidth,
+  font=\sffamily\normalsize
+] (r3) at ([yshift=-6mm]r2.south west)
+  {\textbf{2. Continuation invocation:} Overwrite current stack with the one in the given continuation object and resume execution right after the corresponding \textbf{call\_cc} call.};
+
+
+\end{tikzpicture}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{call/cc implementation: translation from plaintext}
+\centering
+
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\small},
+  remember picture,
+  overlay
+]
+
+\node[chain, anchor=north] (r1) at ([yshift=-15mm]current page.north) {callcc(f)};
+\pause
+\node[chain, below=15mm of r1] (r2) {ECallCC(f: Expr)};
+\draw[->, thick, black]  (r1.south) -- node[midway, right, xshift=5mm] {\large parse} (r2.north);
+\pause
+\node[chain, below=15mm of r2] (r3)
+  {\textsf{ECall}\ensuremath{\bigl(}\textsf{EFunRef("\_callcc\_"), args: f}\ensuremath{\bigr)}};
+\draw[->, thick, black]  (r2.south) -- node[midway, right, xshift=5mm] {\large reveal functions} (r3.north);
+\pause
+\node[chain, below=5mm of r3, text width=150mm, align=center] (r4)
+ {\textbf{\_callcc\_} gets added as an internal function\\ in a new pass after typechecking};
+\end{tikzpicture}
+
+
+\end{frame}
+
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{call/cc implementation}
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\large},
+  stacktext/.style={font=\sffamily\small},
+  remember picture
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading] (leftHeading) {Call chain};
+\node[heading, right=55mm of leftHeading,opacity=0] (rightHeading)
+  {Stack};
+
+% Call chain: each item is positioned relative to the one above it
+\node[chain, below=2mm of leftHeading] (f1) {$main()$};
+\node[chain, below=6mm of f1] (dotsA) {$\textbf{\vdots}$};
+\node[chain, align=center, below=6mm of dotsA] (callcc) {$\textbf{\vdots}$\\[2pt] x = y + callcc(f) \\[2pt] $\textbf{\vdots}$};
+% \node[chain, below=6mm of callcc] (foo) {$\textbf{foo}: (A \to B) \to A$};
+\node[chain, below=6mm of callcc] (foo) {$\textbf{\vdots}$};
+
+\draw[->, thick, black] (f1.south) -- (dotsA.north);
+\draw[->, thick, black] (dotsA.south) -- (callcc.north);
+\draw[->, thick, black] (callcc.south) -- (foo.north);
+% Stack rows and their labels
+\matrix (stack) [
+  opacity=0,
+  matrix of nodes,
+  below=2mm of rightHeading,
+  xshift=9mm,
+  row sep=-0.8pt,
+  column sep=3mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 1/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=13mm,
+      font=\sffamily
+    }
+  },
+  column 2/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=west,
+      font=\normalsize
+    }
+  }
+] {
+  {$\textbf{\vdots}$}          \& $main()$\\
+  {$\textbf{\vdots}$}  \& {}\\
+  \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\call \texttt{call\_cc}\\ add x, $t_1$, $a_0$} \& $f_c$\\
+  {$\textbf{\vdots}$}  \& {}\\
+};
+
+
+% Transformation arrow from the call-chain expression to its stack fram
+\draw[overlay, ->, line width=1.6pt, black,opacity=0]
+  ([xshift=-25mm,yshift=-10mm]current page.center) --
+  ([xshift= 2mm,yshift=-10mm]current page.center);
+
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{call/cc implementation}
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\large},
+  stacktext/.style={font=\sffamily\small},
+  remember picture
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading] (leftHeading) {Call chain};
+\node[heading, right=60mm of leftHeading] (rightHeading)
+  {Stack};
+
+% Call chain: each item is positioned relative to the one above it
+\node[chain, below=2mm of leftHeading] (f1) {$main()$};
+\node[chain, below=6mm of f1] (dotsA) {$\textbf{\vdots}$};
+\node[chain, align=center, below=6mm of dotsA] (callcc) {$\textbf{\vdots}$\\[2pt] x = y + callcc(f) \\[2pt] $\textbf{\vdots}$};
+% \node[chain, below=6mm of callcc] (foo) {$\textbf{foo}: (A \to B) \to A$};
+\node[chain, below=6mm of callcc] (foo) {$\textbf{\vdots}$};
+\draw[->, thick, black] (f1.south) -- (dotsA.north);
+\draw[->, thick, black] (dotsA.south) -- (callcc.north);
+\draw[->, thick, black] (callcc.south) -- (foo.north);
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=2mm of rightHeading,
+  xshift=9mm,
+  row sep=-0.8pt,
+  column sep=3mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 1/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=10mm,
+      font=\sffamily
+    }
+  },
+  column 2/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=west,
+      font=\normalsize
+    }
+  }
+] {
+  {$\textbf{\vdots}$}          \& $main()$\\
+  |[draw=none]|{$\textbf{\vdots}$}  \& {}\\
+  \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \& $f_c$\\
+  {$\textbf{\vdots}$}  \& {call\_cc}\\
+  |[draw=none]|{$\textbf{\vdots}$}  \& |[draw=none]|{}\\
+};
+
+
+% Transformation arrow from the call-chain expression to its stack fram
+\draw[overlay, ->, line width=1.6pt, black]
+  ([xshift=-25mm,yshift=-10mm]current page.center) --
+  ([xshift= 2mm,yshift=-10mm]current page.center);
+
+\end{tikzpicture}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{call/cc implementation: internal \_callcc\_}
+\centering
+
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=25mm, yshift=-20mm]current page.north west)
+  {Stack};
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=10mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {} \& {$\textbf{\vdots}$} \\
+  $f_c$ \& \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \\
+  {call\_cc} \& {$\textbf{\vdots}$} \\
+  {} \& {$\textbf{\vdots}$} \\
+};
+
+\pause
+\node[
+  draw=none,
+  inner sep=10pt,
+  align=left,
+  font=\ttfamily\large
+] (callcc) at ([xshift=28mm,yshift=-2mm]current page.center) {
+  \textbf{\sffamily fun} \_callcc\_(f) \{\\
+  \hspace{0.5em}cont = \textbf{\sffamily\small ECaptureCont}()\\
+  \hspace{0.5em}dispatch = ELambda(\textbackslash{}x -> \textbf{\sffamily\small EInvokeCont}(cont, x))\\
+  \hspace{0.5em}res = ECall(f, [dispatch])\\
+  \hspace{0.5em}return res\\
+  \}
+};
+
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{call/cc implementation: internal \_callcc\_}
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=25mm, yshift=-20mm]current page.north west)
+  {Stack};
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=10mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {} \& {$\textbf{\vdots}$} \\
+  $f_c$ \& \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \\
+  {call\_cc} \& {$\textbf{\vdots}$} \\
+  {$f$} \& |[line width=1.3pt]|\shortstack[c]{$a_1$ = dispatch\\[0pt] $\textbf{\vdots}$} \\
+};
+
+\node[
+  draw=none,
+  inner sep=8pt,
+  align=left,
+  font=\ttfamily\large
+] (callcc) at ([xshift=28mm,yshift=5mm]current page.center) {
+  \textbf{\sffamily fun} \_callcc\_(f) \{\\
+  \hspace{0.5em}cont = \textbf{\sffamily\small ECaptureCont}()\\
+  \hspace{0.5em}dispatch = ELambda(\textbackslash{}x -> \textbf{\sffamily\small EInvokeCont}(cont, x))\\
+  \hspace{0.5em}res = ECall(f, [dispatch])\\
+  \hspace{0.5em}return res\\
+  \}
+};
+
+\pause
+\node[stacktext, align=left] at ([yshift=-10mm,xshift=-7mm]callcc.south) (r2) 
+{\textbf{ECaptureCont} and \textbf{EInvokeCont} get handled \\further in the select pass.};
+
+\end{tikzpicture}
+\end{frame}
+
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+
+\begin{frame}{call/cc implementation: capture}
+\centering
+
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=25mm, yshift=-20mm]current page.north west)
+  {Stack};
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=10mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {} \& {$\textbf{\vdots}$} \\
+  $f_c$ \& \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \\
+  {call\_cc} \& {$\textbf{\vdots}$} \\
+  {$f$} \& {$\textbf{\vdots}$} \\
+%   {call\_cc} \& \shortstack[l]{\small c = ECaptureCont()\\ \small d = (x) EInvokeCont(c, x)} \\
+};
+
+\pause
+\node[
+  draw=none,
+  inner sep=8pt,
+  align=left,
+  font=\ttfamily\normalsize
+] (callcc) at ([xshift=22mm,yshift=10mm]current page.center) {
+  \textbf{\sffamily SAssign}(lhs, ECaptureCont()) $\rightarrow$ \{\\
+  \hspace{1.5em}mv $a_0$, \textbf{\sffamily sp}\\
+  \hspace{1.5em}mv $a_1$, \textbf{\sffamily fp}\\
+  \hspace{1.5em}call "\textbf{\sffamily rt\_capture\_cont"}\\
+  \hspace{1.5em}mv $lhs\_out$, $a_0$\\
+  \}
+};
+
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-3-2.north east) {\textbf{fp}};
+
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-3-2.south east) {\textbf{sp}};
+
+\pause
+\node[
+  draw=none,
+  inner sep=6pt,
+  align=left,
+  font=\normalsize
+] (cont_obj) at ([xshift=10mm,yshift=-25mm]current page.center) {
+  \textbf{struct} \{\\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} return\_sp, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} return\_fp, \\
+  \hspace{1.5em} uint64\_t \hspace{0.8em} return\_val, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} stack\_copy \\
+  \} \textbf{continuation};
+};
+
+\draw[->, thick, black]
+  ([xshift=-18mm,yshift=-5mm]callcc.east)
+  to[out=-50,in=30]
+  node[pos=0.5, xshift=4mm, yshift=3mm, anchor=west, font=\normalsize, align=left, text width=25mm]
+    {creates object and integrates it with the gc}
+  ([yshift=-5mm]cont_obj.north east);
+\pause
+\node[
+    draw=none,
+    align=center,
+    text width=25mm
+] (stck) at ([xshift=27mm]cont_obj.east) {
+    from \textbf{gc\_stack\_begin} to \\ \textbf{sp} of call\_cc
+};
+
+\draw[->, thick, black]
+  ([xshift=0mm, yshift=-7mm]cont_obj.east)
+  to
+  ([xshift=0mm, yshift=-4mm]stck.west);
+
+\end{tikzpicture}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{call/cc implementation: invocation}
+\centering
+
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=25mm, yshift=-15mm]current page.north west)
+  {Stack};
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=10mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {} \& {$\textbf{\vdots}$} \\
+  $f_c$ \& \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \\
+  {call\_cc} \& {$\textbf{\vdots}$} \\
+  {$f$} \& {$\textbf{\vdots}$} \\
+};
+
+\node[
+  draw=none,
+  inner sep=10pt,
+  align=left,
+  font=\ttfamily\large
+] (callcc) at ([xshift=28mm,yshift=-2mm]current page.center) {
+  \textbf{\sffamily fun} \_callcc\_(f) \{\\
+  \hspace{0.5em}cont = \textbf{\sffamily\small ECaptureCont}()\\
+  \hspace{0.5em}dispatch = ELambda(\textbackslash{}x -> \textbf{\sffamily\small EInvokeCont}(cont, x))\\
+  \hspace{0.5em}res = ECall(f, [dispatch])\\
+  \hspace{0.5em}return res\\
+  \}
+};
+
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{call/cc implementation: invocation}
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=25mm, yshift=-15mm]current page.north west)
+  {Stack};
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {} \& {$\textbf{\vdots}$} \\
+  $f_c$ \& \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \\
+  {call\_cc} \& {$\textbf{\vdots}$} \\
+  {$f$} \& {$\textbf{\vdots}$} \\
+  {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
+  {lambda} \& |[minimum height=10mm]|{$EInvokeCont(cont,x)$} \\
+};
+
+\node[
+  draw=none,
+  inner sep=10pt,
+  align=left,
+  font=\ttfamily\large
+] (callcc) at ([xshift=28mm,yshift=-2mm]current page.center) {
+  \textbf{\sffamily fun} \_callcc\_(f) \{\\
+  \hspace{0.5em}cont = \textbf{\sffamily\small ECaptureCont}()\\
+  \hspace{0.5em}dispatch = ELambda(\textbackslash{}x -> \textbf{\sffamily\small EInvokeCont}(cont, x))\\
+  \hspace{0.5em}res = ECall(f, [dispatch])\\
+  \hspace{0.5em}return res\\
+  \}
+};
+
+\end{tikzpicture}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+% STEP 1
+\begin{frame}{call/cc implementation: invocation}
+\centering
+
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west)
+  {Current stack};
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
+  $f_c$ \& \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \\
+  {call\_cc} \& {$\textbf{\vdots}$} \\
+  {$f$} \& {$\textbf{\vdots}$} \\
+  {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
+  {lambda} \& {EInvokeCont(cont, x)} \\
+%   {call\_cc} \& \shortstack[l]{\small c = ECaptureCont()\\ \small d = (x) EInvokeCont(c, x)} \\
+};
+
+\pause
+\node[heading, right=57mm of leftHeading] (rightHeading)
+  {Stored stack};
+
+\matrix (stack_s) [
+  matrix of nodes,
+  below=2mm of rightHeading,
+  xshift=7mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 1/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 2/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  |[draw=none]|{$\textbf{\vdots}$} \& {} \\[3pt]
+  \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \& {$f_c$}\\
+  {$\textbf{\vdots}$} \& {call\_cc} \\
+};
+
+
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-6-2.south east) {$\mathbf{sp}_{\mathbf{c}}$};
+
+\node[anchor=east, font=\small, inner sep=0pt]
+  at ([xshift=-2mm]stack_s-3-1.south west) {$\mathbf{sp}_{\mathbf{s}}$};
+
+% \node[anchor=north, inner sep=0pt, font=\Large]
+%   at ([yshift=0mm, xshift=-50mm]stack_s.north) (m1){$\mathbf{sp}_{\mathbf{c}} < \mathbf{sp}_{\mathbf{s}}$};
+
+\pause
+\node[anchor=north, inner sep=0pt, font=\large]
+  at ([yshift=-12mm, xshift=-10mm]stack_s.south) {\textbf{1.} Set \textbf{sp} to the lower of $\mathbf{sp}_{\mathbf{c}}$ and $\mathbf{sp}_{\mathbf{s}}$};
+
+\pause
+\node[anchor=north, inner sep=0pt, font=\large, align=left]
+  at ([yshift=-12mm, xshift=-10mm]stack_s.south) 
+  {\textbf{1.} Set \textbf{sp} to the lower of $\mathbf{sp}_{\mathbf{c}}$ and $\mathbf{sp}_{\mathbf{s}}$\\
+       \hspace{1.25em}Here: $\mathbf{sp}_{\mathbf{c}} = \mathbf{sp}$};
+  
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-6-2.south east) {$\mathbf{sp}_{\mathbf{c}} = \mathbf{sp}$};
+
+\end{tikzpicture}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+% STEP 2
+\begin{frame}{call/cc implementation: invocation}
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west)
+  {Current stack};
+
+\node[heading, right=57mm of leftHeading] (rightHeading)
+  {Stored stack};
+
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=-2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
+  $f_c$ \& \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \\
+  {call\_cc} \& {$\textbf{\vdots}$} \\
+  {$f$} \& {$\textbf{\vdots}$} \\
+  {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
+  {lambda} \& {$EInvokeCont(cont, x)$} \\
+  {} \& {$rt\_invoke\_cont$} \\
+%   {call\_cc} \& \shortstack[l]{\small c = ECaptureCont()\\ \small d = (x) EInvokeCont(c, x)} \\
+};
+
+\matrix (stack_s) [
+  matrix of nodes,
+  below=-2mm of rightHeading,
+  xshift=7mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 1/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 2/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  |[draw=none]|{$\textbf{\vdots}$} \& {} \\[3pt]
+  \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \& {$f_c$}\\
+  {$\textbf{\vdots}$} \& {call\_cc} \\
+};
+
+
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-6-2.south east) {$\mathbf{sp}_{\mathbf{c}} = \mathbf{sp}$};
+
+\node[anchor=east, font=\small, inner sep=0pt]
+  at ([xshift=-2mm]stack_s-3-1.south west) {$\mathbf{sp}_{\mathbf{s}}$};
+
+\only<1>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-8mm,xshift=-10mm]stack_s.south) {
+  \textbf{2.} Call runtime function \textbf{rt\_invoke\_cont}\\[3pt]
+};}
+
+% \pause
+\only<2->{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-8mm,xshift=-10mm]stack_s.south) {
+  \textbf{2.} Call runtime function \textbf{rt\_invoke\_cont}\\[3pt]
+  \hspace{1em}\textbullet\ overwrite current stack with stored one\\[3pt]
+};}
+
+\only<2->{\draw[->, thick, black] ([xshift=-3mm]stack_s-2-1.west) to node[draw=none, pos=0.5, above=1mm] {\large \textbf{Copy}} ([xshift=3mm]stack-2-2.east);
+}
+\only<2->{
+  \draw[-, thick, black] (stack-2-2.north west) to (stack-7-2.north east);
+  \draw[-, thick, black] (stack-2-2.north east) to (stack-7-2.north west);
+}
+
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{call/cc implementation: invocation}
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west)
+  {Current stack};
+
+\node[heading, right=57mm of leftHeading] (rightHeading)
+  {Stored stack};
+
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=-2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=5mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
+  $f_c$ \& \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \\
+  {call\_cc} \& {$\textbf{\vdots}$} \\[10pt]
+  {} \& |[draw=none]|{$\textbf{\vdots}$} \\[10pt]
+  {lambda} \& {$EInvokeCont(cont, x)$}\\
+  {} \& |[minimum height=10mm]|{$rt\_invoke\_cont$} \\
+};
+
+\matrix (stack_s) [
+  matrix of nodes,
+  below=-2mm of rightHeading,
+  xshift=7mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 1/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 2/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  |[draw=none]|{$\textbf{\vdots}$} \& {} \\[3pt]
+  \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \& {$f_c$}\\
+  {$\textbf{\vdots}$} \& {call\_cc} \\
+};
+
+
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-5-2.south east) {$\mathbf{sp}_{\mathbf{c}} = \mathbf{fp}$};
+
+\node[anchor=east, font=\small, inner sep=0pt]
+  at ([xshift=-2mm]stack_s-3-1.south west) {$\mathbf{sp}_{\mathbf{s}}$};
+
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-6-2.south east) {$\mathbf{sp}$};
+
+
+\draw[-, thick, black] (stack-5-2.north west) -- (stack-5-2.south east);
+\draw[-, thick, black] (stack-5-2.north east) -- (stack-5-2.south west);
+\only<1>{\draw[->, thick, black] ([xshift=-3mm]stack_s-2-1.west) to node[draw=none, pos=0.5, above=1mm] {\large \textbf{Copy}} ([xshift=3mm]stack-2-2.east);
+}
+
+\only<1>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-8mm,xshift=-10mm]stack_s.south) {
+  \textbf{2.} Call runtime function \textbf{rt\_invoke\_cont}\\[3pt]
+  \hspace{1em}\textbullet\ overwrite current stack with stored one\\[3pt]
+%   \hspace{1em}\textbullet\ copy invocation argument into return\_val\\[3pt]
+};}
+
+\only<2>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-8mm,xshift=-10mm]stack_s.south) {
+  \textbf{2.} Call runtime function \textbf{rt\_invoke\_cont}\\[3pt]
+  \hspace{1em}\textbullet\ overwrite current stack with stored one\\[3pt]
+  \hspace{1em}\textbullet\ copy invocation argument into return\_val\\[3pt]
+};}
+
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{call/cc implementation: invocation}
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west)
+  {Current stack};
+
+\node[heading, right=50mm of leftHeading] (rightHeading)
+  {Continuation object};
+
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=-2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=5mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
+  $f_c$ \& \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \\
+  {call\_cc} \& {$\textbf{\vdots}$} \\[10pt]
+  {} \& |[draw=none]|{$\textbf{\vdots}$} \\[10pt]
+  {lambda} \& {$EInvokeCont(cont, x)$}\\
+  {} \& |[minimum height=10mm]|{$rt\_invoke\_cont$} \\
+};
+
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-6-2.north east) {$\mathbf{sp}_{\mathbf{c}} = \mathbf{fp}$};
+
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-6-2.south east) {$\mathbf{sp}$};
+
+
+\draw[-, thick, black] (stack-5-2.north west) -- (stack-5-2.south east);
+\draw[-, thick, black] (stack-5-2.north east) -- (stack-5-2.south west);
+
+\node[
+  draw=none,
+  inner sep=6pt,
+  align=left,
+  font=\large
+] (cont_obj) at ([xshift=-7mm,yshift=-22mm]rightHeading) {
+  \textbf{struct} \{\\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} return\_sp, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} return\_fp, \\
+  \hspace{1.5em} uint64\_t \hspace{0.8em} return\_val, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} stack\_copy \\
+  \} \textbf{continuation};
+};
+
+\only<1>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-6mm,xshift=-13mm]stack_s.south) {
+  \textbf{2.} Call runtime function \textbf{rt\_invoke\_cont}\\[3pt]
+  \hspace{1em}\textbullet\ overwrite current stack with stored one\\[3pt]
+  \hspace{1em}\textbullet\ copy invocation argument into return\_val\\[3pt]
+%   \hspace{1em}\textbullet\ return updated object\\[3pt]
+};}
+
+\only<2>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-6mm,xshift=-13mm]stack_s.south) {
+  \textbf{2.} Call runtime function \textbf{rt\_invoke\_cont}\\[3pt]
+  \hspace{1em}\textbullet\ overwrite current stack with stored one\\[3pt]
+  \hspace{1em}\textbullet\ copy invocation argument into return\_val\\[3pt]
+  \hspace{1em}\textbullet\ return updated object\\[3pt]
+};}
+
+\end{tikzpicture}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+% STEP 3
+\begin{frame}{call/cc implementation: invocation}
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west)
+  {Current stack};
+
+\node[heading, right=50mm of leftHeading] (rightHeading)
+  {Continuation object};
+
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=-2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=5mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
+  $f_c$ \& \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \\
+  {call\_cc} \& {$\textbf{\vdots}$} \\[10pt]
+  {} \& |[draw=none]|{$\textbf{\vdots}$} \\[10pt]
+  {} \& |[
+  minimum height=10mm,
+  path picture={
+    \draw[black,thick]
+      (path picture bounding box.north west) --
+      (path picture bounding box.south east);
+    \draw[black,thick]
+      (path picture bounding box.south west) --
+      (path picture bounding box.north east);
+  }
+]|{$rt\_invoke\_cont$} \\
+};
+
+\uncover<2->{\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-5-2.north east) {$\mathbf{sp}$};}
+
+\node[
+  draw=none,
+  inner sep=6pt,
+  align=left,
+  font=\large
+] (cont_obj) at ([xshift=-7mm,yshift=-22mm]rightHeading) {
+  \textbf{struct} \{\\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} return\_sp, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} return\_fp, \\
+  \hspace{1.5em} uint64\_t \hspace{0.8em} return\_val, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} stack\_copy \\
+  \} \textbf{continuation};
+};
+
+\only<1>{\node[
+  text width=70mm,
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-4mm,xshift=-13mm]stack_s.south) {
+  \textbullet\ \textbf{rt\_invoke\_cont} returns back into code of \textbf{EInvokeCont}\\[1pt]
+};}
+
+\only<2>{\node[
+  text width=70mm,
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-4mm,xshift=-13mm]stack_s.south) {
+  \textbullet\ \textbf{rt\_invoke\_cont} returns back into code of \textbf{EInvokeCont}\\[1pt]
+  \textbullet\ control registers point to the frame above, which is now out of scope\\[1pt] 
+};}
+
+\only<3>{\node[
+  text width=70mm,
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-4mm,xshift=-13mm]stack_s.south) {
+  \textbullet\ \textbf{rt\_invoke\_cont} returns back into code of \textbf{EInvokeCont}\\[1pt]
+  \textbullet\ control registers point to the frame above, which is now out of scope\\[1pt] 
+  \textbullet\ make a \textbf{jmp} to an internal cleanup label
+};}
+
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{call/cc implementation: invocation}
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west)
+  {Current stack};
+
+\node[heading, right=50mm of leftHeading] (rightHeading)
+  {Continuation object};
+
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=-2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=5mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
+  $f_c$ \& \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \\
+  {call\_cc} \& {$\textbf{\vdots}$} \\[10pt]
+  {} \& |[draw=none]|{$\textbf{\vdots}$} \\[10pt]
+  {} \& |[
+  minimum height=10mm,
+  path picture={
+    \draw[black,thick]
+      (path picture bounding box.north west) --
+      (path picture bounding box.south east);
+    \draw[black,thick]
+      (path picture bounding box.south west) --
+      (path picture bounding box.north east);
+  }
+]|{$rt\_invoke\_cont$} \\
+};
+
+\only<1>{\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-5-2.north east) {$\mathbf{sp}$};
+}
+\node[
+  draw=none,
+  inner sep=6pt,
+  align=left,
+  font=\large
+] (cont_obj) at ([xshift=-7mm,yshift=-22mm]rightHeading) {
+  \textbf{struct} \{\\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} return\_sp, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} return\_fp, \\
+  \hspace{1.5em} uint64\_t \hspace{0.8em} return\_val, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} stack\_copy \\
+  \} \textbf{continuation};
+};
+
+\only<1>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-6mm,xshift=-13mm]stack_s.south) {
+  \textbf{\_callcc\_cleanup} label:\\[3pt]
+%   \hspace{1em}\textbullet\ set \textbf{sp} and \textbf{fp} from continuation object\\[3pt]
+%   \hspace{1em}\textbullet\ set \textbf{a0} to continuation argument\\[3pt]
+%   \hspace{1em}\textbullet\ \textbf{jmp} to \textbf{\_callcc\_conclusion}
+};}
+
+\only<2>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-6mm,xshift=-13mm]stack_s.south) {
+  \textbf{\_callcc\_cleanup} label:\\[3pt]
+  \hspace{1em}\textbullet\ set \textbf{sp} and \textbf{fp} from continuation object\\[3pt]
+%   \hspace{1em}\textbullet\ set \textbf{a0} to continuation argument\\[3pt]
+%   \hspace{1em}\textbullet\ \textbf{jmp} to \textbf{\_callcc\_conclusion}
+};}
+
+\only<2->{
+    \node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-3-2.south east) {$\mathbf{sp}$};
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-3-2.north east) {$\mathbf{fp}$};
+}
+
+\only<2->{
+\draw[->, thick, black] ([yshift=2mm,xshift=7mm]cont_obj.west) to ([xshift=7mm,yshift=1mm]stack-3-2.north east);
+\draw[->, thick, black] ([yshift=7mm,xshift=7mm]cont_obj.west) to ([xshift=7mm,yshift=2mm]stack-3-2.south east);
+}
+
+\only<3>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-6mm,xshift=-13mm]stack_s.south) {
+  \textbf{\_callcc\_cleanup} label:\\[3pt]
+  \hspace{1em}\textbullet\ set \textbf{sp} and \textbf{fp} from continuation object\\[3pt]
+  \hspace{1em}\textbullet\ set \textbf{a0} to \textbf{return\_val }\\[3pt]
+%   \hspace{1em}\textbullet\ \textbf{jmp} to \textbf{\_callcc\_conclusion}
+};}
+
+\only<4>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-6mm,xshift=-13mm]stack_s.south) {
+  \textbf{\_callcc\_cleanup} label:\\[3pt]
+  \hspace{1em}\textbullet\ set \textbf{sp} and \textbf{fp} from continuation object\\[3pt]
+  \hspace{1em}\textbullet\ set \textbf{a0} to \textbf{return\_val }\\[3pt]
+  \hspace{1em}\textbullet\ \textbf{jmp} to \textbf{\_callcc\_conclusion}
+};}
+
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{call/cc implementation: invocation}
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west)
+  {Current stack};
+
+\node[heading, right=50mm of leftHeading] (rightHeading)
+  {Continuation object};
+
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=-2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=5mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
+  $f_c$ \& \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \\
+  {call\_cc} \& \shortstack[c]{-8(fp): ra\\ -16(fp): prev\_fp \\ $\textbf{\vdots}$} \\[10pt]
+};
+
+\node[
+  draw=none,
+  inner sep=6pt,
+  align=left,
+  font=\large
+] (cont_obj) at ([xshift=-7mm,yshift=-22mm]rightHeading) {
+  \textbf{struct} \{\\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} return\_sp, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} return\_fp, \\
+  \hspace{1.5em} uint64\_t \hspace{0.8em} return\_val, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} stack\_copy \\
+  \} \textbf{continuation};
+};
+
+\only<1>{\node[
+  text width=0.8\paperwidth,  
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-30mm,xshift=0mm]current page.center) {
+  With all registers set appropriately, \textbf{\_callcc\_conclusion} can return back to the code after the call, and execution can return as normal.\\[3pt]
+%   \hspace{1em}\textbullet\ set \textbf{sp} and \textbf{fp} from continuation object\\[3pt]
+%   \hspace{1em}\textbullet\ set \textbf{a0} to continuation argument\\[3pt]
+%   \hspace{1em}\textbullet\ \textbf{jmp} to \textbf{\_callcc\_conclusion}
+};}
+
+\only<1->{
+    \node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-3-2.south east) {$\mathbf{sp}$};
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-3-2.north east) {$\mathbf{fp}$};
+}
+
+\draw[->, thick, black]
+  ([xshift=-12mm,yshift=-3mm]stack-3-2.north east)
+  to[out=0, in=-20, looseness=1.4]
+  ([xshift=-11mm,yshift=-4mm]stack-2-2.east);
+
+% \only<1->{
+% \draw[->, thick, black] ([yshift=2mm,xshift=7mm]cont_obj.west) to ([xshift=7mm,yshift=1mm]stack-3-2.north east);
+% \draw[->, thick, black] ([yshift=7mm,xshift=7mm]cont_obj.west) to ([xshift=7mm,yshift=2mm]stack-3-2.south east);
+% }
+
+\end{tikzpicture}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{call/cc implementation: a second scenario}
+\Large
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{1.5em}
+
+We have looked at a typical scenario where the continuation invocation occurs further down the call-chain after \textbf{call\_cc}.
+
+\pause
+\par
+However, a continuation can also be stored(e.g. in a global variable) and be invoked later from anywhere.
+
+\pause
+\par
+We could then have:
+\vspace{-0.5em}
+\begin{itemize}
+  \setlength{\itemsep}{0.1em}
+  \item invocation happens outside of the call-chain of \textbf{call\_cc}
+  \item stored stack may be bigger than the active stack
+\end{itemize}
+
+\pause
+Copying the stored stack over would then also overwrite the stack frame of \textbf{rt\_invoke\_cont}, which would be actively running.
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{call/cc implementation: a second scenario}
+\centering
+
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west)
+  {Current stack};
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {main} \& {$\textbf{\vdots}$} \\
+  {lambda} \& {EInvokeCont(cont, x)} \\
+};
+
+\node[heading, right=57mm of leftHeading] (rightHeading)
+  {Stored stack};
+
+\matrix (stack_s) [
+  matrix of nodes,
+  below=2mm of rightHeading,
+  xshift=7mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 1/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 2/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  |[draw=none]|{$\textbf{\vdots}$} \& {} \\[3pt]
+  \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \& {$f_c$}\\
+  {$\textbf{\vdots}$} \& {call\_cc} \\
+};
+
+
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-2-2.south east) {$\mathbf{sp}_{\mathbf{c}}$};
+
+\node[anchor=east, font=\small, inner sep=0pt]
+  at ([xshift=-2mm]stack_s-3-1.south west) {$\mathbf{sp}_{\mathbf{s}}$};
+
+% \node[anchor=north, inner sep=0pt, font=\Large]
+%   at ([yshift=0mm, xshift=-50mm]stack_s.north) (m1){$\mathbf{sp}_{\mathbf{c}} < \mathbf{sp}_{\mathbf{s}}$};
+
+% \pause
+% \node[anchor=north, inner sep=0pt, font=\large]
+%   at ([yshift=-12mm, xshift=-10mm]stack_s.south) {\textbf{1.} Set \textbf{sp} to the lower of $\mathbf{sp}_{\mathbf{c}}$ and $\mathbf{sp}_{\mathbf{s}}$};
+
+\pause
+\node[anchor=north, inner sep=0pt, font=\large, align=left]
+  at ([yshift=-12mm, xshift=-10mm]stack_s.south) 
+  {\textbf{1.} Set \textbf{sp} to the lower of $\mathbf{sp}_{\mathbf{c}}$ and $\mathbf{sp}_{\mathbf{s}}$\\
+       \hspace{1.25em}Here: $\mathbf{sp} = \mathbf{sp}_{\mathbf{s}}$};
+  
+% \node[anchor=west, font=\small, inner sep=0pt]
+%   at ([xshift=2mm]stack-6-2.south east) {$\mathbf{sp}_{\mathbf{c}} = \mathbf{sp}$};
+
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{call/cc implementation: a second scenario}
+\centering
+
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west)
+  {Current stack};
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=2mm of leftHeading,
+  xshift=0-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {main} \& {$\textbf{\vdots}$} \\
+  {lambda} \& {EInvokeCont(cont, x)} \\
+  {} \&|[minimum height = 18.5mm]| {$\textbf{\vdots}$}\\
+};
+
+\node[heading, right=57mm of leftHeading] (rightHeading)
+  {Stored stack};
+
+\matrix (stack_s) [
+  matrix of nodes,
+  below=2mm of rightHeading,
+  xshift=7mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 1/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 2/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  |[draw=none]|{$\textbf{\vdots}$} \& {} \\[3pt]
+  \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \& {$f_c$}\\
+  {$\textbf{\vdots}$} \& {call\_cc} \\
+};
+
+
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-2-2.south east) (spc) {$\mathbf{sp}_{\mathbf{c}}$};
+
+\node[anchor=east, font=\small, inner sep=0pt]
+  at ([xshift=-2mm]stack_s-3-1.south west) (sps){$\mathbf{sp}_{\mathbf{s}}$};
+
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-3-2.south east) (spm){$\mathbf{sp}$};
+
+\draw[->, thick, black] ([xshift=-10mm]sps) to ([xshift=3mm]spm);
+
+\node[anchor=north, inner sep=0pt, font=\large, align=left]
+  at ([yshift=-12mm, xshift=-10mm]stack_s.south) 
+  {\textbf{1.} Set \textbf{sp} to the lower of $\mathbf{sp}_{\mathbf{c}}$ and $\mathbf{sp}_{\mathbf{s}}$\\
+       \hspace{1.25em}Here: $\mathbf{sp} = \mathbf{sp}_{\mathbf{s}}$};
+
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{call/cc implementation: a second scenario}
+\centering
+
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west)
+  {Current stack};
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {main} \& {$\textbf{\vdots}$} \\
+  {lambda} \& {EInvokeCont(cont, x)} \\
+  {} \&|[minimum height = 18.5mm]| {$\textbf{\vdots}$}\\
+  {} \& {$rt\_invoke\_cont$}\\
+};
+
+\node[heading, right=57mm of leftHeading] (rightHeading)
+  {Stored stack};
+
+\matrix (stack_s) [
+  matrix of nodes,
+  below=2mm of rightHeading,
+  xshift=7mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 1/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 2/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  |[draw=none]|{$\textbf{\vdots}$} \& {} \\[3pt]
+  \shortstack[l]{mv $t_1$, y\\ mv $a_1$, $f$ \\ \textbf{call \textit{call\_cc}}\\ add x, $t_1$, $a_0$} \& {$f_c$}\\
+  {$\textbf{\vdots}$} \& {call\_cc} \\
+};
+
+
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-2-2.south east) (spc) {$\mathbf{sp}_{\mathbf{c}}$};
+
+\node[anchor=east, font=\small, inner sep=0pt]
+  at ([xshift=-2mm]stack_s-3-1.south west) (sps){$\mathbf{sp}_{\mathbf{s}}$};
+
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-3-2.south east) (spm){$\mathbf{sp}$};
+
+\draw[->, thick, black] ([xshift=-10mm]sps) to ([xshift=3mm]spm);
+
+\only<1>{\node[anchor=north, inner sep=0pt, font=\large, align=left, text width = 0.9\paperwidth]
+  at ([yshift=-12mm, xshift=-40mm]stack_s.south) 
+  {\textbf{2.} Call runtime function \textbf{rt\_invoke\_cont} $\longrightarrow$ it will create its own stack frame, overwriting anything that was there.\\
+    %    \hspace{1.25em}Here: $\mathbf{sp} = \mathbf{sp}_{\mathbf{s}}$
+};};
+
+\only<2>{\node[anchor=north, inner sep=0pt, font=\large, align=left, text width = 0.9\paperwidth]
+  at ([yshift=-12mm, xshift=-40mm]stack_s.south) 
+  {\textbf{2.} Call runtime function \textbf{rt\_invoke\_cont} $\longrightarrow$ it will create its own stack frame, overwriting anything that was there.\\ 
+  \hspace{1.25em}Everything else will proceed as previously shown.\\
+    %    \hspace{1.25em}Here: $\mathbf{sp} = \mathbf{sp}_{\mathbf{s}}$
+};};
+
+\end{tikzpicture}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{shift\textbackslash reset implementation}
+\vspace{1em}
+
+\pause
+\begin{minipage}{0.92\textwidth}
+  \centering
+  \Large
+  While seemingly similar to \textbf{call\_cc}, the implementation of
+  \textbf{shift\_reset} has some added complexities
+\end{minipage}
+
+\vspace{2em}
+
+\pause
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  process/.style={font=\Large, inner sep=2pt}
+]
+  % shift row
+  \node[process] (shift) {\texttt{shift}};
+  \node[process, right=18mm of shift] (eshift) {\texttt{EShift(f)}};
+  \node[process, right=18mm of eshift] (ecallshift)
+    {\texttt{ECall("\_shift\_", f)}};
+
+  \draw[->, thick] (shift.east) --
+    node[above=3pt, font=\small] {parse} (eshift.west);
+  \draw[->, thick] (eshift.east) -- (ecallshift.west);
+
+  % reset row
+  \node[process, below=10mm of shift] (reset) {\texttt{reset}};
+  \node[process, right=18mm of reset] (ereset) {\texttt{EReset(g)}};
+  \node[process, right=18mm of ereset] (ecallreset)
+    {\texttt{ECall("\_reset\_", g)}};
+
+  \draw[->, thick] (reset.east) --
+    node[above=3pt, font=\small] {parse} (ereset.west);
+  \draw[->, thick] (ereset.east) -- (ecallreset.west);
+\end{tikzpicture}
+
+\vspace{2em}
+
+\pause
+\begin{minipage}{0.92\textwidth}
+    \centering
+    \Large
+    4 internal functions in total\\[0.1em]
+    All implemented in assembly in a new pass right before \textbf{add\_prelude}
+\end{minipage}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{shift\textbackslash reset implementation}
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\large},
+  stacktext/.style={font=\sffamily\small},
+  remember picture
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west) (leftHeading) {Call chain};
+% \node[heading, right=60mm of leftHeading] (rightHeading)
+%   {Stack};
+
+% Call chain: each item is positioned relative to the one above it
+\node[chain, below=-1mm of leftHeading] (f1) {$\textbf{\vdots}$};
+\node[chain, align=center, below=3mm of f1] (dotsA) {$\textbf{\vdots}$\\[1pt] x = y + reset(f) \\[1pt] $\textbf{\vdots}$};
+\node[chain, align=center, below=3mm of dotsA] (callcc) {$\textbf{\vdots}$\\[1pt] shift(g) \\[1pt] $\textbf{\vdots}$};
+% \node[chain, align=center, below=3mm of callcc] (shift) {$\textbf{\vdots}$\\[1pt] x = y + reset(f) \\[1pt] $\textbf{\vdots}$};
+% \node[chain, below=2mm of callcc,align=left] (foo) {$\textbf{f}: (() \to A) \to A$\\[1pt] $\textbf{g}: ((A \to B) \to B) \to A$};
+\node[chain, below=2mm of callcc, align=center] (foo) {$\textbf{\vdots}$\\ k(x)};
+
+\draw[->, thick, black] (f1.south) -- ([yshift=-2mm]dotsA.north);
+\draw[->, thick, black] (dotsA.south) -- ([yshift=-2mm]callcc.north);
+\draw[->, thick, black] (callcc.south) -- ([yshift=-2mm]foo.north);
+
+\pause
+\node[
+  chain,
+  anchor=north west,
+  align=left,
+  text width=.52\paperwidth
+] (r1) at ([xshift=-13mm,yshift=-20mm]current page.north)
+  {We require 3 operations:};
+
+\pause
+\node[
+  anchor=north west,
+  align=left,
+  text width=.52\paperwidth,
+  font=\sffamily\normalsize
+] (r4) at ([yshift=-3mm]r1.south west)
+  {\textbf{1. Delimiter setting:} Set a delimiter on the stack frame of \textbf{reset}.};
+
+
+\pause
+\node[
+  anchor=north west,
+  align=left,
+  text width=.52\paperwidth,
+  font=\sffamily\normalsize
+] (r2) at ([yshift=-3mm]r4.south west)
+  {\textbf{2. Continuation capturing:} When \textbf{shift} is called, copy all stack frames between it and the delimiter on the heap.};
+
+\pause
+\node[
+  anchor=north west,
+  align=left,
+  text width=.52\paperwidth,
+  font=\sffamily\normalsize
+] (r3) at ([yshift=-3mm]r2.south west)
+  {\textbf{3. Continuation invocation:} On invocation, copy stored stack below current stack frame and resume execution from the \textbf{shift} call point. };
+
+\end{tikzpicture}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{shift\textbackslash reset implementation: reset}
+\centering
+
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west)
+  {Current stack};
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
+  $f_c$ \& \shortstack[c]{mv $a_1$, $f$ \\ \textbf{call \textit{reset}}\\ \small $\textbf{\vdots}$} \\
+  {reset} \& |[name=rst]|{$\textbf{\vdots}$} \\
+  |[visible on=<3->]|{f} \& |[visible on=<3->]|{$\textbf{\vdots}$} \\
+};
+
+\only<2->{\node[heading, right=57mm of leftHeading] (rightHeading)
+  {Reset Context};}
+
+\only<2->{\node[
+  draw=none,
+  inner sep=6pt,
+  align=left,
+  font=\large
+] (cont_obj) at ([xshift=-7mm,yshift=-22mm]rightHeading) {
+  \textbf{struct} \{\\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} boundary\_sp, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} boundary\_fp, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} boundary\_ra, \\
+  \hspace{1.5em} rt\_reset\_context* \hspace{0.8em} prev \\
+  \} \textbf{rt\_reset\_context};
+};
+}
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-4-2.north east) {$\mathbf{sp}$};
+
+\node[anchor=west, font=\small, inner sep=0pt]
+  at ([xshift=2mm]stack-2-2.south east) {$\mathbf{fp}$};
+
+\only<2->{
+  \draw[black, line width=2pt]
+  (rst.south west) -- (rst.south east);
+};
+
+\only<2>{
+  \node[anchor=north, inner sep=0pt, font=\large, align=left]
+  at ([yshift=-8mm, xshift=-12mm]stack_s.south) 
+  {On call to \textbf{reset}:\\
+       \hspace{1.25em}\textbullet\ push delimiter object to runtime list\\
+      %  \hspace{1.25em}\textbullet\ call function \textbf{f}
+    };
+};
+
+\only<3>{
+  \node[anchor=north, inner sep=0pt, font=\large, align=left]
+  at ([yshift=-8mm, xshift=-12mm]stack_s.south) 
+  {On call to \textbf{reset}:\\
+       \hspace{1.25em}\textbullet\ push delimiter object to runtime list\\
+       \hspace{1.25em}\textbullet\ call function \textbf{f}
+    };
+};
+  
+\end{tikzpicture}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{shift\textbackslash reset implementation: shift}
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west)
+  {Current stack};
+
+\uncover<4->{\node[heading, right=50mm of leftHeading] (rightHeading)
+  {Continuation object};}
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=-2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  % {} \& |[draw=none]|{$\textbf{\vdots}$} \\[3pt]
+  $f_r$ \& \shortstack[l]{mv $a_1$, $f$ \\ \textbf{call \textit{reset}}\\ add x, $t_1$, $a_0$} \\
+  {reset} \& |[name=rst]|{$\textbf{\vdots}$} \\
+  {$f$} \& {$\textbf{\vdots}$}\\%\shortstack[c]{$\textbf{\vdots}$\\[0.5pt]$k(x)$\\[-2mm]$\textbf{\vdots}$} \\
+  {} \& \shortstack[c]{$frame_1$\\ $\textbf{\vdots}$ \\ $frame_n$} \\
+  {$f_s$} \& |[name=shft]|{$1 + \tikzmark{shiftg}{\ensuremath{shift(g)}} * 2$}  \\
+  {} \& |[visible on=<2->]|{\tikzmark{shiftrow}{$shift$}}  \\
+%   {call\_cc} \& \shortstack[l]{\small c = ECaptureCont()\\ \small d = (x) EInvokeCont(c, x)} \\
+};
+
+\draw[black, line width=2pt]
+  (rst.south west) -- (rst.south east);
+
+\uncover<3->{\draw[black, line width=2pt]
+  (shft.south west) -- (shft.south east);}
+
+% \draw[rounded corners=1pt, blue!70!black, line width=1.2pt]
+%   (frameStartLabel.north west) rectangle (frameEnd.south east);
+
+\uncover<4->{\node[
+  draw=none,
+  inner sep=6pt,
+  align=left,
+  font=\large
+] (cont_obj) at ([xshift=-7mm,yshift=-22mm]rightHeading) {
+  \textbf{struct} \{\\
+  \hspace{1.5em} uint64\_t \hspace{0.8em} nr\_frames, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} shift\_ra, \\
+  \hspace{1.5em} \tikzmarknode{stackcopy}{uint64\_t} \hspace{0.8em} stack\_copy, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} stack\_frame\_sizes \\
+  \} \textbf{delimited\_continuation};
+};}
+
+\coordinate (braceMid) at
+  ($(rst.south east)!0.5!(shft.south east)$);
+
+% Draw the brace from top to bottom, offset 3mm to the right
+\uncover<3-6>{\draw[decorate, decoration={brace, amplitude=5mm},
+      black, line width=1.2pt]
+  ([xshift=3mm]rst.south east) --
+  ([xshift=3mm]shft.south east);}
+
+% The brace tip is 5mm beyond its spine
+\uncover<4-6>{\draw[->, black, line width=1.2pt]
+  ([xshift=8.5mm]braceMid) -- ([xshift=-1mm,yshift=-1mm]stackcopy.west);
+}
+
+\only<2-4>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-5mm,xshift=-13mm]stack_s.south) {
+  {\large On call to \textbf{shift}}:\\[3pt]
+  \hspace{1em}\textbullet\ copy stack between $reset$ and $shift$ frames\\[2pt]
+  % \hspace{1em}\textbullet\ store $ra$ of $shift$ frame\\[2pt]
+  % \hspace{1em}\textbullet\ copy frame sizes of $frame_1$ to $frame_n$
+};}
+
+\only<5>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-5mm,xshift=-13mm]stack_s.south) {
+  {\large On call to \textbf{shift}}:\\[3pt]
+  \hspace{1em}\textbullet\ copy stack between $reset$ and $shift$ frames\\[2pt]
+  \hspace{1em}\textbullet\ store $ra$ of $shift$ frame\\[2pt]
+  % \hspace{1em}\textbullet\ copy frame sizes of $frame_1$ to $frame_n$
+};}
+
+\only<6>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-5mm,xshift=-13mm]stack_s.south) {
+  {\large On call to \textbf{shift}}:\\[3pt]
+  \hspace{1em}\textbullet\ copy stack between $reset$ and $shift$ frames\\[2pt]
+  \hspace{1em}\textbullet\ store $ra$ of $shift$ frame\\[2pt]
+  \hspace{1em}\textbullet\ copy frame sizes of $f$ to $f_s$
+};}
+
+\draw[->, thick, visible on=<5-6>]
+  ([xshift=-15mm]stack-6-2.east)
+  to[out=0, in=-30, looseness=1.4]
+  node[midway, right=3pt, below=2pt] {$ra$}
+  ([xshift=-14mm,yshift=2mm]stack-5-2.east);
+
+\only<7-8>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left
+] at ([yshift=-5mm,xshift=-13mm]stack_s.south) {
+  {\large On call to \textbf{shift}}:\\[3pt]
+  \hspace{1em}\textbullet\ rewind stack back to nearest \textbf{reset} delimiter\\[2pt]
+  % \hspace{1em}\textbullet\ store $ra$ of $shift$ frame\\[2pt]
+  % \hspace{1em}\textbullet\ copy frame sizes of $frame_1$ to $frame_n$
+};}
+
+\only<8>{
+  \draw[-, thick, black] (stack-3-2.north west) to (stack-6-2.north east);
+  \draw[-, thick, black] (stack-3-2.north east) to (stack-6-2.north west);
+}
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{shift\textbackslash reset implementation: shift}
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west)
+  {Current stack};
+
+\uncover<1->{\node[heading, right=50mm of leftHeading] (rightHeading)
+  {Continuation object};}
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=-2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  $f_r$ \& \shortstack[l]{mv $a_1$, $f$ \\ \textbf{call \textit{reset}}\\ add x, $t_1$, $a_0$} \\
+  {reset} \& |[name=rst]|{$\textbf{\vdots}$} \\
+  {} \& {$shift$}  \\
+  |[visible on=<2>]| {g} \& |[visible on=<2>]| {$\textbf{\vdots}$}\\
+};
+
+\draw[black, line width=2pt]
+  (rst.south west) -- (rst.south east);
+
+\uncover<1->{\node[
+  draw=none,
+  inner sep=6pt,
+  align=left,
+  font=\large
+] (cont_obj) at ([xshift=-7mm,yshift=-22mm]rightHeading) {
+  \textbf{struct} \{\\
+  \hspace{1.5em} uint64\_t \hspace{0.8em} nr\_frames, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} shift\_ra, \\
+  \hspace{1.5em} \tikzmarknode{stackcopy}{uint64\_t} \hspace{0.8em} stack\_copy, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} stack\_frame\_sizes \\
+  \} \textbf{delimited\_continuation};
+};}
+
+\only<1>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left,
+  text width = 0.55\paperwidth
+] at ([yshift=-5mm,xshift=-13mm]stack_s.south) {
+  {\large On call to \textbf{shift}}:\\[3pt]
+  \hspace{1em}\textbullet\ rewind stack back to nearest \textbf{reset} delimiter\\[2pt]
+  % \hspace{1em}\textbullet\ store $ra$ of $shift$ frame\\[2pt]
+  % \hspace{1em}\textbullet\ copy frame sizes of $frame_1$ to $frame_n$
+};}
+
+\only<2>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left,
+  text width = 0.55\paperwidth
+] at ([yshift=-5mm,xshift=-13mm]stack_s.south) {
+  {\large On call to \textbf{shift}}:\\[3pt]
+  \hspace{1em}\textbullet\ rewind stack back to nearest \textbf{reset} delimiter\\[2pt]
+  \hspace{1em}\textbullet\ call function passed to \textbf{shift}, with the \\continuation passed as argument\\[2pt]
+  % \hspace{1em}\textbullet\ copy frame sizes of $frame_1$ to $frame_n$
+};}
+
+\end{tikzpicture}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+
+\begin{frame}{shift\textbackslash reset implementation: invocation}
+\centering
+
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\uncover<2->{\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west)
+  {Current stack};
+}
+% Stack rows and their labels
+\uncover<2->{\matrix (stack) [
+  matrix of nodes,
+  below=2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {} \& |[minimum height=10mm]|{$\textbf{\vdots}$} \\
+  {f} \& |[minimum height=10mm]|\shortstack[c]{mv $a_1$, x \\ \textbf{call} $k$} \\
+  {} \& |[visible on=<4->]| {$invoke\_delim\_cont$} \\
+  |[visible on=<5->]|{$f_r$} \& |[visible on=<5->]|{$\textbf{\vdots}$}\\
+  |[visible on=<5->]|{} \& |[visible on=<5->]|\shortstack[c]{$frame_1$\\ $\textbf{\vdots}$ \\ $frame_n$} \\
+  |[visible on=<5->]|{$f_s$} \& |[name=shft, visible on=<5->]|{$1 + \square\ * 2$}  \\
+  % {lambda} \& {EInvokeCont(cont, x)} \\
+%   {call\_cc} \& \shortstack[l]{\small c = ECaptureCont()\\ \small d = (x) EInvokeCont(c, x)} \\
+};}
+
+\uncover<3->{\node[heading, right=57mm of leftHeading] (rightHeading)
+  {Stored stack};}
+
+\uncover<3->{\matrix (stack_s) [
+  matrix of nodes,
+  below=2mm of rightHeading,
+  xshift=7mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 1/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 2/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {$\textbf{\vdots}$} \& {$f_r$} \\
+  \shortstack[c]{$frame_1$\\ $\textbf{\vdots}$ \\ $frame_n$} \& {}\\
+  {$1 + \square\ * 2$} \& {$f_s$} \\
+};}
+
+
+\only<4-5>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left,
+  text width = 0.55\paperwidth
+] at ([yshift=-5mm,xshift=-13mm]stack_s.south) {
+  {\large On continuation invocation:\\[3pt]
+  \hspace{1em}\textbullet\ append stored stack to current stack \\[2pt]
+  % \hspace{1em}\textbullet\ store $ra$ of $shift$ frame\\[2pt]
+  % \hspace{1em}\textbullet\ copy frame sizes of $frame_1$ to $frame_n$
+}};}
+
+\uncover<5->{
+  \draw[->, thick, black] ([xshift=-1mm]stack_s-2-1.west) to ([xshift=1mm]stack-5-2.east);
+};
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{shift\textbackslash reset implementation: invocation}
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west)
+  {Current stack};
+
+\uncover<1->{\node[heading, right=50mm of leftHeading] (rightHeading)
+  {Continuation object};}
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=-2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {} \& |[minimum height=10mm]|{$\textbf{\vdots}$} \\
+  {f} \& |[minimum height=10mm]|\shortstack[c]{mv $a_1$, x \\ \textbf{call} $k$} \\
+  {} \& |[visible on=<1->]| {$invoke\_delim\_cont$} \\
+  |[visible on=<1->]|{$f_r$} \& |[visible on=<1->]|{$\textbf{\vdots}$}\\
+  |[visible on=<1->]|{} \& |[visible on=<1->]|\shortstack[c]{$frame_1$\\ $\textbf{\vdots}$ \\ $frame_n$} \\
+  |[visible on=<1->]|{$f_s$} \& |[name=shft, visible on=<1->]|{$1 + \square\ * 2$}  \\
+};
+
+\uncover<1->{\node[
+  draw=none,
+  inner sep=6pt,
+  align=left,
+  font=\large
+] (cont_obj) at ([xshift=-7mm,yshift=-22mm]rightHeading) {
+  \textbf{struct} \{\\
+  \hspace{1.5em} uint64\_t \hspace{0.8em} nr\_frames, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} shift\_ra, \\
+  \hspace{1.5em} \tikzmarknode{stackcopy}{int64\_t*} \hspace{0.8em} stack\_copy, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} stack\_frame\_sizes \\
+  \} \textbf{delimited\_continuation};
+};}
+
+% \only<1>{\node[
+%   anchor=north,
+%   inner sep=0pt,
+%   font=\large,
+%   align=left,
+%   text width = 0.55\paperwidth
+% ] at ([yshift=-5mm,xshift=-13mm]stack_s.south) {
+%   {\large On continuation invocation:\\[3pt]
+%   \hspace{1em}\textbullet\ append stored stack to current stack \\[2pt]
+%   % \hspace{1em}\textbullet\ store $ra$ of $shift$ frame\\[2pt]
+%   % \hspace{1em}\textbullet\ copy frame sizes of $frame_1$ to $frame_n$
+% };};}
+
+\only<1>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left,
+  text width = 0.55\paperwidth
+] at ([yshift=-5mm,xshift=-13mm]stack_s.south) {
+  {\large On continuation invocation:}\\[3pt]
+  \hspace{1em}\textbullet\ append stored stack to current stack \\[2pt]
+  \hspace{1em}\textbullet\ adjust the \textbf{fp}s in the stored stack chain\\[2pt]
+  % \hspace{1em}\textbullet\ copy frame sizes of $frame_1$ to $frame_n$
+};}
+
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{shift\textbackslash reset implementation: invocation}
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-13mm]current page.north west)
+  {Current stack};
+
+\uncover<1->{\node[heading, right=50mm of leftHeading] (rightHeading)
+  {Continuation object};}
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=-2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily\small
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  |[visible on=<1->]|{$f_r$} \& |[visible on=<1->]|{$\textbf{\vdots}$}\\
+  |[]| {$frame_1$} \& \shortstack[c]{-8(fp): ra \\ -16(fp): prev\_fp}\\
+  |[visible on=<1->]|{} \& |[visible on=<1->, minimum height=12mm]|{$\textbf{\vdots}$}\\
+  |[]| {$frame_{n-1}$} \& \shortstack[c]{-8(fp): ra \\ -16(fp): prev\_fp}\\
+  |[]| {$frame_n$} \& \shortstack[c]{-8(fp): ra \\ -16(fp): prev\_fp}\\
+  % |[visible on=<1->]|{} \& |[visible on=<1->]|\shortstack[c]{$frame_1$\\ $\textbf{\vdots}$ \\ $frame_n$} \\
+  |[visible on=<1->]|{$f_s$} \& |[name=shft, visible on=<1->]|\shortstack[c]{-8(fp): ra\\ -16(fp): prev\_fp \\ \rule{35mm}{0.5pt}\\[1pt]$1 + \square\ * 2$}  \\
+};
+
+\uncover<1->{\node[
+  draw=none,
+  inner sep=6pt,
+  align=left,
+  font=\large
+] (cont_obj) at ([xshift=-7mm,yshift=-22mm]rightHeading) {
+  \textbf{struct} \{\\
+  \hspace{1.5em} uint64\_t \hspace{0.8em} nr\_frames, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} shift\_ra, \\
+  \hspace{1.5em} \tikzmarknode{stackcopy}{int64\_t*} \hspace{0.8em} stack\_copy, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} stack\_frame\_sizes \\
+  \} \textbf{delimited\_continuation};
+};}
+
+
+\only<1->{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left,
+  text width = 0.55\paperwidth
+] at ([yshift=-5mm,xshift=-13mm]stack_s.south) {
+  {\large On continuation invocation:}\\[3pt]
+  \hspace{1em}\textbullet\ append stored stack to current stack \\[2pt]
+  \hspace{1em}\textbullet\ adjust the \textbf{fp}s in the stored stack chain\\[2pt]
+  % \hspace{1em}\textbullet\ copy frame sizes of $frame_1$ to $frame_n$
+};};
+
+\uncover<1->{
+  \node[draw=none] (fsfp) at ([xshift=2mm]stack-5-2.south east) {\small \textbf{fp}};
+  \node[draw=none] (fssp) at ([xshift=5.5mm,yshift=-2mm]stack-6-2.south east) {\small \textbf{sp}};
+};
+
+\uncover<2->{\draw[->, black, out=30, in=-30, looseness=1.0] ([xshift=-5mm, yshift=2mm]stack-6-2.east) to ([xshift=-7mm, yshift=-4mm]stack-5-2.east);}
+\uncover<3->{\draw[->, black, out=30, in=-30, looseness=1.0] ([xshift=-7mm, yshift=-1mm]stack-5-2.east) to ([xshift=-7mm, yshift=-4mm]stack-4-2.east);}
+\uncover<4->{\draw[->, black, out=30, in=-30, looseness=1.0] ([xshift=-7mm, yshift=-1mm]stack-4-2.east) to ([xshift=-7mm, yshift=-2mm]stack-3-2.east);}
+\uncover<5->{\draw[->, black, out=30, in=-30, looseness=1.0] ([xshift=-7mm, yshift=1mm]stack-3-2.east) to ([xshift=-7mm, yshift=-4mm]stack-2-2.east);}
+\uncover<6->{\draw[->, black, out=30, in=-30, looseness=1.0] ([xshift=-7mm, yshift=-1mm]stack-2-2.east) to ([xshift=-7mm, yshift=-1mm]stack-1-2.east);}
+
+
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{shift\textbackslash reset implementation: invocation}
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2.5mm]},
+  heading/.style={font=\large\bfseries},
+  chain/.style={font=\sffamily\Large},
+  stacktext/.style={font=\sffamily\large},
+  remember picture,
+  overlay
+]
+
+% Headings: the first heading anchors the relative layout
+\node[heading, anchor=north west] (leftHeading) at ([xshift=20mm, yshift=-15mm]current page.north west)
+  {Current stack};
+
+\uncover<1->{\node[heading, right=50mm of leftHeading] (rightHeading)
+  {Continuation object};}
+
+% Stack rows and their labels
+\matrix (stack) [
+  matrix of nodes,
+  below=-2mm of leftHeading,
+  xshift=-5mm,
+  row sep=-0.8pt,
+  column sep=0mm,
+  ampersand replacement=\&,
+  nodes={anchor=center},
+  column 2/.style={
+    nodes={
+      draw=black,
+      line width=0.8pt,
+      minimum width=40mm,
+      minimum height=8mm,
+      font=\sffamily
+    }
+  },
+  column 1/.style={
+    nodes={
+      draw=none,
+      minimum width=5mm,
+      minimum height=5mm,
+      anchor=center,
+      font=\small,
+    }
+  }
+] {
+  {} \& |[minimum height=10mm]|{$\textbf{\vdots}$} \\
+  {f} \& |[minimum height=10mm]|\shortstack[c]{mv $a_1$, x \\ \textbf{call} $k$} \\
+  {} \& |[visible on=<1->]| {$invoke\_delim\_cont$} \\
+  |[visible on=<1->]|{$f_r$} \& |[visible on=<1->]|{$\textbf{\vdots}$}\\
+  |[visible on=<1->]|{} \& |[visible on=<1->]|\shortstack[c]{$frame_1$\\ $\textbf{\vdots}$ \\ $frame_n$} \\
+  |[visible on=<1->]|{$f_s$} \& |[name=shft, visible on=<1->]|{$1 + \square\ * 2$}  \\
+};
+
+\uncover<1->{\node[
+  draw=none,
+  inner sep=6pt,
+  align=left,
+  font=\large
+] (cont_obj) at ([xshift=-7mm,yshift=-22mm]rightHeading) {
+  \textbf{struct} \{\\
+  \hspace{1.5em} uint64\_t \hspace{0.8em} nr\_frames, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} shift\_ra, \\
+  \hspace{1.5em} \tikzmarknode{stackcopy}{int64\_t*} \hspace{0.8em} stack\_copy, \\
+  \hspace{1.5em} int64\_t* \hspace{0.8em} stack\_frame\_sizes \\
+  \} \textbf{delimited\_continuation};
+};}
+
+\only<1>{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left,
+  text width = 0.55\paperwidth
+] at ([yshift=-5mm,xshift=-13mm]stack_s.south) {
+  {\large On continuation invocation:}\\[3pt]
+  \hspace{1em}\textbullet\ append stored stack to current stack \\[2pt]
+  \hspace{1em}\textbullet\ adjust the \textbf{fp}s in the stored stack chain\\[2pt]
+  % \hspace{1em}\textbullet\ move $x$ to $a_0$ and jump to \textbf{shift\_ra} 
+};}
+
+\only<2->{\node[
+  anchor=north,
+  inner sep=0pt,
+  font=\large,
+  align=left,
+  text width = 0.55\paperwidth
+] at ([yshift=-5mm,xshift=-13mm]stack_s.south) {
+  {\large On continuation invocation}:\\[3pt]
+  \hspace{1em}\textbullet\ append stored stack to current stack \\[2pt]
+  \hspace{1em}\textbullet\ adjust the \textbf{fp}s in the stored stack chain\\[2pt]
+  \hspace{1em}\textbullet\ move $x$ to $a_0$ and jump to \textbf{shift\_ra} 
+};}
+
+\uncover<2->{
+  \draw[-, thick, black, out=180,in=70] ([xshift=8mm,yshift=2mm]cont_obj.west) to ([xshift=5mm,yshift=2mm]stack-6-2.east);
+  \draw[->, thick, black, out=-110,in=-45] ([xshift=5mm,yshift=2mm]stack-6-2.east) to ([xshift=2mm,yshift=4mm]stack-6-2.south);
+};
+
+\end{tikzpicture}
+\end{frame}
+
+% ################################################################
+% ################################################################
+% ################################################################
+\begin{frame}{Continuations: types}
+
+{\LARGE
+\[
+\begin{aligned}
+\text{\textbf{call\_cc:}}&\quad ((A \to B) \to A) \to A\\
+\pause
+\text{\textbf{k:}}       &\quad A \to B
+\end{aligned}
+\]
+}
+\vspace{1em}
+
+\pause
+\begin{center}
+  {\LARGE
+    \texttt{1 + \textbf{call\_cc}(k => \{2 * k(5); \textbf{exit}(-1)\})}
+  }
+\end{center}
+
+\vspace{1em}
+
+\begin{center}
+    \LARGE
+    \textbf{call\_cc} is expected in \( 1 + \square \Longrightarrow A: \textbf{Int}\).
+\end{center}
+
+
+\end{frame}
+
+\begin{frame}{Continuations: types}
+
+{\LARGE
+\[
+\begin{aligned}
+\text{\textbf{reset:}}       &\quad (() \to B) \to B \\
+\text{\textbf{shift:}}       &\quad ((A \to B) \to B) \to A \\
+\end{aligned}
+\]
+}
+
+\vspace{1em}
+
+\pause
+\begin{center}
+    \Large
+    Type \textbf{B} in a \textbf{shift/reset} pair has to be the same, but shift doesn't have to be syntactically enclosed in a reset.\\[1em]
+    \pause
+    \textbf{Solution}: Answer Types\\[0.5em]
+    \( \textbf{f}: S\,\backslash \,A \to T\,\backslash\, B\)
+\end{center}
+\end{frame}
+
+\begin{frame}{References}
+\footnotesize
+
+\textbf{Typechecking}
+
+O. Danvy and A. Filinski. 1989.
+\emph{A Functional Abstraction of Typed Contexts}.
+Technical Report 89/12, DIKU, University of Copenhagen.
+
+\smallskip
+
+K. Asai and Y. Kameyama. 2007.
+\emph{Polymorphic delimited continuations}.
+In Proceedings of the 5th Asian Conference on Programming Languages and
+Systems (APLAS '07), pp. 239--254.
+Springer-Verlag, Berlin, Heidelberg.
+
+
+\medskip
+\textbf{Implementation}
+
+M. Gasbichler and M. Sperber. 2002.
+\emph{Final shift for call/cc: direct implementation of shift and reset}.
+SIGPLAN Notices 37(9), 271--282.
+\url{https://doi.org/10.1145/583852.581504}
+
+\smallskip
+
+O. Danvy and A. Filinski. 1990.
+\emph{Abstracting control}.
+In Proceedings of the 1990 ACM Conference on LISP and Functional
+Programming (LFP '90), pp. 151--160.
+Association for Computing Machinery, New York, NY, USA.
+\url{https://doi.org/10.1145/91556.91622}
+
+\smallskip
+
+M. Masuko and K. Asai. 2009.
+\emph{Direct implementation of shift and reset in the MinCaml compiler}.
+In Proceedings of the 2009 ACM SIGPLAN Workshop on ML (ML '09),
+pp. 49--60.
+Association for Computing Machinery, New York, NY, USA.
+\url{https://doi.org/10.1145/1596627.1596636}
+
+\end{frame}
+
+
+
+
+\end{document}

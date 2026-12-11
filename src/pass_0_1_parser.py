@@ -5,6 +5,8 @@ import ast
 from ast_1_python import *
 from identifier import Id
 from util.immutable_list import IList, ilist
+from types_ import ObjectType
+from type_checker import fresh_type_var
 
 @dataclass(frozen=True)
 class ParseError(Exception):
@@ -67,17 +69,27 @@ def map_node(node: ast.AST) -> Any:
         case ast.While(test, body, []):
             return SWhile(map_node(test), map_nodes(body))
         case ast.Assign([ast.Name(x)], value, _):
-            return SAssign(Id(x), None, map_node(value))
+            return SAssign(LId(Id(x)), None, map_node(value))
+        case ast.Assign([ast.Subscript(e, i, _)], value, _):
+            return SAssign(LSubscript(map_node(e), map_node(i)), None, map_node(value))
         case ast.AnnAssign(ast.Name(x), ty, value) if value is not None:
-            return SAssign(Id(x), map_type_node(ty), map_node(value))
+            return SAssign(LId(Id(x)), map_type_node(ty), map_node(value))
         case ast.Call(ast.Name("input_int"), [], keywords) if len(keywords) == 0:
             return EInput()
+        case ast.Call(ast.Name("callcc"), [arg], keywords) if len(keywords) == 0:
+            return ECallCC(map_node(arg))
+        case ast.Call(ast.Name("reset"), [arg], keywords) if len(keywords) == 0:
+            return EReset(map_node(arg))
+        case ast.Call(ast.Name("shift"), [arg], keywords) if len(keywords) == 0:
+            return EShift(map_node(arg))
         case ast.Expr(ast.Call(ast.Name("print"), [arg], keywords)) if len(keywords) == 0:
             return SPrint(map_node(arg))
         case ast.Tuple(elts, _):
             return ETuple(map_nodes(elts))
-        case ast.Subscript(e, ast.Constant(int(i)), _):
-            return ETupleAccess(map_node(e), i)
+        case ast.Subscript(e, index, _):
+            return EObjectAccess(map_node(e), map_node(index), ObjectType.TUPLE)
+        case ast.List(elts, _):
+            return EList(map_nodes(elts))
         case ast.Call(ast.Name("len"), [arg], keywords) if len(keywords) == 0:
             return ETupleLen(map_node(arg))
         case ast.Expr(value):
@@ -104,7 +116,7 @@ def map_node(node: ast.AST) -> Any:
             prms = IList([Id(a.arg) for a in args.args])
             return ELambda(prms, map_node(body))
         case ast.Call(e, args, keywords) if len(keywords) == 0:
-            return ECall(map_node(e), map_nodes(args))
+            return ECall(map_node(e), map_nodes(args), CallType.NORMAL)
         case ast.ClassDef(name, _, _, body, _):
             params = []
             for s in body:
@@ -120,6 +132,8 @@ def map_node(node: ast.AST) -> Any:
             return SClass(Id(name), IList(params))
         case ast.Attribute(e, id):
             return EField(map_node(e), Id(id))
+        case ast.Yield(arg):
+            return EYield(map_node(arg))
         case _:
             raise UnsupportedFeature(node)
 
@@ -134,16 +148,26 @@ def map_type_node(node: ast.AST) -> Type:
             return TBool()
         case ast.Name("None", _) | None:
             return TNone()
+        case ast.Name("Never", _):
+            return TNever()
+        # I don't think the above case ever executes, None is treated as a Const in python's AST
+        case ast.Constant(None):
+            return TNone()
         case ast.Name(name, _):
-            return TClass(Id(name)) 
+            return TClass(Id(name))
         case ast.Subscript(ast.Name("tuple"), sl):
             match sl:
                 case ast.Tuple(sls):
                     return TTuple(map_type_nodes(sls))
                 case _:
                     return TTuple(ilist(map_type_node(sl)))
+        case ast.Subscript(ast.Name("list"), sl):
+            return TList(map_type_node(sl))
         case ast.Subscript(ast.Name("Callable"), ast.Tuple([ast.List(params), ret])):
-            return TCallable(map_type_nodes(params), map_type_node(ret))
+            ret_ty = map_type_node(ret)
+            return TCallable(map_type_nodes(params), ret_ty, TVar(fresh_type_var()), TVar(fresh_type_var()))
+        case ast.Subscript(ast.Name("Generator"), ast.Tuple([in_ty, out_ty])):
+            return TGenerator(map_type_node(in_ty), map_type_node(out_ty), TVar(fresh_type_var()), TVar(fresh_type_var()))
         case _:
             raise UnsupportedFeature(node)
 
@@ -152,3 +176,4 @@ def map_type_nodes(nodes: Sequence[Any]) -> IList[Type]:
 
 def parse(src_str: str) -> Program:
     return Program(map_nodes(ast.parse(src_str).body))
+

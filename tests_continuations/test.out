@@ -1,0 +1,2051 @@
+
+===== READING SOURCE FILE =====
+
+# def f(g: Callable[[int], int]) -> int:
+#     x = 5 + g(5)
+#     return x
+f = lambda k: 5 + k(5)
+lam: Callable[[int], int] = lambda x: x + 5
+print(f(lam))
+r = callcc(f)
+print(r)
+
+===== PARSING =====
+
+Program(body=ilist(SAssign(lhs=LId(id=Id(name='f')), ty=None, rhs=ELambda(params=ilist(Id(name='k')), body=EOp2(left=EConst(value=5), op='+', right=ECall(fun=EVar(name=Id(name='k')), args=ilist(EConst(value=5)), call_type=<CallType.NORMAL: 1>), ty=None))), SAssign(lhs=LId(id=Id(name='lam')), ty=TCallable(param_tys=ilist(TInt()), ret_ty=TInt(), ans_in=TVar(name=Id(name='ty:0')), ans_out=TVar(name=Id(name='ty:1'))), rhs=ELambda(params=ilist(Id(name='x')), body=EOp2(left=EVar(name=Id(name='x')), op='+', right=EConst(value=5), ty=None))), SPrint(expr=ECall(fun=EVar(name=Id(name='f')), args=ilist(EVar(name=Id(name='lam'))), call_type=<CallType.NORMAL: 1>), ty=None), SAssign(lhs=LId(id=Id(name='r')), ty=None, rhs=ECallCC(fun=EVar(name=Id(name='f')))), SPrint(expr=EVar(name=Id(name='r')), ty=None)))
+
+f = lambda k: (5 + k(5)[CallType.NORMAL])
+lam: Callable[[int], int] = lambda x: (x + 5)
+print(f(lam)[CallType.NORMAL])
+r = callcc(f)
+print(r)
+
+===== TYPE CHECKING =====
+
+Program is well-typed.
+
+===== RESOLVE =====
+
+f = lambda k: (5 + k(5)[CallType.NORMAL])
+lam: Callable[[int], int] = lambda x: (x + 5)
+print(f(lam)[CallType.NORMAL])
+r = callcc(f)
+print(r)
+
+===== ADDING GENERATORS =====
+
+f = lambda k: (5 + k(5)[CallType.NORMAL])
+lam = lambda x: (x + 5)
+print(f(lam)[CallType.NORMAL])
+r = callcc(f)
+print(r)
+def ___callcc___(func):
+    cont = capture_cont()
+    dispatch = lambda x: cont(x)[CONT]
+    res = func(dispatch)[CallType.NORMAL]
+    return res
+
+===== SHRINKING =====
+
+def ___callcc___(func):
+    cont = capture_cont()
+    dispatch = lambda x: cont(x)[CONT]
+    res = func(dispatch)
+    return res
+
+def main():
+    f = lambda k: (5° + k(5°))
+    lam = lambda x: (x + 5°)
+    print(f(lam))
+    r = callcc(f)
+    print(r)
+
+===== UNIQUIFY =====
+
+def ___callcc___(func:37):
+    cont:38 = capture_cont()
+    dispatch:39 = lambda x:40: cont:38(x:40)[CONT]
+    res:41 = func:37(dispatch:39)
+    return res:41
+
+def main():
+    f:42 = lambda k:43: (5° + k:43(5°))
+    lam:44 = lambda x:45: (x:45 + 5°)
+    print(f:42(lam:44))
+    r:46 = callcc(f:42)
+    print(r:46)
+
+===== REVEAL FUNCTIONS =====
+
+def ___callcc___(func:37):
+    cont:38 = capture_cont()
+    dispatch:39 = lambda x:40: cont:38(x:40)[CONT]
+    res:41 = func:37(dispatch:39)
+    return res:41
+
+def main():
+    f:42 = lambda k:43: (5° + k:43(5°))
+    lam:44 = lambda x:45: (x:45 + 5°)
+    print(f:42(lam:44))
+    r:46 = ___callcc___(f:42)
+    print(r:46)
+
+===== CONVERT ASSIGNMENTS =====
+
+def ___callcc___(func:37):
+    cont:38 = (0,)
+    cont:38[0] = capture_cont()
+    dispatch:39 = lambda[cont:38] x:40: cont:38[0](x:40)[CONT]
+    res:41 = func:37(dispatch:39)
+    return res:41
+
+def main():
+    f:42 = lambda[] k:43: (5° + k:43(5°))
+    lam:44 = lambda[] x:45: (x:45 + 5°)
+    print(f:42(lam:44))
+    r:46 = ___callcc___(f:42)
+    print(r:46)
+
+===== CLOSURE CONVERSION =====
+
+def lambda_0(closure:48, x:40):
+    cont:38 = closure:48[1]
+    return cont:38[0](x:40)[CONT]
+
+def ___callcc___(closure:47, func:37):
+    cont:38 = (0,)
+    cont:38[0] = capture_cont()
+    dispatch:39 = (lambda_0, cont:38)
+    res:41 = begin {
+        closure:49 = func:37
+        closure:49[0](closure:49, dispatch:39)
+    }
+    return res:41
+
+def lambda_1(closure:51, k:43):
+    return (5° + begin {
+        closure:52 = k:43
+        closure:52[0](closure:52, 5°)
+    })
+
+def lambda_2(closure:53, x:45):
+    return (x:45 + 5°)
+
+def main(closure:50):
+    f:42 = (lambda_1,)
+    lam:44 = (lambda_2,)
+    print(begin {
+        closure:54 = f:42
+        closure:54[0](closure:54, lam:44)
+    })
+    r:46 = begin {
+        closure:55 = (___callcc___,)
+        closure:55[0](closure:55, f:42)
+    }
+    print(r:46)
+
+===== LIMIT FUNCTIONS =====
+
+def lambda_0(closure:48, x:40):
+    cont:38 = closure:48[1]
+    return cont:38[0](x:40)[CONT]
+
+def ___callcc___(closure:47, func:37):
+    cont:38 = (0,)
+    cont:38[0] = capture_cont()
+    dispatch:39 = (lambda_0, cont:38)
+    res:41 = begin {
+        closure:49 = func:37
+        closure:49[0](closure:49, dispatch:39)
+    }
+    return res:41
+
+def lambda_1(closure:51, k:43):
+    return (5° + begin {
+        closure:52 = k:43
+        closure:52[0](closure:52, 5°)
+    })
+
+def lambda_2(closure:53, x:45):
+    return (x:45 + 5°)
+
+def main(closure:50):
+    f:42 = (lambda_1,)
+    lam:44 = (lambda_2,)
+    print(begin {
+        closure:54 = f:42
+        closure:54[0](closure:54, lam:44)
+    })
+    r:46 = begin {
+        closure:55 = (___callcc___,)
+        closure:55[0](closure:55, f:42)
+    }
+    print(r:46)
+
+===== HEAP ALLOCATION =====
+
+def lambda_0(closure:48, x:40):
+    cont:38 = closure:48[1]
+    return cont:38[0](x:40)[CONT]
+
+def ___callcc___(closure:47, func:37):
+    cont:38 = begin {
+        tup:56 = 0
+        if ((@gc_free_ptr + 16) < @gc_fromspace_end):
+        
+        else:
+            collect(EConst(value=2, size='64bit'))
+        v:57 = allocate(EConst(value=1, size='64bit'))
+        v:57[0] = tup:56
+        v:57
+    }
+    cont:38[0] = capture_cont()
+    dispatch:39 = begin {
+        tup:58 = lambda_0
+        tup:59 = cont:38
+        if ((@gc_free_ptr + 24) < @gc_fromspace_end):
+        
+        else:
+            collect(EConst(value=3, size='64bit'))
+        v:60 = allocate(EConst(value=2, size='64bit'))
+        v:60[0] = tup:58
+        v:60[1] = tup:59
+        v:60
+    }
+    res:41 = begin {
+        closure:49 = func:37
+        closure:49[0](closure:49, dispatch:39)
+    }
+    return res:41
+
+def lambda_1(closure:51, k:43):
+    return (5° + begin {
+        closure:52 = k:43
+        closure:52[0](closure:52, 5°)
+    })
+
+def lambda_2(closure:53, x:45):
+    return (x:45 + 5°)
+
+def main(closure:50):
+    f:42 = begin {
+        tup:61 = lambda_1
+        if ((@gc_free_ptr + 16) < @gc_fromspace_end):
+        
+        else:
+            collect(EConst(value=2, size='64bit'))
+        v:62 = allocate(EConst(value=1, size='64bit'))
+        v:62[0] = tup:61
+        v:62
+    }
+    lam:44 = begin {
+        tup:63 = lambda_2
+        if ((@gc_free_ptr + 16) < @gc_fromspace_end):
+        
+        else:
+            collect(EConst(value=2, size='64bit'))
+        v:64 = allocate(EConst(value=1, size='64bit'))
+        v:64[0] = tup:63
+        v:64
+    }
+    print(begin {
+        closure:54 = f:42
+        closure:54[0](closure:54, lam:44)
+    })
+    r:46 = begin {
+        closure:55 = begin {
+            tup:65 = ___callcc___
+            if ((@gc_free_ptr + 16) < @gc_fromspace_end):
+            
+            else:
+                collect(EConst(value=2, size='64bit'))
+            v:66 = allocate(EConst(value=1, size='64bit'))
+            v:66[0] = tup:65
+            v:66
+        }
+        closure:55[0](closure:55, f:42)
+    }
+    print(r:46)
+
+===== MONADIC NORMALFORM =====
+
+def lambda_0(closure:48, x:40):
+    cont:38 = closure:48[1]
+    x:67 = cont:38[0]
+    return x:67(x:40)[CONT]
+
+def ___callcc___(closure:47, func:37):
+    tup:56 = 0
+    x:68 = @gc_free_ptr
+    x:69 = (x:68 + 16)
+    x:70 = @gc_fromspace_end
+    if (x:69 < x:70):
+    
+    else:
+        collect(EConst(value=2, size='64bit'))
+    v:57 = allocate(EConst(value=1, size='64bit'))
+    v:57[0] = tup:56
+    cont:38 = v:57
+    cont:38[0] = capture_cont()
+    tup:58 = lambda_0
+    tup:59 = cont:38
+    x:71 = @gc_free_ptr
+    x:72 = (x:71 + 24)
+    x:73 = @gc_fromspace_end
+    if (x:72 < x:73):
+    
+    else:
+        collect(EConst(value=3, size='64bit'))
+    v:60 = allocate(EConst(value=2, size='64bit'))
+    v:60[0] = tup:58
+    v:60[1] = tup:59
+    dispatch:39 = v:60
+    closure:49 = func:37
+    x:74 = closure:49[0]
+    res:41 = x:74(closure:49, dispatch:39)
+    return res:41
+
+def lambda_1(closure:51, k:43):
+    closure:52 = k:43
+    x:75 = closure:52[0]
+    x:76 = x:75(closure:52, 5°)
+    return (5° + x:76)
+
+def lambda_2(closure:53, x:45):
+    return (x:45 + 5°)
+
+def main(closure:50):
+    tup:61 = lambda_1
+    x:77 = @gc_free_ptr
+    x:78 = (x:77 + 16)
+    x:79 = @gc_fromspace_end
+    if (x:78 < x:79):
+    
+    else:
+        collect(EConst(value=2, size='64bit'))
+    v:62 = allocate(EConst(value=1, size='64bit'))
+    v:62[0] = tup:61
+    f:42 = v:62
+    tup:63 = lambda_2
+    x:80 = @gc_free_ptr
+    x:81 = (x:80 + 16)
+    x:82 = @gc_fromspace_end
+    if (x:81 < x:82):
+    
+    else:
+        collect(EConst(value=2, size='64bit'))
+    v:64 = allocate(EConst(value=1, size='64bit'))
+    v:64[0] = tup:63
+    lam:44 = v:64
+    closure:54 = f:42
+    x:83 = closure:54[0]
+    x:84 = x:83(closure:54, lam:44)
+    print(x:84)
+    tup:65 = ___callcc___
+    x:85 = @gc_free_ptr
+    x:86 = (x:85 + 16)
+    x:87 = @gc_fromspace_end
+    if (x:86 < x:87):
+    
+    else:
+        collect(EConst(value=2, size='64bit'))
+    v:66 = allocate(EConst(value=1, size='64bit'))
+    v:66[0] = tup:65
+    closure:55 = v:66
+    x:88 = closure:55[0]
+    r:46 = x:88(closure:55, f:42)
+    print(r:46)
+
+===== EXPLICATE CONTROL =====
+
+def lambda_0(closure:48, x:40):
+    START_LABEL: lambda_0_start
+    END_LABEL: lambda_0_conclusion
+    lambda_0:
+    	goto lambda_0_start
+    lambda_0_start:
+    	cont:38 = closure:48[1]
+    	x:67 = cont:38[0]
+    	x:89 = x:67(x:40)[CONT]
+    	return x:89
+    	goto lambda_0_conclusion
+    lambda_0_conclusion:
+    	
+
+def ___callcc___(closure:47, func:37):
+    START_LABEL: ___callcc____start
+    END_LABEL: ___callcc____conclusion
+    ___callcc___:
+    	goto ___callcc____start
+    ___callcc____start:
+    	tup:56 = 0
+    	x:68 = @gc_free_ptr
+    	x:69 = (x:68 + 16)
+    	x:70 = @gc_fromspace_end
+    	if (x:69 < x:70) { goto body_3 } else { goto orelse_4 }
+    body_3:
+    	goto cont_5
+    orelse_4:
+    	collect(EConst(value=2, size='64bit'))
+    	goto cont_5
+    cont_5:
+    	v:57 = allocate(EConst(value=1, size='64bit'))
+    	v:57[0] = tup:56
+    	cont:38 = v:57
+    	cont:38[0] = capture_cont()
+    	tup:58 = lambda_0
+    	tup:59 = cont:38
+    	x:71 = @gc_free_ptr
+    	x:72 = (x:71 + 24)
+    	x:73 = @gc_fromspace_end
+    	if (x:72 < x:73) { goto body_6 } else { goto orelse_7 }
+    body_6:
+    	goto cont_8
+    orelse_7:
+    	collect(EConst(value=3, size='64bit'))
+    	goto cont_8
+    cont_8:
+    	v:60 = allocate(EConst(value=2, size='64bit'))
+    	v:60[0] = tup:58
+    	v:60[1] = tup:59
+    	dispatch:39 = v:60
+    	closure:49 = func:37
+    	x:74 = closure:49[0]
+    	res:41 = x:74(closure:49, dispatch:39)
+    	x:90 = res:41
+    	return x:90
+    	goto ___callcc____conclusion
+    ___callcc____conclusion:
+    	
+
+def lambda_1(closure:51, k:43):
+    START_LABEL: lambda_1_start
+    END_LABEL: lambda_1_conclusion
+    lambda_1:
+    	goto lambda_1_start
+    lambda_1_start:
+    	closure:52 = k:43
+    	x:75 = closure:52[0]
+    	x:76 = x:75(closure:52, 5°)
+    	x:91 = (5° + x:76)
+    	return x:91
+    	goto lambda_1_conclusion
+    lambda_1_conclusion:
+    	
+
+def lambda_2(closure:53, x:45):
+    START_LABEL: lambda_2_start
+    END_LABEL: lambda_2_conclusion
+    lambda_2:
+    	goto lambda_2_start
+    lambda_2_start:
+    	x:92 = (x:45 + 5°)
+    	return x:92
+    	goto lambda_2_conclusion
+    lambda_2_conclusion:
+    	
+
+def main(closure:50):
+    START_LABEL: main_start
+    END_LABEL: main_conclusion
+    main:
+    	goto main_start
+    main_start:
+    	tup:61 = lambda_1
+    	x:77 = @gc_free_ptr
+    	x:78 = (x:77 + 16)
+    	x:79 = @gc_fromspace_end
+    	if (x:78 < x:79) { goto body_9 } else { goto orelse_10 }
+    body_9:
+    	goto cont_11
+    orelse_10:
+    	collect(EConst(value=2, size='64bit'))
+    	goto cont_11
+    cont_11:
+    	v:62 = allocate(EConst(value=1, size='64bit'))
+    	v:62[0] = tup:61
+    	f:42 = v:62
+    	tup:63 = lambda_2
+    	x:80 = @gc_free_ptr
+    	x:81 = (x:80 + 16)
+    	x:82 = @gc_fromspace_end
+    	if (x:81 < x:82) { goto body_12 } else { goto orelse_13 }
+    body_12:
+    	goto cont_14
+    orelse_13:
+    	collect(EConst(value=2, size='64bit'))
+    	goto cont_14
+    cont_14:
+    	v:64 = allocate(EConst(value=1, size='64bit'))
+    	v:64[0] = tup:63
+    	lam:44 = v:64
+    	closure:54 = f:42
+    	x:83 = closure:54[0]
+    	x:84 = x:83(closure:54, lam:44)
+    	print(x:84)
+    	tup:65 = ___callcc___
+    	x:85 = @gc_free_ptr
+    	x:86 = (x:85 + 16)
+    	x:87 = @gc_fromspace_end
+    	if (x:86 < x:87) { goto body_15 } else { goto orelse_16 }
+    body_15:
+    	goto cont_17
+    orelse_16:
+    	collect(EConst(value=2, size='64bit'))
+    	goto cont_17
+    cont_17:
+    	v:66 = allocate(EConst(value=1, size='64bit'))
+    	v:66[0] = tup:65
+    	closure:55 = v:66
+    	x:88 = closure:55[0]
+    	r:46 = x:88(closure:55, f:42)
+    	print(r:46)
+    	goto main_conclusion
+    main_conclusion:
+    	
+
+===== INSTRUCTION SELECTION =====
+
+def lambda_0:
+    START_LABEL: lambda_0_start
+    END_LABEL: lambda_0_conclusion
+    lambda_0:
+    	j	lambda_0_start
+    lambda_0_start:
+    	mv	closure:48,a0
+    	mv	x:40,a1
+    	mv	cont:38,15(closure:48)
+    	mv	x:67,7(cont:38)
+    	mv	a0,sp
+    	mv	a1,x:67
+    	call	rt_create_stack_trampoline
+    	mv	sp,a0
+    	mv	a0,x:67
+    	mv	a1,x:40
+    	call	rt_invoke_cont
+    	j	___callcc___invoke_cont_cleanup___
+    	mv	a0,x:89
+    	j	lambda_0_conclusion
+    	j	lambda_0_conclusion
+    lambda_0_conclusion:
+
+def ___callcc___:
+    START_LABEL: ___callcc____start
+    END_LABEL: ___callcc____conclusion
+    ___callcc___:
+    	j	___callcc____start
+    ___callcc____start:
+    	mv	closure:47,a0
+    	mv	func:37,a1
+    	mv	tup:56,0
+    	mv	x:68,0(gc_free_ptr)
+    	add	x:69,x:68,16
+    	mv	x:70,0(gc_fromspace_end)
+    	blt	x:69,x:70,body_3
+    	j	orelse_4
+    body_3:
+    	j	cont_5
+    orelse_4:
+    	mv	a0,sp
+    	mv	a1,2
+    	call	gc_collect
+    	j	cont_5
+    cont_5:
+    	add	tmp:93,0(gc_free_ptr),1
+    	add	0(gc_free_ptr),0(gc_free_ptr),16
+    	mv	-1(tmp:93),1°
+    	mv	v:57,tmp:93
+    	mv	7(v:57),tup:56
+    	mv	cont:38,v:57
+    	mv	a0,sp
+    	mv	a1,fp
+    	call	rt_capture_cont
+    	mv	7(cont:38),a0
+    	mv	tup:58,lambda_0
+    	mv	tup:59,cont:38
+    	mv	x:71,0(gc_free_ptr)
+    	add	x:72,x:71,24
+    	mv	x:73,0(gc_fromspace_end)
+    	blt	x:72,x:73,body_6
+    	j	orelse_7
+    body_6:
+    	j	cont_8
+    orelse_7:
+    	mv	a0,sp
+    	mv	a1,3
+    	call	gc_collect
+    	j	cont_8
+    cont_8:
+    	add	tmp:94,0(gc_free_ptr),1
+    	add	0(gc_free_ptr),0(gc_free_ptr),24
+    	mv	-1(tmp:94),2°
+    	mv	v:60,tmp:94
+    	mv	7(v:60),tup:58
+    	mv	15(v:60),tup:59
+    	mv	dispatch:39,v:60
+    	mv	closure:49,func:37
+    	mv	x:74,7(closure:49)
+    	mv	a0,closure:49
+    	mv	a1,dispatch:39
+    	call	x:74
+    	mv	res:41,a0
+    	mv	x:90,res:41
+    	mv	a0,x:90
+    	j	___callcc____conclusion
+    	j	___callcc____conclusion
+    ___callcc____conclusion:
+
+def lambda_1:
+    START_LABEL: lambda_1_start
+    END_LABEL: lambda_1_conclusion
+    lambda_1:
+    	j	lambda_1_start
+    lambda_1_start:
+    	mv	closure:51,a0
+    	mv	k:43,a1
+    	mv	closure:52,k:43
+    	mv	x:75,7(closure:52)
+    	mv	a0,closure:52
+    	mv	a1,5°
+    	call	x:75
+    	mv	x:76,a0
+    	add	x:91,5°,x:76
+    	mv	a0,x:91
+    	j	lambda_1_conclusion
+    	j	lambda_1_conclusion
+    lambda_1_conclusion:
+
+def lambda_2:
+    START_LABEL: lambda_2_start
+    END_LABEL: lambda_2_conclusion
+    lambda_2:
+    	j	lambda_2_start
+    lambda_2_start:
+    	mv	closure:53,a0
+    	mv	x:45,a1
+    	add	x:92,x:45,5°
+    	mv	a0,x:92
+    	j	lambda_2_conclusion
+    	j	lambda_2_conclusion
+    lambda_2_conclusion:
+
+def main:
+    START_LABEL: main_start
+    END_LABEL: main_conclusion
+    main:
+    	j	main_start
+    main_start:
+    	mv	closure:50,a0
+    	mv	tup:61,lambda_1
+    	mv	x:77,0(gc_free_ptr)
+    	add	x:78,x:77,16
+    	mv	x:79,0(gc_fromspace_end)
+    	blt	x:78,x:79,body_9
+    	j	orelse_10
+    body_9:
+    	j	cont_11
+    orelse_10:
+    	mv	a0,sp
+    	mv	a1,2
+    	call	gc_collect
+    	j	cont_11
+    cont_11:
+    	add	tmp:95,0(gc_free_ptr),1
+    	add	0(gc_free_ptr),0(gc_free_ptr),16
+    	mv	-1(tmp:95),1°
+    	mv	v:62,tmp:95
+    	mv	7(v:62),tup:61
+    	mv	f:42,v:62
+    	mv	tup:63,lambda_2
+    	mv	x:80,0(gc_free_ptr)
+    	add	x:81,x:80,16
+    	mv	x:82,0(gc_fromspace_end)
+    	blt	x:81,x:82,body_12
+    	j	orelse_13
+    body_12:
+    	j	cont_14
+    orelse_13:
+    	mv	a0,sp
+    	mv	a1,2
+    	call	gc_collect
+    	j	cont_14
+    cont_14:
+    	add	tmp:96,0(gc_free_ptr),1
+    	add	0(gc_free_ptr),0(gc_free_ptr),16
+    	mv	-1(tmp:96),1°
+    	mv	v:64,tmp:96
+    	mv	7(v:64),tup:63
+    	mv	lam:44,v:64
+    	mv	closure:54,f:42
+    	mv	x:83,7(closure:54)
+    	mv	a0,closure:54
+    	mv	a1,lam:44
+    	call	x:83
+    	mv	x:84,a0
+    	mv	a0,x:84
+    	div	a0,a0,2
+    	call	print_int64
+    	mv	tup:65,___callcc___
+    	mv	x:85,0(gc_free_ptr)
+    	add	x:86,x:85,16
+    	mv	x:87,0(gc_fromspace_end)
+    	blt	x:86,x:87,body_15
+    	j	orelse_16
+    body_15:
+    	j	cont_17
+    orelse_16:
+    	mv	a0,sp
+    	mv	a1,2
+    	call	gc_collect
+    	j	cont_17
+    cont_17:
+    	add	tmp:97,0(gc_free_ptr),1
+    	add	0(gc_free_ptr),0(gc_free_ptr),16
+    	mv	-1(tmp:97),1°
+    	mv	v:66,tmp:97
+    	mv	7(v:66),tup:65
+    	mv	closure:55,v:66
+    	mv	x:88,7(closure:55)
+    	mv	a0,closure:55
+    	mv	a1,f:42
+    	call	x:88
+    	mv	r:46,a0
+    	mv	a0,r:46
+    	div	a0,a0,2
+    	call	print_int64
+    	j	main_conclusion
+    main_conclusion:
+
+===== REGISTER ALLOCATION =====
+
+lambda_0:
+	x:89: s1
+	x:67: s2
+	x:40: s3
+	closure:48: a0
+	cont:38: a0
+___callcc___:
+	func:37: -112(fp)
+	tup:59: -120(fp)
+	tup:58: -128(fp)
+	cont:38: -120(fp)
+	tup:56: -120(fp)
+	x:71: a0
+	x:73: a0
+	x:72: a1
+	x:69: a0
+	x:70: a1
+	tmp:93: a0
+	v:57: a0
+	x:68: a0
+	closure:47: a0
+	tmp:94: a0
+	v:60: a0
+	x:74: a2
+	dispatch:39: a1
+	closure:49: a0
+	x:90: a0
+	res:41: a0
+lambda_1:
+	x:75: a2
+	closure:51: a0
+	closure:52: a0
+	x:91: a0
+	k:43: a0
+	x:76: a0
+lambda_2:
+	closure:53: a0
+	x:45: a0
+	x:92: a0
+main:
+	f:42: -112(fp)
+	tup:63: -120(fp)
+	tup:65: -120(fp)
+	tup:61: -112(fp)
+	x:83: a2
+	lam:44: a1
+	x:88: a2
+	v:64: a0
+	tmp:96: a0
+	x:82: a0
+	x:81: a1
+	x:80: a0
+	x:87: a0
+	x:86: a1
+	x:85: a0
+	closure:54: a0
+	x:84: a0
+	tmp:97: a0
+	v:66: a0
+	x:77: a0
+	v:62: a0
+	x:78: a0
+	x:79: a1
+	tmp:95: a0
+	closure:55: a0
+	closure:50: a0
+	r:46: a0
+
+===== ASSIGN HOMES =====
+
+def lambda_0:
+    START_LABEL: lambda_0_start
+    END_LABEL: lambda_0_conclusion
+    lambda_0:
+    	j	lambda_0_start
+    lambda_0_start:
+    	mv	a0, a0
+    	mv	s3, a1
+    	mv	a0, 15(a0)
+    	mv	s2, 7(a0)
+    	mv	a0, sp
+    	mv	a1, s2
+    	call	rt_create_stack_trampoline
+    	mv	sp, a0
+    	mv	a0, s2
+    	mv	a1, s3
+    	call	rt_invoke_cont
+    	j	___callcc___invoke_cont_cleanup___
+    	mv	a0, s1
+    	j	lambda_0_conclusion
+    	j	lambda_0_conclusion
+    lambda_0_conclusion:
+
+def ___callcc___:
+    START_LABEL: ___callcc____start
+    END_LABEL: ___callcc____conclusion
+    ___callcc___:
+    	j	___callcc____start
+    ___callcc____start:
+    	mv	a0, a0
+    	mv	-112(fp), a1
+    	mv	-120(fp), 0
+    	mv	a0, 0(gc_free_ptr)
+    	add	a0, a0, 16
+    	mv	a1, 0(gc_fromspace_end)
+    	blt	a0, a1, body_3
+    	j	orelse_4
+    body_3:
+    	j	cont_5
+    orelse_4:
+    	mv	a0, sp
+    	mv	a1, 2
+    	call	gc_collect
+    	j	cont_5
+    cont_5:
+    	add	a0, 0(gc_free_ptr), 1
+    	add	0(gc_free_ptr), 0(gc_free_ptr), 16
+    	mv	-1(a0), 1°
+    	mv	a0, a0
+    	mv	7(a0), -120(fp)
+    	mv	-120(fp), a0
+    	mv	a0, sp
+    	mv	a1, fp
+    	call	rt_capture_cont
+    	mv	7(-120(fp)), a0
+    	mv	-128(fp), lambda_0
+    	mv	-120(fp), -120(fp)
+    	mv	a0, 0(gc_free_ptr)
+    	add	a1, a0, 24
+    	mv	a0, 0(gc_fromspace_end)
+    	blt	a1, a0, body_6
+    	j	orelse_7
+    body_6:
+    	j	cont_8
+    orelse_7:
+    	mv	a0, sp
+    	mv	a1, 3
+    	call	gc_collect
+    	j	cont_8
+    cont_8:
+    	add	a0, 0(gc_free_ptr), 1
+    	add	0(gc_free_ptr), 0(gc_free_ptr), 24
+    	mv	-1(a0), 2°
+    	mv	a0, a0
+    	mv	7(a0), -128(fp)
+    	mv	15(a0), -120(fp)
+    	mv	a1, a0
+    	mv	a0, -112(fp)
+    	mv	a2, 7(a0)
+    	mv	a0, a0
+    	mv	a1, a1
+    	call	a2
+    	mv	a0, a0
+    	mv	a0, a0
+    	mv	a0, a0
+    	j	___callcc____conclusion
+    	j	___callcc____conclusion
+    ___callcc____conclusion:
+
+def lambda_1:
+    START_LABEL: lambda_1_start
+    END_LABEL: lambda_1_conclusion
+    lambda_1:
+    	j	lambda_1_start
+    lambda_1_start:
+    	mv	a0, a0
+    	mv	a0, a1
+    	mv	a0, a0
+    	mv	a2, 7(a0)
+    	mv	a0, a0
+    	mv	a1, 5°
+    	call	a2
+    	mv	a0, a0
+    	add	a0, 5°, a0
+    	mv	a0, a0
+    	j	lambda_1_conclusion
+    	j	lambda_1_conclusion
+    lambda_1_conclusion:
+
+def lambda_2:
+    START_LABEL: lambda_2_start
+    END_LABEL: lambda_2_conclusion
+    lambda_2:
+    	j	lambda_2_start
+    lambda_2_start:
+    	mv	a0, a0
+    	mv	a0, a1
+    	add	a0, a0, 5°
+    	mv	a0, a0
+    	j	lambda_2_conclusion
+    	j	lambda_2_conclusion
+    lambda_2_conclusion:
+
+def main:
+    START_LABEL: main_start
+    END_LABEL: main_conclusion
+    main:
+    	j	main_start
+    main_start:
+    	mv	a0, a0
+    	mv	-112(fp), lambda_1
+    	mv	a0, 0(gc_free_ptr)
+    	add	a0, a0, 16
+    	mv	a1, 0(gc_fromspace_end)
+    	blt	a0, a1, body_9
+    	j	orelse_10
+    body_9:
+    	j	cont_11
+    orelse_10:
+    	mv	a0, sp
+    	mv	a1, 2
+    	call	gc_collect
+    	j	cont_11
+    cont_11:
+    	add	a0, 0(gc_free_ptr), 1
+    	add	0(gc_free_ptr), 0(gc_free_ptr), 16
+    	mv	-1(a0), 1°
+    	mv	a0, a0
+    	mv	7(a0), -112(fp)
+    	mv	-112(fp), a0
+    	mv	-120(fp), lambda_2
+    	mv	a0, 0(gc_free_ptr)
+    	add	a1, a0, 16
+    	mv	a0, 0(gc_fromspace_end)
+    	blt	a1, a0, body_12
+    	j	orelse_13
+    body_12:
+    	j	cont_14
+    orelse_13:
+    	mv	a0, sp
+    	mv	a1, 2
+    	call	gc_collect
+    	j	cont_14
+    cont_14:
+    	add	a0, 0(gc_free_ptr), 1
+    	add	0(gc_free_ptr), 0(gc_free_ptr), 16
+    	mv	-1(a0), 1°
+    	mv	a0, a0
+    	mv	7(a0), -120(fp)
+    	mv	a1, a0
+    	mv	a0, -112(fp)
+    	mv	a2, 7(a0)
+    	mv	a0, a0
+    	mv	a1, a1
+    	call	a2
+    	mv	a0, a0
+    	mv	a0, a0
+    	div	a0, a0, 2
+    	call	print_int64
+    	mv	-120(fp), ___callcc___
+    	mv	a0, 0(gc_free_ptr)
+    	add	a1, a0, 16
+    	mv	a0, 0(gc_fromspace_end)
+    	blt	a1, a0, body_15
+    	j	orelse_16
+    body_15:
+    	j	cont_17
+    orelse_16:
+    	mv	a0, sp
+    	mv	a1, 2
+    	call	gc_collect
+    	j	cont_17
+    cont_17:
+    	add	a0, 0(gc_free_ptr), 1
+    	add	0(gc_free_ptr), 0(gc_free_ptr), 16
+    	mv	-1(a0), 1°
+    	mv	a0, a0
+    	mv	7(a0), -120(fp)
+    	mv	a0, a0
+    	mv	a2, 7(a0)
+    	mv	a0, a0
+    	mv	a1, -112(fp)
+    	call	a2
+    	mv	a0, a0
+    	mv	a0, a0
+    	div	a0, a0, 2
+    	call	print_int64
+    	j	main_conclusion
+    main_conclusion:
+
+===== OPTIMIZE =====
+
+def lambda_0:
+    START_LABEL: lambda_0_start
+    END_LABEL: lambda_0_conclusion
+    lambda_0:
+    	j	lambda_0_start
+    lambda_0_start:
+    	mv	s3, a1
+    	mv	a0, 15(a0)
+    	mv	s2, 7(a0)
+    	mv	a0, sp
+    	mv	a1, s2
+    	call	rt_create_stack_trampoline
+    	mv	sp, a0
+    	mv	a0, s2
+    	mv	a1, s3
+    	call	rt_invoke_cont
+    	j	___callcc___invoke_cont_cleanup___
+    	mv	a0, s1
+    	j	lambda_0_conclusion
+    	j	lambda_0_conclusion
+    lambda_0_conclusion:
+
+def ___callcc___:
+    START_LABEL: ___callcc____start
+    END_LABEL: ___callcc____conclusion
+    ___callcc___:
+    	j	___callcc____start
+    ___callcc____start:
+    	mv	-112(fp), a1
+    	mv	-120(fp), 0
+    	mv	a0, 0(gc_free_ptr)
+    	add	a0, a0, 16
+    	mv	a1, 0(gc_fromspace_end)
+    	blt	a0, a1, body_3
+    	j	orelse_4
+    body_3:
+    	j	cont_5
+    cont_5:
+    	add	a0, 0(gc_free_ptr), 1
+    	add	0(gc_free_ptr), 0(gc_free_ptr), 16
+    	mv	-1(a0), 1°
+    	mv	7(a0), -120(fp)
+    	mv	-120(fp), a0
+    	mv	a0, sp
+    	mv	a1, fp
+    	call	rt_capture_cont
+    	mv	7(-120(fp)), a0
+    	mv	-128(fp), lambda_0
+    	mv	a0, 0(gc_free_ptr)
+    	add	a1, a0, 24
+    	mv	a0, 0(gc_fromspace_end)
+    	blt	a1, a0, body_6
+    	j	orelse_7
+    body_6:
+    	j	cont_8
+    cont_8:
+    	add	a0, 0(gc_free_ptr), 1
+    	add	0(gc_free_ptr), 0(gc_free_ptr), 24
+    	mv	-1(a0), 2°
+    	mv	7(a0), -128(fp)
+    	mv	15(a0), -120(fp)
+    	mv	a1, a0
+    	mv	a0, -112(fp)
+    	mv	a2, 7(a0)
+    	call	a2
+    	j	___callcc____conclusion
+    	j	___callcc____conclusion
+    ___callcc____conclusion:
+    
+    orelse_7:
+    	mv	a0, sp
+    	mv	a1, 3
+    	call	gc_collect
+    	j	cont_8
+    orelse_4:
+    	mv	a0, sp
+    	mv	a1, 2
+    	call	gc_collect
+    	j	cont_5
+
+def lambda_1:
+    START_LABEL: lambda_1_start
+    END_LABEL: lambda_1_conclusion
+    lambda_1:
+    	j	lambda_1_start
+    lambda_1_start:
+    	mv	a0, a1
+    	mv	a2, 7(a0)
+    	mv	a1, 5°
+    	call	a2
+    	add	a0, 5°, a0
+    	j	lambda_1_conclusion
+    	j	lambda_1_conclusion
+    lambda_1_conclusion:
+
+def lambda_2:
+    START_LABEL: lambda_2_start
+    END_LABEL: lambda_2_conclusion
+    lambda_2:
+    	j	lambda_2_start
+    lambda_2_start:
+    	mv	a0, a1
+    	add	a0, a0, 5°
+    	j	lambda_2_conclusion
+    	j	lambda_2_conclusion
+    lambda_2_conclusion:
+
+def main:
+    START_LABEL: main_start
+    END_LABEL: main_conclusion
+    main:
+    	j	main_start
+    main_start:
+    	mv	-112(fp), lambda_1
+    	mv	a0, 0(gc_free_ptr)
+    	add	a0, a0, 16
+    	mv	a1, 0(gc_fromspace_end)
+    	blt	a0, a1, body_9
+    	j	orelse_10
+    body_9:
+    	j	cont_11
+    cont_11:
+    	add	a0, 0(gc_free_ptr), 1
+    	add	0(gc_free_ptr), 0(gc_free_ptr), 16
+    	mv	-1(a0), 1°
+    	mv	7(a0), -112(fp)
+    	mv	-112(fp), a0
+    	mv	-120(fp), lambda_2
+    	mv	a0, 0(gc_free_ptr)
+    	add	a1, a0, 16
+    	mv	a0, 0(gc_fromspace_end)
+    	blt	a1, a0, body_12
+    	j	orelse_13
+    body_12:
+    	j	cont_14
+    cont_14:
+    	add	a0, 0(gc_free_ptr), 1
+    	add	0(gc_free_ptr), 0(gc_free_ptr), 16
+    	mv	-1(a0), 1°
+    	mv	7(a0), -120(fp)
+    	mv	a1, a0
+    	mv	a0, -112(fp)
+    	mv	a2, 7(a0)
+    	call	a2
+    	div	a0, a0, 2
+    	call	print_int64
+    	mv	-120(fp), ___callcc___
+    	mv	a0, 0(gc_free_ptr)
+    	add	a1, a0, 16
+    	mv	a0, 0(gc_fromspace_end)
+    	blt	a1, a0, body_15
+    	j	orelse_16
+    body_15:
+    	j	cont_17
+    cont_17:
+    	add	a0, 0(gc_free_ptr), 1
+    	add	0(gc_free_ptr), 0(gc_free_ptr), 16
+    	mv	-1(a0), 1°
+    	mv	7(a0), -120(fp)
+    	mv	a2, 7(a0)
+    	mv	a1, -112(fp)
+    	call	a2
+    	div	a0, a0, 2
+    	call	print_int64
+    	j	main_conclusion
+    main_conclusion:
+    
+    orelse_16:
+    	mv	a0, sp
+    	mv	a1, 2
+    	call	gc_collect
+    	j	cont_17
+    orelse_13:
+    	mv	a0, sp
+    	mv	a1, 2
+    	call	gc_collect
+    	j	cont_14
+    orelse_10:
+    	mv	a0, sp
+    	mv	a1, 2
+    	call	gc_collect
+    	j	cont_11
+
+===== PATCH INSTRUCTIONS =====
+
+def lambda_0:
+    START_LABEL: lambda_0_start
+    END_LABEL: lambda_0_conclusion
+    lambda_0:
+    	j	lambda_0_start
+    lambda_0_start:
+    	add	s3,zero,a1
+    	ld	a0,15(a0)
+    	ld	s2,7(a0)
+    	add	a0,zero,sp
+    	add	a1,zero,s2
+    	call	rt_create_stack_trampoline
+    	add	sp,zero,a0
+    	add	a0,zero,s2
+    	add	a1,zero,s3
+    	call	rt_invoke_cont
+    	j	___callcc___invoke_cont_cleanup___
+    	add	a0,zero,s1
+    	j	lambda_0_conclusion
+    	j	lambda_0_conclusion
+    lambda_0_conclusion:
+
+def ___callcc___:
+    START_LABEL: ___callcc____start
+    END_LABEL: ___callcc____conclusion
+    ___callcc___:
+    	j	___callcc____start
+    ___callcc____start:
+    	add	t0,zero,a1
+    	sd	t0,-112(fp)
+    	li	t0,0
+    	sd	t0,-120(fp)
+    	la	a0,gc_free_ptr
+    	ld	a0,0(a0)
+    	addi	a0,a0,16
+    	la	a1,gc_fromspace_end
+    	ld	a1,0(a1)
+    	blt	a0,a1,body_3
+    	j	orelse_4
+    body_3:
+    	j	cont_5
+    cont_5:
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	a0,t0,1
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	t0,t0,16
+    	la	t1,gc_free_ptr
+    	sd	t0,0(t1)
+    	li	t0,2
+    	sd	t0,-1(a0)
+    	ld	t0,-120(fp)
+    	sd	t0,7(a0)
+    	add	t0,zero,a0
+    	sd	t0,-120(fp)
+    	add	a0,zero,sp
+    	add	a1,zero,fp
+    	call	rt_capture_cont
+    	add	t0,zero,a0
+    	ld	t1,-120(fp)
+    	sd	t0,7(t1)
+    	la	t0,lambda_0
+    	sd	t0,-128(fp)
+    	la	a0,gc_free_ptr
+    	ld	a0,0(a0)
+    	addi	a1,a0,24
+    	la	a0,gc_fromspace_end
+    	ld	a0,0(a0)
+    	blt	a1,a0,body_6
+    	j	orelse_7
+    body_6:
+    	j	cont_8
+    cont_8:
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	a0,t0,1
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	t0,t0,24
+    	la	t1,gc_free_ptr
+    	sd	t0,0(t1)
+    	li	t0,4
+    	sd	t0,-1(a0)
+    	ld	t0,-128(fp)
+    	sd	t0,7(a0)
+    	ld	t0,-120(fp)
+    	sd	t0,15(a0)
+    	add	a1,zero,a0
+    	ld	a0,-112(fp)
+    	ld	a2,7(a0)
+    	jalr	a2
+    	j	___callcc____conclusion
+    	j	___callcc____conclusion
+    ___callcc____conclusion:
+    
+    orelse_7:
+    	add	a0,zero,sp
+    	li	a1,3
+    	call	gc_collect
+    	j	cont_8
+    orelse_4:
+    	add	a0,zero,sp
+    	li	a1,2
+    	call	gc_collect
+    	j	cont_5
+
+def lambda_1:
+    START_LABEL: lambda_1_start
+    END_LABEL: lambda_1_conclusion
+    lambda_1:
+    	j	lambda_1_start
+    lambda_1_start:
+    	add	a0,zero,a1
+    	ld	a2,7(a0)
+    	li	a1,10
+    	jalr	a2
+    	li	t0,10
+    	add	a0,t0,a0
+    	j	lambda_1_conclusion
+    	j	lambda_1_conclusion
+    lambda_1_conclusion:
+
+def lambda_2:
+    START_LABEL: lambda_2_start
+    END_LABEL: lambda_2_conclusion
+    lambda_2:
+    	j	lambda_2_start
+    lambda_2_start:
+    	add	a0,zero,a1
+    	addi	a0,a0,10
+    	j	lambda_2_conclusion
+    	j	lambda_2_conclusion
+    lambda_2_conclusion:
+
+def main:
+    START_LABEL: main_start
+    END_LABEL: main_conclusion
+    main:
+    	j	main_start
+    main_start:
+    	la	t0,lambda_1
+    	sd	t0,-112(fp)
+    	la	a0,gc_free_ptr
+    	ld	a0,0(a0)
+    	addi	a0,a0,16
+    	la	a1,gc_fromspace_end
+    	ld	a1,0(a1)
+    	blt	a0,a1,body_9
+    	j	orelse_10
+    body_9:
+    	j	cont_11
+    cont_11:
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	a0,t0,1
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	t0,t0,16
+    	la	t1,gc_free_ptr
+    	sd	t0,0(t1)
+    	li	t0,2
+    	sd	t0,-1(a0)
+    	ld	t0,-112(fp)
+    	sd	t0,7(a0)
+    	add	t0,zero,a0
+    	sd	t0,-112(fp)
+    	la	t0,lambda_2
+    	sd	t0,-120(fp)
+    	la	a0,gc_free_ptr
+    	ld	a0,0(a0)
+    	addi	a1,a0,16
+    	la	a0,gc_fromspace_end
+    	ld	a0,0(a0)
+    	blt	a1,a0,body_12
+    	j	orelse_13
+    body_12:
+    	j	cont_14
+    cont_14:
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	a0,t0,1
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	t0,t0,16
+    	la	t1,gc_free_ptr
+    	sd	t0,0(t1)
+    	li	t0,2
+    	sd	t0,-1(a0)
+    	ld	t0,-120(fp)
+    	sd	t0,7(a0)
+    	add	a1,zero,a0
+    	ld	a0,-112(fp)
+    	ld	a2,7(a0)
+    	jalr	a2
+    	li	t1,2
+    	div	a0,a0,t1
+    	call	print_int64
+    	la	t0,___callcc___
+    	sd	t0,-120(fp)
+    	la	a0,gc_free_ptr
+    	ld	a0,0(a0)
+    	addi	a1,a0,16
+    	la	a0,gc_fromspace_end
+    	ld	a0,0(a0)
+    	blt	a1,a0,body_15
+    	j	orelse_16
+    body_15:
+    	j	cont_17
+    cont_17:
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	a0,t0,1
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	t0,t0,16
+    	la	t1,gc_free_ptr
+    	sd	t0,0(t1)
+    	li	t0,2
+    	sd	t0,-1(a0)
+    	ld	t0,-120(fp)
+    	sd	t0,7(a0)
+    	ld	a2,7(a0)
+    	ld	a1,-112(fp)
+    	jalr	a2
+    	li	t1,2
+    	div	a0,a0,t1
+    	call	print_int64
+    	j	main_conclusion
+    main_conclusion:
+    
+    orelse_16:
+    	add	a0,zero,sp
+    	li	a1,2
+    	call	gc_collect
+    	j	cont_17
+    orelse_13:
+    	add	a0,zero,sp
+    	li	a1,2
+    	call	gc_collect
+    	j	cont_14
+    orelse_10:
+    	add	a0,zero,sp
+    	li	a1,2
+    	call	gc_collect
+    	j	cont_11
+
+===== ADD CONTINUATION HELPERS =====
+
+def lambda_0:
+    START_LABEL: lambda_0_start
+    END_LABEL: lambda_0_conclusion
+    lambda_0:
+    	j	lambda_0_start
+    lambda_0_start:
+    	add	s3,zero,a1
+    	ld	a0,15(a0)
+    	ld	s2,7(a0)
+    	add	a0,zero,sp
+    	add	a1,zero,s2
+    	call	rt_create_stack_trampoline
+    	add	sp,zero,a0
+    	add	a0,zero,s2
+    	add	a1,zero,s3
+    	call	rt_invoke_cont
+    	j	___callcc___invoke_cont_cleanup___
+    	add	a0,zero,s1
+    	j	lambda_0_conclusion
+    	j	lambda_0_conclusion
+    lambda_0_conclusion:
+
+def ___callcc___:
+    START_LABEL: ___callcc____start
+    END_LABEL: ___callcc____conclusion
+    ___callcc___:
+    	j	___callcc____start
+    ___callcc____start:
+    	add	t0,zero,a1
+    	sd	t0,-112(fp)
+    	li	t0,0
+    	sd	t0,-120(fp)
+    	la	a0,gc_free_ptr
+    	ld	a0,0(a0)
+    	addi	a0,a0,16
+    	la	a1,gc_fromspace_end
+    	ld	a1,0(a1)
+    	blt	a0,a1,body_3
+    	j	orelse_4
+    body_3:
+    	j	cont_5
+    cont_5:
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	a0,t0,1
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	t0,t0,16
+    	la	t1,gc_free_ptr
+    	sd	t0,0(t1)
+    	li	t0,2
+    	sd	t0,-1(a0)
+    	ld	t0,-120(fp)
+    	sd	t0,7(a0)
+    	add	t0,zero,a0
+    	sd	t0,-120(fp)
+    	add	a0,zero,sp
+    	add	a1,zero,fp
+    	call	rt_capture_cont
+    	add	t0,zero,a0
+    	ld	t1,-120(fp)
+    	sd	t0,7(t1)
+    	la	t0,lambda_0
+    	sd	t0,-128(fp)
+    	la	a0,gc_free_ptr
+    	ld	a0,0(a0)
+    	addi	a1,a0,24
+    	la	a0,gc_fromspace_end
+    	ld	a0,0(a0)
+    	blt	a1,a0,body_6
+    	j	orelse_7
+    body_6:
+    	j	cont_8
+    cont_8:
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	a0,t0,1
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	t0,t0,24
+    	la	t1,gc_free_ptr
+    	sd	t0,0(t1)
+    	li	t0,4
+    	sd	t0,-1(a0)
+    	ld	t0,-128(fp)
+    	sd	t0,7(a0)
+    	ld	t0,-120(fp)
+    	sd	t0,15(a0)
+    	add	a1,zero,a0
+    	ld	a0,-112(fp)
+    	ld	a2,7(a0)
+    	jalr	a2
+    	j	___callcc____conclusion
+    	j	___callcc____conclusion
+    ___callcc____conclusion:
+    
+    orelse_7:
+    	add	a0,zero,sp
+    	li	a1,3
+    	call	gc_collect
+    	j	cont_8
+    orelse_4:
+    	add	a0,zero,sp
+    	li	a1,2
+    	call	gc_collect
+    	j	cont_5
+    ___callcc___invoke_cont_cleanup___:
+    	ld	sp,8(a0)
+    	ld	fp,16(a0)
+    	ld	a0,24(a0)
+    	j	___callcc____conclusion
+
+def lambda_1:
+    START_LABEL: lambda_1_start
+    END_LABEL: lambda_1_conclusion
+    lambda_1:
+    	j	lambda_1_start
+    lambda_1_start:
+    	add	a0,zero,a1
+    	ld	a2,7(a0)
+    	li	a1,10
+    	jalr	a2
+    	li	t0,10
+    	add	a0,t0,a0
+    	j	lambda_1_conclusion
+    	j	lambda_1_conclusion
+    lambda_1_conclusion:
+
+def lambda_2:
+    START_LABEL: lambda_2_start
+    END_LABEL: lambda_2_conclusion
+    lambda_2:
+    	j	lambda_2_start
+    lambda_2_start:
+    	add	a0,zero,a1
+    	addi	a0,a0,10
+    	j	lambda_2_conclusion
+    	j	lambda_2_conclusion
+    lambda_2_conclusion:
+
+def main:
+    START_LABEL: main_start
+    END_LABEL: main_conclusion
+    main:
+    	j	main_start
+    main_start:
+    	la	t0,lambda_1
+    	sd	t0,-112(fp)
+    	la	a0,gc_free_ptr
+    	ld	a0,0(a0)
+    	addi	a0,a0,16
+    	la	a1,gc_fromspace_end
+    	ld	a1,0(a1)
+    	blt	a0,a1,body_9
+    	j	orelse_10
+    body_9:
+    	j	cont_11
+    cont_11:
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	a0,t0,1
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	t0,t0,16
+    	la	t1,gc_free_ptr
+    	sd	t0,0(t1)
+    	li	t0,2
+    	sd	t0,-1(a0)
+    	ld	t0,-112(fp)
+    	sd	t0,7(a0)
+    	add	t0,zero,a0
+    	sd	t0,-112(fp)
+    	la	t0,lambda_2
+    	sd	t0,-120(fp)
+    	la	a0,gc_free_ptr
+    	ld	a0,0(a0)
+    	addi	a1,a0,16
+    	la	a0,gc_fromspace_end
+    	ld	a0,0(a0)
+    	blt	a1,a0,body_12
+    	j	orelse_13
+    body_12:
+    	j	cont_14
+    cont_14:
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	a0,t0,1
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	t0,t0,16
+    	la	t1,gc_free_ptr
+    	sd	t0,0(t1)
+    	li	t0,2
+    	sd	t0,-1(a0)
+    	ld	t0,-120(fp)
+    	sd	t0,7(a0)
+    	add	a1,zero,a0
+    	ld	a0,-112(fp)
+    	ld	a2,7(a0)
+    	jalr	a2
+    	li	t1,2
+    	div	a0,a0,t1
+    	call	print_int64
+    	la	t0,___callcc___
+    	sd	t0,-120(fp)
+    	la	a0,gc_free_ptr
+    	ld	a0,0(a0)
+    	addi	a1,a0,16
+    	la	a0,gc_fromspace_end
+    	ld	a0,0(a0)
+    	blt	a1,a0,body_15
+    	j	orelse_16
+    body_15:
+    	j	cont_17
+    cont_17:
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	a0,t0,1
+    	la	t0,gc_free_ptr
+    	ld	t0,0(t0)
+    	addi	t0,t0,16
+    	la	t1,gc_free_ptr
+    	sd	t0,0(t1)
+    	li	t0,2
+    	sd	t0,-1(a0)
+    	ld	t0,-120(fp)
+    	sd	t0,7(a0)
+    	ld	a2,7(a0)
+    	ld	a1,-112(fp)
+    	jalr	a2
+    	li	t1,2
+    	div	a0,a0,t1
+    	call	print_int64
+    	j	main_conclusion
+    main_conclusion:
+    
+    orelse_16:
+    	add	a0,zero,sp
+    	li	a1,2
+    	call	gc_collect
+    	j	cont_17
+    orelse_13:
+    	add	a0,zero,sp
+    	li	a1,2
+    	call	gc_collect
+    	j	cont_14
+    orelse_10:
+    	add	a0,zero,sp
+    	li	a1,2
+    	call	gc_collect
+    	j	cont_11
+
+===== ADD PRELUDE & CONCLUSION =====
+
+
+	.globl	lambda_0
+	.align	8
+lambda_0: 
+	addi	sp,sp,-48
+	sd	zero,0(sp)
+	sd	ra,40(sp)
+	sd	fp,32(sp)
+	addi	fp,sp,48
+	sd	s3,-24(fp)
+	sd	s2,-32(fp)
+	sd	s1,-40(fp)
+	j	lambda_0_start
+lambda_0_start: 
+	add	s3,zero,a1
+	ld	a0,15(a0)
+	ld	s2,7(a0)
+	add	a0,zero,sp
+	add	a1,zero,s2
+	call	rt_create_stack_trampoline
+	add	sp,zero,a0
+	add	a0,zero,s2
+	add	a1,zero,s3
+	call	rt_invoke_cont
+	j	___callcc___invoke_cont_cleanup___
+	add	a0,zero,s1
+	j	lambda_0_conclusion
+	j	lambda_0_conclusion
+lambda_0_conclusion: 
+	ld	s3,-24(fp)
+	ld	s2,-32(fp)
+	ld	s1,-40(fp)
+	ld	ra,-8(fp)
+	ld	fp,-16(fp)
+	addi	sp,sp,48
+	ret
+
+	.globl	___callcc___
+	.align	8
+___callcc___: 
+	addi	sp,sp,-128
+	sd	zero,16(sp)
+	sd	zero,8(sp)
+	sd	zero,0(sp)
+	sd	ra,120(sp)
+	sd	fp,112(sp)
+	addi	fp,sp,128
+	sd	s6,-24(fp)
+	sd	s2,-32(fp)
+	sd	s4,-40(fp)
+	sd	s5,-48(fp)
+	sd	s7,-56(fp)
+	sd	s1,-64(fp)
+	sd	s8,-72(fp)
+	sd	s10,-80(fp)
+	sd	s3,-88(fp)
+	sd	s11,-96(fp)
+	sd	s9,-104(fp)
+	j	___callcc____start
+___callcc____start: 
+	add	t0,zero,a1
+	sd	t0,-112(fp)
+	li	t0,0
+	sd	t0,-120(fp)
+	la	a0,gc_free_ptr
+	ld	a0,0(a0)
+	addi	a0,a0,16
+	la	a1,gc_fromspace_end
+	ld	a1,0(a1)
+	blt	a0,a1,body_3
+	j	orelse_4
+body_3: 
+	j	cont_5
+cont_5: 
+	la	t0,gc_free_ptr
+	ld	t0,0(t0)
+	addi	a0,t0,1
+	la	t0,gc_free_ptr
+	ld	t0,0(t0)
+	addi	t0,t0,16
+	la	t1,gc_free_ptr
+	sd	t0,0(t1)
+	li	t0,2
+	sd	t0,-1(a0)
+	ld	t0,-120(fp)
+	sd	t0,7(a0)
+	add	t0,zero,a0
+	sd	t0,-120(fp)
+	add	a0,zero,sp
+	add	a1,zero,fp
+	call	rt_capture_cont
+	add	t0,zero,a0
+	ld	t1,-120(fp)
+	sd	t0,7(t1)
+	la	t0,lambda_0
+	sd	t0,-128(fp)
+	la	a0,gc_free_ptr
+	ld	a0,0(a0)
+	addi	a1,a0,24
+	la	a0,gc_fromspace_end
+	ld	a0,0(a0)
+	blt	a1,a0,body_6
+	j	orelse_7
+body_6: 
+	j	cont_8
+cont_8: 
+	la	t0,gc_free_ptr
+	ld	t0,0(t0)
+	addi	a0,t0,1
+	la	t0,gc_free_ptr
+	ld	t0,0(t0)
+	addi	t0,t0,24
+	la	t1,gc_free_ptr
+	sd	t0,0(t1)
+	li	t0,4
+	sd	t0,-1(a0)
+	ld	t0,-128(fp)
+	sd	t0,7(a0)
+	ld	t0,-120(fp)
+	sd	t0,15(a0)
+	add	a1,zero,a0
+	ld	a0,-112(fp)
+	ld	a2,7(a0)
+	jalr	a2
+	j	___callcc____conclusion
+	j	___callcc____conclusion
+___callcc____conclusion: 
+	ld	s6,-24(fp)
+	ld	s2,-32(fp)
+	ld	s4,-40(fp)
+	ld	s5,-48(fp)
+	ld	s7,-56(fp)
+	ld	s1,-64(fp)
+	ld	s8,-72(fp)
+	ld	s10,-80(fp)
+	ld	s3,-88(fp)
+	ld	s11,-96(fp)
+	ld	s9,-104(fp)
+	ld	ra,-8(fp)
+	ld	fp,-16(fp)
+	addi	sp,sp,128
+	ret
+orelse_7: 
+	add	a0,zero,sp
+	li	a1,3
+	call	gc_collect
+	j	cont_8
+orelse_4: 
+	add	a0,zero,sp
+	li	a1,2
+	call	gc_collect
+	j	cont_5
+___callcc___invoke_cont_cleanup___: 
+	ld	sp,8(a0)
+	ld	fp,16(a0)
+	ld	a0,24(a0)
+	j	___callcc____conclusion
+
+	.globl	lambda_1
+	.align	8
+lambda_1: 
+	addi	sp,sp,-16
+	sd	ra,8(sp)
+	sd	fp,0(sp)
+	addi	fp,sp,16
+	j	lambda_1_start
+lambda_1_start: 
+	add	a0,zero,a1
+	ld	a2,7(a0)
+	li	a1,10
+	jalr	a2
+	li	t0,10
+	add	a0,t0,a0
+	j	lambda_1_conclusion
+	j	lambda_1_conclusion
+lambda_1_conclusion: 
+	ld	ra,-8(fp)
+	ld	fp,-16(fp)
+	addi	sp,sp,16
+	ret
+
+	.globl	lambda_2
+	.align	8
+lambda_2: 
+	addi	sp,sp,-16
+	sd	ra,8(sp)
+	sd	fp,0(sp)
+	addi	fp,sp,16
+	j	lambda_2_start
+lambda_2_start: 
+	add	a0,zero,a1
+	addi	a0,a0,10
+	j	lambda_2_conclusion
+	j	lambda_2_conclusion
+lambda_2_conclusion: 
+	ld	ra,-8(fp)
+	ld	fp,-16(fp)
+	addi	sp,sp,16
+	ret
+
+	.globl	main
+	.align	8
+main: 
+	addi	sp,sp,-128
+	sd	zero,16(sp)
+	sd	zero,8(sp)
+	sd	zero,0(sp)
+	sd	ra,120(sp)
+	sd	fp,112(sp)
+	addi	fp,sp,128
+	sd	s6,-24(fp)
+	sd	s2,-32(fp)
+	sd	s4,-40(fp)
+	sd	s5,-48(fp)
+	sd	s7,-56(fp)
+	sd	s1,-64(fp)
+	sd	s8,-72(fp)
+	sd	s10,-80(fp)
+	sd	s3,-88(fp)
+	sd	s11,-96(fp)
+	sd	s9,-104(fp)
+	add	s6,zero,zero
+	add	s2,zero,zero
+	add	s4,zero,zero
+	add	s5,zero,zero
+	add	s7,zero,zero
+	add	s1,zero,zero
+	add	s8,zero,zero
+	add	s10,zero,zero
+	add	s3,zero,zero
+	add	s11,zero,zero
+	add	s9,zero,zero
+	addi	a0,fp,-104
+	li	a1,16
+	call	gc_init
+	j	main_start
+main_start: 
+	la	t0,lambda_1
+	sd	t0,-112(fp)
+	la	a0,gc_free_ptr
+	ld	a0,0(a0)
+	addi	a0,a0,16
+	la	a1,gc_fromspace_end
+	ld	a1,0(a1)
+	blt	a0,a1,body_9
+	j	orelse_10
+body_9: 
+	j	cont_11
+cont_11: 
+	la	t0,gc_free_ptr
+	ld	t0,0(t0)
+	addi	a0,t0,1
+	la	t0,gc_free_ptr
+	ld	t0,0(t0)
+	addi	t0,t0,16
+	la	t1,gc_free_ptr
+	sd	t0,0(t1)
+	li	t0,2
+	sd	t0,-1(a0)
+	ld	t0,-112(fp)
+	sd	t0,7(a0)
+	add	t0,zero,a0
+	sd	t0,-112(fp)
+	la	t0,lambda_2
+	sd	t0,-120(fp)
+	la	a0,gc_free_ptr
+	ld	a0,0(a0)
+	addi	a1,a0,16
+	la	a0,gc_fromspace_end
+	ld	a0,0(a0)
+	blt	a1,a0,body_12
+	j	orelse_13
+body_12: 
+	j	cont_14
+cont_14: 
+	la	t0,gc_free_ptr
+	ld	t0,0(t0)
+	addi	a0,t0,1
+	la	t0,gc_free_ptr
+	ld	t0,0(t0)
+	addi	t0,t0,16
+	la	t1,gc_free_ptr
+	sd	t0,0(t1)
+	li	t0,2
+	sd	t0,-1(a0)
+	ld	t0,-120(fp)
+	sd	t0,7(a0)
+	add	a1,zero,a0
+	ld	a0,-112(fp)
+	ld	a2,7(a0)
+	jalr	a2
+	li	t1,2
+	div	a0,a0,t1
+	call	print_int64
+	la	t0,___callcc___
+	sd	t0,-120(fp)
+	la	a0,gc_free_ptr
+	ld	a0,0(a0)
+	addi	a1,a0,16
+	la	a0,gc_fromspace_end
+	ld	a0,0(a0)
+	blt	a1,a0,body_15
+	j	orelse_16
+body_15: 
+	j	cont_17
+cont_17: 
+	la	t0,gc_free_ptr
+	ld	t0,0(t0)
+	addi	a0,t0,1
+	la	t0,gc_free_ptr
+	ld	t0,0(t0)
+	addi	t0,t0,16
+	la	t1,gc_free_ptr
+	sd	t0,0(t1)
+	li	t0,2
+	sd	t0,-1(a0)
+	ld	t0,-120(fp)
+	sd	t0,7(a0)
+	ld	a2,7(a0)
+	ld	a1,-112(fp)
+	jalr	a2
+	li	t1,2
+	div	a0,a0,t1
+	call	print_int64
+	j	main_conclusion
+main_conclusion: 
+	ld	s6,-24(fp)
+	ld	s2,-32(fp)
+	ld	s4,-40(fp)
+	ld	s5,-48(fp)
+	ld	s7,-56(fp)
+	ld	s1,-64(fp)
+	ld	s8,-72(fp)
+	ld	s10,-80(fp)
+	ld	s3,-88(fp)
+	ld	s11,-96(fp)
+	ld	s9,-104(fp)
+	ld	ra,-8(fp)
+	ld	fp,-16(fp)
+	addi	sp,sp,128
+	addi	a0,zero,0
+	ret
+orelse_16: 
+	add	a0,zero,sp
+	li	a1,2
+	call	gc_collect
+	j	cont_17
+orelse_13: 
+	add	a0,zero,sp
+	li	a1,2
+	call	gc_collect
+	j	cont_14
+orelse_10: 
+	add	a0,zero,sp
+	li	a1,2
+	call	gc_collect
+	j	cont_11
+
+===== WRITING OUTPUT ASSEMBLY =====
+
+Wrote output assembly to file test.S.

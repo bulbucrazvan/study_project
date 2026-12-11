@@ -5,8 +5,8 @@ from collections import deque
 from register import *
 from label import Label
 from identifier import Id
-import ast_9_sel as src
-import ast_10_mem as tgt
+import ast_11_sel as src
+import ast_12_mem as tgt
 from util.undirected_graph import UndirectedGraph
 from util.priority_queue import PriorityQueue
 from util.immutable_list import ilist
@@ -25,16 +25,16 @@ class RegAllocOutput:
 def allocate_registers(p: src.Program) -> dict[Label, RegAllocOutput]:
     outputs = {}
     for f in p:
-        is_main = f.entry_label == Label("main")
-        outputs[f.entry_label] = allocate_registers_for_body(is_main, f.body)
+        spill_all_callees = f.entry_label == Label("main") or f.entry_label == Label("___callcc___")
+        outputs[f.entry_label] = allocate_registers_for_body(spill_all_callees, f.body)
     return outputs
 
-def allocate_registers_for_body(is_main: bool, blocks: src.Blocks) -> RegAllocOutput:
+def allocate_registers_for_body(spill_all_callees: bool, blocks: src.Blocks) -> RegAllocOutput:
     cfg = control_flow_graph(blocks)
     liveness = liveness_analysis(blocks, cfg)
     interference = build_interference_graph(blocks, liveness)
     coloring = color_graph(interference)
-    return assign_locations(is_main, coloring)
+    return assign_locations(spill_all_callees, coloring)
 
 # Implementation
 
@@ -103,6 +103,8 @@ def read_set(i: src.Instr) -> set[Node]:
             return read_set_src_arg(rs1) | read_set_src_arg(rs2) | read_set_src_arg(rs3)
         case src.Jump(rs):
             return read_set_src_arg(rs)
+        case src.JumpRegister(r):
+            return read_set_src_arg(r)
 
 # the write set of an instruction
 def write_set(i: src.Instr) -> set[Node]:
@@ -118,6 +120,8 @@ def write_set(i: src.Instr) -> set[Node]:
             return write_set_src_arg(rs1) | write_set_src_arg(rs2) | write_set_src_arg(rs3)
         case src.Jump(rs):
             return write_set_src_arg(rs)
+        case src.JumpRegister(r):
+            return write_set_src_arg(r)
 
 def control_flow_graph(p: src.Blocks) -> DirectedGraph[Label]:
     cfg: DirectedGraph[Label] = DirectedGraph()
@@ -171,6 +175,8 @@ def liveness_analysis(p: src.Blocks, cfg: DirectedGraph[Label]) -> FunLiveness:
             queue.extend(cfg.neighbors_in(label))
     return liveness
 
+GC_EXCLUDED_FUNCTIONS = ["print_int64", "input_int64", "rt_invoke_cont", "rt_create_stack_trampoline"]
+
 def build_interference_graph(p: src.Blocks, liveness: FunLiveness) -> UndirectedGraph[Node]:
     graph: UndirectedGraph[Node] = UndirectedGraph()
 
@@ -185,7 +191,8 @@ def build_interference_graph(p: src.Blocks, liveness: FunLiveness) -> Undirected
             live_out = liveness[label].instr_out[i]
 
             match instr:
-                case src.Call(Label(l), _) if l not in ["print_int64", "input_int64"]:
+                # case src.Call(Label(l), _) if l not in ["print_int64", "input_int64"]:
+                case src.Call(trgt, _) if not isinstance(trgt, Label) or trgt.label not in GC_EXCLUDED_FUNCTIONS:
                     # Cause all live variables to be spilled during
                     # garbage collection by adding interference with
                     # all registers. User functions are also included
@@ -238,11 +245,11 @@ def color_graph(graph: UndirectedGraph[Node]) -> dict[Id, Color]:
 
     return colors
 
-def assign_locations(is_main: bool, coloring: dict[Id, Color]) -> RegAllocOutput:
+def assign_locations(spill_all_callees: bool, coloring: dict[Id, Color]) -> RegAllocOutput:
     env: dict[Id, Register | tgt.Offset] = {}
     offset: int = 16
     callee_saved: set[Register] = set()
-    if is_main:
+    if spill_all_callees:
         callee_saved = set(CALLEE_SAVED_REGISTERS) - {fp, sp}
     else:
         for color in coloring.values():
@@ -261,7 +268,7 @@ def assign_locations(is_main: bool, coloring: dict[Id, Color]) -> RegAllocOutput
         else:
             if color in mapping:
                 env[id] = mapping[color]
-            else: 
+            else:
                 offset += 8
                 off = tgt.Offset(fp, -offset)
                 env[id] = off
